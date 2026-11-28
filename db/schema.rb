@@ -10,9 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_145207) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_172037) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "directory_configuration_audits", force: :cascade do |t|
+    t.bigint "directory_forest_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "action_name", null: false
+    t.jsonb "changeset", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "directory_domain_id"
+    t.index ["directory_domain_id"], name: "index_directory_configuration_audits_on_directory_domain_id"
+    t.index ["directory_forest_id"], name: "index_directory_configuration_audits_on_directory_forest_id"
+  end
 
   create_table "directory_discovery_events", force: :cascade do |t|
     t.bigint "directory_discovery_run_id", null: false
@@ -579,6 +591,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_145207) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "directory_configuration_audits", "directory_domains"
+  add_foreign_key "directory_configuration_audits", "directory_forests"
   add_foreign_key "directory_discovery_events", "directory_discovery_runs"
   add_foreign_key "directory_discovery_events", "directory_domains"
   add_foreign_key "directory_discovery_runs", "directory_domains"

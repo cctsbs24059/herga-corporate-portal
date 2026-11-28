@@ -1,0 +1,11 @@
+<% content_for :title, "Edit forest configuration" %>
+
+<div class="container-fluid py-4">
+  <h1 class="h3 mb-4">Edit forest configuration</h1>
+
+  <div class="card">
+    <div class="card-body">
+      <%= render "directory_forests/form", forest: @forest %>
+    </div>
+  </div>
+</div>

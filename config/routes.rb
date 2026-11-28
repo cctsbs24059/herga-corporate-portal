@@ -60,6 +60,14 @@ Rails.application.routes.draw do
   resources :directory_computers,
             only: [:index, :show]
 
+  # Stage 5c.3 - Enterprise Directory Forest Management
+  resources :directory_forests,
+            only: %i[index show new create edit update]
+
+  # Stage 5c.5 - Enterprise Directory Domain Management
+  resources :directory_domains,
+            only: %i[index show new create edit update]
+
   # ==========================================================
   # 5. INFRASTRUCTURE ASSET MANAGEMENT
   # ==========================================================

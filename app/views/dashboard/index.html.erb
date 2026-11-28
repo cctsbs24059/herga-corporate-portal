@@ -253,6 +253,10 @@
   </div>
 
 
+  <% if @can_read_directory %>
+    <%= render "dashboard/enterprise_directory" %>
+  <% end %>
+
   <!-- ================================================== -->
   <!-- INFRASTRUCTURE MANAGEMENT                          -->
   <!-- ================================================== -->

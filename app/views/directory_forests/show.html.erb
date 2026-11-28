@@ -1,0 +1,763 @@
+<% content_for :title, "Enterprise Directory Forest Details" %>
+
+<% status_colour = {
+  "Active" => "success",
+  "Inactive" => "secondary",
+  "Retired" => "dark"
+}.fetch(@forest.status, "secondary") %>
+
+<% discovery_colour = {
+  "Pending" => "secondary",
+  "Running" => "primary",
+  "Successful" => "success",
+  "Partial" => "warning",
+  "Failed" => "danger"
+}.fetch(@forest.discovery_status, "secondary") %>
+
+<div class="container-fluid py-4">
+  <% if @can_manage_directory %>
+    <div class="mb-3"><%= link_to "Edit forest configuration", edit_directory_forest_path(@forest), class: "btn btn-primary" %></div>
+  <% end %>
+
+  <!-- Page heading -->
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+
+    <div>
+
+      <h2 class="fw-bold mb-1">
+
+        <i class="bi bi-diagram-3 text-primary me-2"></i>
+
+        <%= @forest.display_label %>
+
+      </h2>
+
+      <p class="text-muted mb-0">
+        Enterprise Active Directory forest profile
+      </p>
+
+    </div>
+
+    <div class="d-flex gap-2">
+
+      <%= link_to directory_forest_path(@forest),
+                  class: "btn btn-outline-secondary",
+                  title: "Refresh forest details" do %>
+
+        <i class="bi bi-arrow-clockwise me-1"></i>
+        Refresh
+
+      <% end %>
+
+      <%= link_to directory_forests_path,
+                  class: "btn btn-outline-primary" do %>
+
+        <i class="bi bi-arrow-left me-1"></i>
+        All Forests
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+
+    <ol class="breadcrumb mb-0">
+
+      <li class="breadcrumb-item">
+
+        <%= link_to root_path do %>
+
+          <i class="bi bi-house-door me-1"></i>
+          Home
+
+        <% end %>
+
+      </li>
+
+      <li class="breadcrumb-item">
+        Enterprise Directory
+      </li>
+
+      <li class="breadcrumb-item">
+
+        <%= link_to "Forests",
+                    directory_forests_path %>
+
+      </li>
+
+      <li class="breadcrumb-item active"
+          aria-current="page">
+
+        <%= @forest.name %>
+
+      </li>
+
+    </ol>
+
+  </nav>
+
+  <!-- Forest profile banner -->
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-body p-4">
+
+      <div class="d-flex flex-wrap align-items-center gap-4">
+
+        <div class="rounded-3 bg-primary-subtle
+                    text-primary p-4">
+
+          <i class="bi bi-diagram-3 display-5"></i>
+
+        </div>
+
+        <div class="flex-grow-1">
+
+          <div class="small text-muted text-uppercase mb-1">
+            Active Directory Forest
+          </div>
+
+          <h3 class="fw-bold mb-2">
+            <%= @forest.name %>
+          </h3>
+
+          <div class="d-flex flex-wrap gap-2">
+
+            <span class="badge bg-<%= status_colour %>">
+              <%= @forest.status %>
+            </span>
+
+            <span class="badge bg-light text-dark border">
+
+              <i class="bi bi-layers me-1"></i>
+
+              <%= @forest.functional_level.presence ||
+                  "Functional level not recorded" %>
+
+            </span>
+
+            <span class="badge bg-<%= discovery_colour %>
+                         <%= "text-dark" if discovery_colour == "warning" %>">
+
+              Discovery: <%= @forest.discovery_status %>
+
+            </span>
+
+          </div>
+
+        </div>
+
+        <div>
+
+          <div class="small text-muted">
+            Forest Record ID
+          </div>
+
+          <div class="fs-5 fw-semibold">
+            #<%= @forest.id %>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Forest statistics -->
+  <% statistics = [
+    {
+      label: "Registered Domains",
+      value: @domain_count,
+      icon: "bi-globe2",
+      colour: "primary"
+    },
+    {
+      label: "Active Domains",
+      value: @active_domain_count,
+      icon: "bi-check-circle",
+      colour: "success"
+    },
+    {
+      label: "Child Domains",
+      value: @child_domain_count,
+      icon: "bi-diagram-2",
+      colour: "primary"
+    },
+    {
+      label: "Domain Controllers",
+      value: @domain_controller_count,
+      icon: "bi-server",
+      colour: "info"
+    },
+    {
+      label: "Global Catalogs",
+      value: @global_catalog_count,
+      icon: "bi-database",
+      colour: "info"
+    },
+    {
+      label: "Directory Sites",
+      value: @site_count,
+      icon: "bi-geo-alt",
+      colour: "secondary"
+    },
+    {
+      label: "Directory Subnets",
+      value: @subnet_count,
+      icon: "bi-hdd-network",
+      colour: "secondary"
+    },
+    {
+      label: "Domain Trusts",
+      value: @trust_count,
+      icon: "bi-shield-check",
+      colour: "primary"
+    },
+    {
+      label: "Assigned Infrastructure Assets",
+      value: @infrastructure_asset_count,
+      icon: "bi-pc-display",
+      colour: "primary"
+    },
+    {
+      label: "Discovery-Enabled Domains",
+      value: @discovery_enabled_domain_count,
+      icon: "bi-arrow-repeat",
+      colour: "warning"
+    }
+  ] %>
+
+  <div class="row g-3 mb-4">
+
+    <% statistics.each do |statistic| %>
+
+      <div class="col-6 col-md-4 col-xl-3">
+
+        <div class="card border-0 shadow-sm h-100">
+
+          <div class="card-body">
+
+            <div class="d-flex justify-content-between
+                        align-items-start">
+
+              <div>
+
+                <div class="small text-muted mb-2">
+                  <%= statistic[:label] %>
+                </div>
+
+                <div class="fs-2 fw-bold">
+                  <%= number_with_delimiter(
+                        statistic[:value]
+                      ) %>
+                </div>
+
+              </div>
+
+              <div class="rounded-3 p-3
+                          bg-<%= statistic[:colour] %>-subtle
+                          text-<%= statistic[:colour] %>">
+
+                <i class="bi <%= statistic[:icon] %> fs-4"></i>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <!-- Forest configuration and discovery -->
+  <div class="row g-4 mb-4">
+
+    <!-- Forest configuration -->
+    <div class="col-lg-6">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-body py-3">
+
+          <h5 class="mb-0 fw-bold">
+
+            <i class="bi bi-gear me-2 text-primary"></i>
+
+            Forest Configuration
+
+          </h5>
+
+        </div>
+
+        <div class="card-body">
+
+          <dl class="row mb-0">
+
+            <dt class="col-sm-5 text-muted">
+              Forest DNS Name
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+              <%= @forest.name %>
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Display Name
+            </dt>
+
+            <dd class="col-sm-7">
+              <%= @forest.display_name.presence ||
+                  "Not configured" %>
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Root Domain
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+              <%= @forest.root_domain %>
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Functional Level
+            </dt>
+
+            <dd class="col-sm-7">
+              <%= @forest.functional_level.presence ||
+                  "Not recorded" %>
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Forest Status
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <span class="badge bg-<%= status_colour %>">
+                <%= @forest.status %>
+              </span>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Registered Root
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <% if @root_domain.present? %>
+
+                <span class="text-success">
+
+                  <i class="bi bi-check-circle me-1"></i>
+
+                  <%= @root_domain.dns_name %>
+
+                </span>
+
+              <% else %>
+
+                <span class="text-warning">
+                  Root domain not registered
+                </span>
+
+              <% end %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Registered At
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <%= @forest.created_at.strftime(
+                    "%d %b %Y %H:%M"
+                  ) %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Last Updated
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <%= @forest.updated_at.strftime(
+                    "%d %b %Y %H:%M"
+                  ) %>
+
+            </dd>
+
+          </dl>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Discovery configuration -->
+    <div class="col-lg-6">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-body py-3">
+
+          <h5 class="mb-0 fw-bold">
+
+            <i class="bi bi-arrow-repeat me-2 text-primary"></i>
+
+            Directory Discovery
+
+          </h5>
+
+        </div>
+
+        <div class="card-body">
+
+          <dl class="row">
+
+            <dt class="col-sm-6 text-muted">
+              Automated Discovery
+            </dt>
+
+            <dd class="col-sm-6">
+
+              <% if @forest.discovery_enabled? %>
+
+                <span class="badge bg-success">
+
+                  <i class="bi bi-check-circle me-1"></i>
+                  Enabled
+
+                </span>
+
+              <% else %>
+
+                <span class="badge bg-secondary">
+
+                  <i class="bi bi-pause-circle me-1"></i>
+                  Disabled
+
+                </span>
+
+              <% end %>
+
+            </dd>
+
+            <dt class="col-sm-6 text-muted">
+              Discovery Status
+            </dt>
+
+            <dd class="col-sm-6">
+
+              <span class="badge bg-<%= discovery_colour %>
+                           <%= "text-dark" if discovery_colour == "warning" %>">
+
+                <%= @forest.discovery_status %>
+
+              </span>
+
+            </dd>
+
+            <dt class="col-sm-6 text-muted">
+              Last Discovery
+            </dt>
+
+            <dd class="col-sm-6">
+
+              <% if @forest.last_discovered_at.present? %>
+
+                <%= @forest.last_discovered_at.strftime(
+                      "%d %b %Y %H:%M"
+                    ) %>
+
+              <% else %>
+
+                <span class="text-muted">Never</span>
+
+              <% end %>
+
+            </dd>
+
+            <dt class="col-sm-6 text-muted">
+              Last Successful Discovery
+            </dt>
+
+            <dd class="col-sm-6">
+
+              <% if @forest.last_successful_discovery_at.present? %>
+
+                <%= @forest.last_successful_discovery_at.strftime(
+                      "%d %b %Y %H:%M"
+                    ) %>
+
+              <% else %>
+
+                <span class="text-muted">Never</span>
+
+              <% end %>
+
+            </dd>
+
+            <dt class="col-sm-6 text-muted">
+              Discovery-Enabled Domains
+            </dt>
+
+            <dd class="col-sm-6">
+
+              <%= @discovery_enabled_domain_count %>
+              of
+              <%= @domain_count %>
+
+            </dd>
+
+          </dl>
+
+          <div class="alert alert-light border mb-0">
+
+            <div class="d-flex align-items-start gap-2">
+
+              <i class="bi bi-info-circle text-primary"></i>
+
+              <div class="small">
+
+                Discovery configuration is currently
+                presented for information purposes.
+
+                Refreshing this page retrieves existing
+                portal records and does not initiate
+                directory discovery.
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <%= render "shared/directory_hierarchy", forest: @forest, domains: @domains, selected_id: nil %>
+
+  <!-- Complete domain inventory -->
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-body py-3">
+
+      <h5 class="mb-0 fw-bold">
+
+        <i class="bi bi-globe2 me-2 text-primary"></i>
+
+        Forest Domain Inventory
+
+      </h5>
+
+    </div>
+
+    <% if @domains.any? %>
+
+      <div class="table-responsive">
+
+        <table class="table table-hover align-middle mb-0">
+
+          <thead class="table-light">
+
+            <tr>
+              <th scope="col">Domain</th>
+              <th scope="col">NetBIOS Name</th>
+              <th scope="col">Domain Type</th>
+              <th scope="col">Parent Domain</th>
+              <th scope="col">Functional Level</th>
+              <th scope="col">Status</th>
+              <th scope="col">Discovery</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <% @domains.sort_by {
+              |domain| [
+                domain.root_domain? ? 0 : 1,
+                domain.dns_name
+              ]
+            }.each do |domain| %>
+
+              <% domain_status_colour = {
+                "Active" => "success",
+                "Inactive" => "secondary",
+                "Retired" => "dark",
+                "Unconfirmed" => "warning"
+              }.fetch(domain.status, "secondary") %>
+
+              <tr>
+
+                <td>
+
+                  <div class="fw-semibold">
+                    <%= domain.dns_name %>
+                  </div>
+
+                  <div class="small text-muted">
+                    <%= domain.display_label %>
+                  </div>
+
+                </td>
+
+                <td>
+
+                  <%= domain.netbios_name.presence ||
+                      "Not recorded" %>
+
+                </td>
+
+                <td>
+
+                  <span class="badge
+                               <%= domain.root_domain? ?
+                                   "bg-primary" :
+                                   "bg-secondary" %>">
+
+                    <%= domain.domain_type %>
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <%= domain.parent_domain&.dns_name ||
+                      "Not applicable" %>
+
+                </td>
+
+                <td>
+
+                  <%= domain.functional_level.presence ||
+                      "Not recorded" %>
+
+                </td>
+
+                <td>
+
+                  <span class="badge bg-<%= domain_status_colour %>
+                               <%= "text-dark" if domain_status_colour == "warning" %>">
+
+                    <%= domain.status %>
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <%= domain.discovery_status %>
+
+                  <div class="small text-muted">
+
+                    <%= domain.discovery_enabled? ?
+                        "Enabled" :
+                        "Disabled" %>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            <% end %>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    <% else %>
+
+      <div class="card-body text-center py-4">
+
+        <p class="text-muted mb-0">
+          No domain inventory is currently available.
+        </p>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <!-- Inventory coverage notice -->
+  <div class="alert alert-light border mb-4">
+
+    <div class="d-flex align-items-start gap-3">
+
+      <i class="bi bi-info-circle fs-4 text-primary"></i>
+
+      <div>
+
+        <div class="fw-semibold mb-1">
+          Inventory Coverage
+        </div>
+
+        <div class="small text-muted">
+
+          Statistics reflect records currently registered
+          within the HERGA Corporate Portal.
+
+          A zero count for domain controllers, sites,
+          subnets, trusts or assigned infrastructure
+          assets does not establish that these resources
+          are absent from the live Active Directory forest.
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3">
+
+    <%= link_to directory_forests_path,
+                class: "btn btn-outline-secondary" do %>
+
+      <i class="bi bi-arrow-left me-1"></i>
+      Back to Forest Inventory
+
+    <% end %>
+
+    <div class="small text-muted">
+
+      <i class="bi bi-shield-lock me-1"></i>
+
+      HERGA Enterprise Directory Services
+
+    </div>
+
+  </div>
+
+  <% if @can_view_directory_audit %>
+    <%= render "shared/directory_configuration_audit_history", audits: @configuration_audits || [], actors: @configuration_audit_actors || {} %>
+  <% end %>
+
+</div>

@@ -5,6 +5,9 @@
 <%# Active Directory RBAC                                       %>
 <%# ============================================================ %>
 
+<% directory_access = user_signed_in? && portal_can?(:directory_read) %>
+<% directory_management = directory_access && portal_can?(:directory_manage) %>
+
 <% infrastructure_access = user_signed_in? && portal_can?(:infrastructure_read) %>
 <% infrastructure_management = user_signed_in? && portal_can?(:infrastructure_manage) %>
 <% governance_access = user_signed_in? && portal_can?(:governance_read) %>
@@ -70,6 +73,84 @@
               <i class="bi bi-grid me-1"></i>
               Applications
             <% end %>
+          </li>
+        <% end %>
+
+        <%# ENTERPRISE DIRECTORY %>
+
+        <% if directory_access %>
+          <li class="nav-item dropdown">
+
+            <a class="nav-link dropdown-toggle"
+               href="#"
+               id="enterpriseDirectoryDropdown"
+               role="button"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <i class="bi bi-diagram-3 me-1"
+                 aria-hidden="true"></i>
+              Directory
+            </a>
+
+            <ul class="dropdown-menu"
+                aria-labelledby="enterpriseDirectoryDropdown">
+
+              <li>
+                <h6 class="dropdown-header">
+                  Enterprise Directory
+                </h6>
+              </li>
+
+              <li>
+                <%= link_to directory_forests_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-diagram-3 me-2"
+                     aria-hidden="true"></i>
+                  Active Directory Forests
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to directory_domains_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-globe me-2"
+                     aria-hidden="true"></i>
+                  Active Directory Domains
+                <% end %>
+              </li>
+
+              <% if directory_management %>
+
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <h6 class="dropdown-header">
+                    Directory Configuration
+                  </h6>
+                </li>
+
+                <li>
+                  <%= link_to new_directory_forest_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-plus-circle me-2"
+                       aria-hidden="true"></i>
+                    Register Forest
+                  <% end %>
+                </li>
+
+                <li>
+                  <%= link_to new_directory_domain_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-plus-circle me-2"
+                       aria-hidden="true"></i>
+                    Register Domain
+                  <% end %>
+                </li>
+
+              <% end %>
+
+            </ul>
+
           </li>
         <% end %>
 

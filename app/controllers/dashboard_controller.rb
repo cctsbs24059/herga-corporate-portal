@@ -42,6 +42,25 @@ class DashboardController < ApplicationController
 
     @current_time = Time.current
 
+    # Local directory inventory; do not query LDAP from this section.
+    @can_read_directory = portal_can?(:directory_read)
+    if @can_read_directory
+      @directory_statistics = {
+        "Registered forests" => DirectoryForest.count,
+        "Registered domains" => DirectoryDomain.count,
+        "Root domains" => DirectoryDomain.where(domain_type: "Root").count,
+        "Child domains" => DirectoryDomain.where(domain_type: "Child").count,
+        "Tree-root domains" => DirectoryDomain.where(domain_type: "Tree Root").count,
+        "Domain controllers" => DirectoryDomainController.count,
+        "Directory sites" => DirectorySite.count,
+        "Network subnets" => DirectorySubnet.count,
+        "Directory trusts" => DirectoryTrust.count
+      }
+      @directory_enabled_forests = DirectoryForest.where(discovery_enabled: true).count
+      @directory_enabled_domains = DirectoryDomain.where(discovery_enabled: true).count
+      @directory_discovery_statuses = DirectoryForest.group(:discovery_status).count
+    end
+
     # --------------------------------------------------
     # INFRASTRUCTURE MODULES
     # --------------------------------------------------

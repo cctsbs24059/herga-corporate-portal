@@ -1,0 +1,18 @@
+<%= form_with model: forest, local: true, data: { controller: "directory-configuration" } do |f| %>
+  <% if forest.errors.any? %>
+    <div class="alert alert-danger" role="alert"><ul class="mb-0">
+      <% forest.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+    </ul></div>
+  <% end %>
+  <% %i[name root_domain display_name functional_level].each do |field| %>
+    <div class="mb-3">
+      <%= f.label field, class: "form-label" %>
+      <%= f.text_field field, class: "form-control", maxlength: 253, required: %i[name root_domain].include?(field), readonly: forest.persisted? && %i[name root_domain].include?(field) %>
+    </div>
+  <% end %>
+  <div class="mb-3"><%= f.label :status, class: "form-label" %><%= f.select :status, DirectoryForest::STATUSES, {}, class: "form-select", data: { directory_configuration_target: "status", action: "change->directory-configuration#refresh" } %></div>
+  <div class="form-check mb-3"><%= f.check_box :discovery_enabled, class: "form-check-input", data: { directory_configuration_target: "discovery" } %><%= f.label :discovery_enabled, class: "form-check-label" %></div>
+  <p class="text-muted">Discovery configuration does not execute LDAP discovery. Inactive and retired forests cannot be discovery-enabled.</p>
+  <%= f.submit "Save configuration", class: "btn btn-primary" %>
+  <%= link_to "Cancel", forest.persisted? ? directory_forest_path(forest) : directory_forests_path, class: "btn btn-outline-secondary" %>
+<% end %>

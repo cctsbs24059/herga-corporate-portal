@@ -1,25 +1,19 @@
 
 # frozen_string_literal: true
 
-# HERGA Corporate Portal
-# Phase 2E.1a - Centralised Role-Based Access Control
+# ============================================================
+# HERGA CORPORATE PORTAL
+# Centralised Role-Based Access Control
+#
+# Phase 2E.1a - Centralised RBAC
+# Stage 5c.2  - Enterprise Directory Authorisation
 #
 # This service defines application permissions independently
 # of Active Directory authentication and Devise sessions.
 #
-# It does not query Active Directory or modify User records.
-#
-# Examples:
-#
-# PortalAuthorization.allowed?(
-#   roles: [:auditor],
-#   permission: :governance_evidence_read
-# )
-#
-# PortalAuthorization.allowed?(
-#   roles: [:infrastructure_admin],
-#   permission: :infrastructure_manage
-# )
+# It does not query Active Directory, modify User records
+# or grant administrative privileges within Active Directory.
+# ============================================================
 
 class PortalAuthorization
   ROLE_PERMISSIONS = {
@@ -31,12 +25,20 @@ class PortalAuthorization
       governance_manage
       governance_evidence_read
       portal_applications_manage
+      directory_read
+      directory_manage
+      directory_discover
+      directory_audit_read
     ],
 
     infrastructure_admin: %i[
       portal_read
       infrastructure_read
       infrastructure_manage
+      directory_read
+      directory_manage
+      directory_discover
+      directory_audit_read
     ],
 
     security_admin: %i[
@@ -45,6 +47,8 @@ class PortalAuthorization
       governance_read
       governance_manage
       governance_evidence_read
+      directory_read
+      directory_audit_read
     ],
 
     auditor: %i[
@@ -52,6 +56,8 @@ class PortalAuthorization
       infrastructure_read
       governance_read
       governance_evidence_read
+      directory_read
+      directory_audit_read
     ],
 
     employee: %i[
@@ -63,12 +69,16 @@ class PortalAuthorization
 
   PERMISSIONS = ROLE_PERMISSIONS.values.flatten.uniq.freeze
 
+  # ==========================================================
+  # PERMISSION EVALUATION
+  # ==========================================================
+
   # Return true only when at least one recognised role
   # explicitly grants the requested permission.
   #
   # Unknown roles and permissions always return false.
-  #
   # No implicit administrator fallback is permitted.
+
   def self.allowed?(roles:, permission:)
     return false unless PERMISSIONS.include?(permission)
 
@@ -77,10 +87,15 @@ class PortalAuthorization
     end
   end
 
+  # ==========================================================
+  # EFFECTIVE PERMISSIONS
+  # ==========================================================
+
   # Return the effective permissions for a set of roles.
   #
   # Multiple recognised roles contribute their permissions.
   # Unknown roles contribute nothing.
+
   def self.permissions_for(roles:)
     Array(roles)
       .flat_map { |role| ROLE_PERMISSIONS.fetch(role, []) }
@@ -88,12 +103,18 @@ class PortalAuthorization
       .freeze
   end
 
-  # Return whether a role is recognised.
+  # ==========================================================
+  # ROLE VALIDATION
+  # ==========================================================
+
   def self.valid_role?(role)
     ROLES.include?(role)
   end
 
-  # Return whether a permission is recognised.
+  # ==========================================================
+  # PERMISSION VALIDATION
+  # ==========================================================
+
   def self.valid_permission?(permission)
     PERMISSIONS.include?(permission)
   end
