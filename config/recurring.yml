@@ -16,6 +16,9 @@ development:
 
 
 production:
+  directory_discovery_recovery:
+    class: DirectoryDiscoveryRecoveryJob
+    schedule: every 5 minutes
   infrastructure_stale_monitoring_recovery:
     class: Infrastructure::StaleMonitoringRunRecoveryJob
     schedule: every 5 minutes

@@ -1,0 +1,665 @@
+
+<% lifecycle_colours = {
+  "Active" => "success",
+  "Maintenance" => "warning",
+  "Inactive" => "secondary",
+  "Retired" => "dark"
+} %>
+
+<% discovery_colours = {
+  "Pending" => "secondary",
+  "Running" => "primary",
+  "Successful" => "success",
+  "Partial" => "warning",
+  "Failed" => "danger"
+} %>
+
+<% if @domain_controllers.any? %>
+
+  <div class="table-responsive">
+
+    <table class="table table-hover align-middle mb-0">
+
+      <thead class="table-light">
+
+        <tr>
+
+          <th scope="col">Domain Controller</th>
+          <th scope="col">Directory Topology</th>
+          <th scope="col">IP Addresses</th>
+          <th scope="col">Operating System</th>
+          <th scope="col">Classification</th>
+          <th scope="col">FSMO Roles</th>
+          <th scope="col">Infrastructure</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="text-end">Actions</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        <% @domain_controllers.each do |controller| %>
+
+          <% domain = controller.directory_domain %>
+          <% forest = domain.directory_forest %>
+          <% site = controller.directory_site %>
+          <% asset = controller.infrastructure_asset %>
+
+          <tr>
+
+            <!-- Domain controller identity -->
+
+            <td>
+
+              <div class="d-flex align-items-start gap-2">
+
+                <div class="rounded-3 bg-primary-subtle
+                            text-primary p-2">
+
+                  <i class="bi bi-server fs-5"
+                     aria-hidden="true"></i>
+
+                </div>
+
+                <div>
+
+                  <div class="fw-semibold">
+
+                    <%= link_to controller.hostname,
+                                directory_domain_controller_path(controller),
+                                class: "text-decoration-none" %>
+
+                  </div>
+
+                  <div class="small text-muted text-break">
+
+                    <%= controller.fqdn.presence || "Not available" %>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </td>
+
+            <!-- Directory topology -->
+
+            <td>
+
+              <div class="fw-semibold text-break">
+
+                <%= link_to domain.dns_name,
+                            directory_domain_path(domain),
+                            class: "text-decoration-none" %>
+
+              </div>
+
+              <div class="small text-muted">
+
+                <i class="bi bi-diagram-3 me-1"
+                   aria-hidden="true"></i>
+
+                <%= link_to forest.name,
+                            directory_forest_path(forest),
+                            class: "text-muted text-decoration-none" %>
+
+              </div>
+
+              <div class="small text-muted mt-1">
+
+                <i class="bi bi-geo-alt me-1"
+                   aria-hidden="true"></i>
+
+                <%= site&.name || "Unassigned site" %>
+
+              </div>
+
+            </td>
+
+            <!-- Network addressing -->
+
+            <td>
+
+              <% if controller.ipv4_address.present? %>
+
+                <div class="small">
+
+                  <span class="text-muted">IPv4:</span>
+
+                  <span class="font-monospace">
+
+                    <%= controller.ipv4_address %>
+
+                  </span>
+
+                </div>
+
+              <% end %>
+
+              <% if controller.ipv6_address.present? %>
+
+                <div class="small text-break">
+
+                  <span class="text-muted">IPv6:</span>
+
+                  <span class="font-monospace">
+
+                    <%= controller.ipv6_address %>
+
+                  </span>
+
+                </div>
+
+              <% end %>
+
+              <% if controller.ipv4_address.blank? &&
+                    controller.ipv6_address.blank? %>
+
+                <span class="small text-muted">
+                  Not available
+                </span>
+
+              <% end %>
+
+            </td>
+
+            <!-- Operating system -->
+
+            <td>
+
+              <div class="small fw-semibold">
+
+                <%= controller.operating_system.presence ||
+                    "Not available" %>
+
+              </div>
+
+              <% if controller.operating_system_version.present? %>
+
+                <div class="small text-muted">
+
+                  <%= controller.operating_system_version %>
+
+                </div>
+
+              <% end %>
+
+            </td>
+
+            <!-- Controller classification -->
+
+            <td>
+
+              <div class="d-flex flex-column
+                          align-items-start gap-1">
+
+                <% case controller.read_only %>
+                <% when true %>
+
+                  <span class="badge bg-warning-subtle
+                               text-warning-emphasis">
+
+                    <i class="bi bi-shield-lock me-1"
+                       aria-hidden="true"></i>
+
+                    Read-only
+
+                  </span>
+
+                <% when false %>
+
+                  <span class="badge bg-primary-subtle
+                               text-primary">
+
+                    <i class="bi bi-database me-1"
+                       aria-hidden="true"></i>
+
+                    Writable
+
+                  </span>
+
+                <% else %>
+
+                  <span class="badge bg-light text-secondary border">
+                    Type unknown
+                  </span>
+
+                <% end %>
+
+                <% case controller.global_catalog %>
+                <% when true %>
+
+                  <span class="badge bg-success-subtle
+                               text-success">
+
+                    <i class="bi bi-globe2 me-1"
+                       aria-hidden="true"></i>
+
+                    Global Catalog
+
+                  </span>
+
+                <% when false %>
+
+                  <span class="badge bg-light text-secondary border">
+                    Non-GC
+                  </span>
+
+                <% else %>
+
+                  <span class="badge bg-light text-secondary border">
+                    GC unknown
+                  </span>
+
+                <% end %>
+
+              </div>
+
+            </td>
+
+            <!-- FSMO role ownership -->
+
+            <td>
+
+              <% assigned_roles = controller.fsmo_roles %>
+
+              <% if assigned_roles.any? %>
+
+                <div class="d-flex flex-column
+                            align-items-start gap-1">
+
+                  <% assigned_roles.each do |role| %>
+
+                    <span class="badge bg-info-subtle
+                                 text-info-emphasis text-wrap">
+
+                      <i class="bi bi-key me-1"
+                         aria-hidden="true"></i>
+
+                      <%= role %>
+
+                    </span>
+
+                  <% end %>
+
+                </div>
+
+              <% else %>
+
+                <span class="small text-muted">
+                  No recorded roles
+                </span>
+
+              <% end %>
+
+            </td>
+
+            <!-- Infrastructure association -->
+
+            <td>
+
+              <% if asset.present? %>
+
+                <span class="badge bg-success-subtle text-success">
+
+                  <i class="bi bi-link-45deg me-1"
+                     aria-hidden="true"></i>
+
+                  Linked
+
+                </span>
+
+                <% if @can_read_infrastructure %>
+
+                  <div class="small mt-1">
+
+                    <%= link_to asset.hostname,
+                                infrastructure_asset_path(asset),
+                                class: "text-decoration-none" %>
+
+                  </div>
+
+                <% end %>
+
+              <% else %>
+
+                <span class="badge bg-warning-subtle
+                             text-warning-emphasis">
+
+                  <i class="bi bi-link me-1"
+                     aria-hidden="true"></i>
+
+                  Unlinked
+
+                </span>
+
+              <% end %>
+
+            </td>
+
+            <!-- Lifecycle and discovery status -->
+
+            <td>
+
+              <div class="d-flex flex-column
+                          align-items-start gap-1">
+
+                <span class="badge
+                             bg-<%= lifecycle_colours.fetch(
+                               controller.status,
+                               "secondary"
+                             ) %>">
+
+                  <%= controller.status %>
+
+                </span>
+
+                <span class="badge
+                             bg-<%= discovery_colours.fetch(
+                               controller.discovery_status,
+                               "secondary"
+                             ) %>-subtle
+                             text-<%= discovery_colours.fetch(
+                               controller.discovery_status,
+                               "secondary"
+                             ) %>-emphasis">
+
+                  <%= controller.discovery_status %>
+
+                </span>
+
+              </div>
+
+            </td>
+
+            <!-- Read-only profile action -->
+
+            <td class="text-end">
+
+              <%= link_to directory_domain_controller_path(controller),
+                          class: "btn btn-sm btn-outline-primary",
+                          title: "View domain controller",
+                          aria: {
+                            label: "View #{controller.hostname}"
+                          } do %>
+
+                <i class="bi bi-eye"
+                   aria-hidden="true"></i>
+
+              <% end %>
+
+            </td>
+
+          </tr>
+
+        <% end %>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <!-- Inventory pagination -->
+
+  <div class="border-top mt-3 pt-3">
+
+    <div class="d-flex flex-wrap
+                justify-content-between
+                align-items-center gap-3">
+
+      <% first_record = @domain_controllers.offset + 1 %>
+
+      <% last_record = @domain_controllers.offset +
+                       @domain_controllers.length %>
+
+      <div class="small text-muted">
+
+        Showing
+
+        <strong><%= number_with_delimiter(first_record) %></strong>
+
+        to
+
+        <strong><%= number_with_delimiter(last_record) %></strong>
+
+        of
+
+        <strong>
+          <%= number_with_delimiter(@filtered_controller_count) %>
+        </strong>
+
+        matching records
+
+      </div>
+
+      <% if @domain_controllers.total_pages > 1 %>
+
+        <% pagination_parameters = {
+          q: @q.presence,
+          forest_id: @forest_id,
+          domain_id: @domain_id,
+          site_id: @site_id,
+          status: @status,
+          discovery_status: @discovery_status,
+          controller_type: @controller_type,
+          global_catalog: @global_catalog,
+          infrastructure_link: @infrastructure_link,
+          fsmo_role: @fsmo_role
+        }.compact %>
+
+        <% current_page = @domain_controllers.current_page %>
+
+        <% total_pages = @domain_controllers.total_pages %>
+
+        <% first_page = [current_page - 2, 1].max %>
+
+        <% last_page = [current_page + 2, total_pages].min %>
+
+        <nav aria-label="Domain controller inventory pagination">
+
+          <ul class="pagination pagination-sm mb-0 flex-wrap">
+
+            <% if current_page > 1 %>
+
+              <li class="page-item">
+
+                <%= link_to directory_domain_controllers_path(
+                              pagination_parameters.merge(page: 1)
+                            ),
+                            class: "page-link",
+                            aria: { label: "First page" } do %>
+
+                  <i class="bi bi-chevron-double-left"
+                     aria-hidden="true"></i>
+
+                <% end %>
+
+              </li>
+
+              <li class="page-item">
+
+                <%= link_to directory_domain_controllers_path(
+                              pagination_parameters.merge(
+                                page: current_page - 1
+                              )
+                            ),
+                            class: "page-link",
+                            aria: { label: "Previous page" } do %>
+
+                  <i class="bi bi-chevron-left"
+                     aria-hidden="true"></i>
+
+                <% end %>
+
+              </li>
+
+            <% else %>
+
+              <li class="page-item disabled">
+
+                <span class="page-link" aria-disabled="true">
+
+                  <i class="bi bi-chevron-double-left"
+                     aria-hidden="true"></i>
+
+                </span>
+
+              </li>
+
+              <li class="page-item disabled">
+
+                <span class="page-link" aria-disabled="true">
+
+                  <i class="bi bi-chevron-left"
+                     aria-hidden="true"></i>
+
+                </span>
+
+              </li>
+
+            <% end %>
+
+            <% (first_page..last_page).each do |page| %>
+
+              <% if page == current_page %>
+
+                <li class="page-item active">
+
+                  <span class="page-link" aria-current="page">
+
+                    <%= page %>
+
+                  </span>
+
+                </li>
+
+              <% else %>
+
+                <li class="page-item">
+
+                  <%= link_to page,
+                              directory_domain_controllers_path(
+                                pagination_parameters.merge(page: page)
+                              ),
+                              class: "page-link",
+                              aria: { label: "Page #{page}" } %>
+
+                </li>
+
+              <% end %>
+
+            <% end %>
+
+            <% if current_page < total_pages %>
+
+              <li class="page-item">
+
+                <%= link_to directory_domain_controllers_path(
+                              pagination_parameters.merge(
+                                page: current_page + 1
+                              )
+                            ),
+                            class: "page-link",
+                            aria: { label: "Next page" } do %>
+
+                  <i class="bi bi-chevron-right"
+                     aria-hidden="true"></i>
+
+                <% end %>
+
+              </li>
+
+              <li class="page-item">
+
+                <%= link_to directory_domain_controllers_path(
+                              pagination_parameters.merge(
+                                page: total_pages
+                              )
+                            ),
+                            class: "page-link",
+                            aria: { label: "Last page" } do %>
+
+                  <i class="bi bi-chevron-double-right"
+                     aria-hidden="true"></i>
+
+                <% end %>
+
+              </li>
+
+            <% else %>
+
+              <li class="page-item disabled">
+
+                <span class="page-link" aria-disabled="true">
+
+                  <i class="bi bi-chevron-right"
+                     aria-hidden="true"></i>
+
+                </span>
+
+              </li>
+
+              <li class="page-item disabled">
+
+                <span class="page-link" aria-disabled="true">
+
+                  <i class="bi bi-chevron-double-right"
+                     aria-hidden="true"></i>
+
+                </span>
+
+              </li>
+
+            <% end %>
+
+          </ul>
+
+        </nav>
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+<% else %>
+
+  <div class="text-center py-5">
+
+    <i class="bi bi-list-ul display-4 text-secondary"
+       aria-hidden="true"></i>
+
+    <h5 class="fw-semibold mt-3">
+      No records on this page
+    </h5>
+
+    <p class="text-muted">
+
+      The requested page is outside the available inventory
+      results. Return to the first page to continue browsing.
+
+    </p>
+
+    <%= link_to "Return to first page",
+                directory_domain_controllers_path(
+                  q: @q.presence,
+                  forest_id: @forest_id,
+                  domain_id: @domain_id,
+                  site_id: @site_id,
+                  status: @status,
+                  discovery_status: @discovery_status,
+                  controller_type: @controller_type,
+                  global_catalog: @global_catalog,
+                  infrastructure_link: @infrastructure_link,
+                  fsmo_role: @fsmo_role,
+                  page: 1
+                ),
+                class: "btn btn-outline-primary" %>
+
+  </div>
+
+<% end %>

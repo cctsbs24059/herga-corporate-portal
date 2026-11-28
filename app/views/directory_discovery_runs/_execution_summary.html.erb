@@ -1,0 +1,315 @@
+<% run = @discovery_run %>
+
+<% status_configuration = {
+  "Pending" => {
+    colour: "secondary",
+    icon: "hourglass-split",
+    description: "Registered and awaiting execution."
+  },
+  "Running" => {
+    colour: "primary",
+    icon: "arrow-repeat",
+    description: "Discovery execution is recorded as running."
+  },
+  "Successful" => {
+    colour: "success",
+    icon: "check-circle-fill",
+    description: "Discovery completed successfully."
+  },
+  "Partial" => {
+    colour: "warning text-dark",
+    icon: "exclamation-triangle-fill",
+    description: "Discovery completed with incomplete results."
+  },
+  "Failed" => {
+    colour: "danger",
+    icon: "x-circle-fill",
+    description: "Discovery execution failed."
+  },
+  "Cancelled" => {
+    colour: "secondary",
+    icon: "slash-circle",
+    description: "Discovery execution was cancelled."
+  }
+} %>
+
+<% configuration = status_configuration.fetch(
+  run.status,
+  {
+    colour: "secondary",
+    icon: "question-circle",
+    description: "Execution status is not recognised."
+  }
+) %>
+
+<div class="card border-0 shadow-sm mb-4"
+     id="directory-discovery-execution-summary">
+
+  <div class="card-header bg-body py-3">
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-2">
+
+      <h5 class="fw-bold mb-0">
+
+        <i class="bi bi-info-circle text-primary me-2"></i>
+
+        Execution Summary
+
+      </h5>
+
+      <span class="badge fs-6 bg-<%= configuration[:colour] %>"
+            id="directory-discovery-execution-status"
+            data-execution-status="<%= run.status %>">
+
+        <i class="bi bi-<%= configuration[:icon] %> me-1"></i>
+
+        <%= run.status.presence || "Unknown" %>
+
+      </span>
+
+    </div>
+
+  </div>
+
+  <div class="card-body">
+
+    <div class="alert alert-light border mb-4"
+         id="directory-discovery-status-description">
+
+      <i class="bi bi-info-circle me-1"></i>
+
+      <%= configuration[:description] %>
+
+    </div>
+
+    <div class="row g-4">
+
+      <!-- Execution identity -->
+
+      <div class="col-12 col-xl-6">
+
+        <h6 class="fw-bold text-primary mb-3">
+
+          <i class="bi bi-card-list me-1"></i>
+
+          Execution Identity
+
+        </h6>
+
+        <dl class="row mb-0">
+
+          <dt class="col-sm-5 text-muted">
+
+            Execution ID
+
+          </dt>
+
+          <dd class="col-sm-7 fw-semibold"
+              data-execution-field="id">
+
+            #<%= run.id %>
+
+          </dd>
+
+          <dt class="col-sm-5 text-muted">
+
+            Discovery Type
+
+          </dt>
+
+          <dd class="col-sm-7"
+              data-execution-field="discovery_type">
+
+            <%= run.discovery_type.presence || "Not recorded" %>
+
+          </dd>
+
+          <dt class="col-sm-5 text-muted">
+
+            Execution Trigger
+
+          </dt>
+
+          <dd class="col-sm-7"
+              data-execution-field="trigger_type">
+
+            <%= run.trigger_type.presence || "Not recorded" %>
+
+          </dd>
+
+          <dt class="col-sm-5 text-muted">
+
+            Initiating Actor
+
+          </dt>
+
+          <dd class="col-sm-7"
+              data-execution-field="initiating_actor">
+
+            <% if @initiating_user.present? %>
+
+              <%= @initiating_user.username %>
+
+            <% elsif run.initiated_by_id.present? %>
+
+              User #<%= run.initiated_by_id %>
+
+            <% elsif run.trigger_type == "Manual" %>
+
+              Actor not recorded
+
+            <% else %>
+
+              System execution
+
+            <% end %>
+
+          </dd>
+
+          <dt class="col-sm-5 text-muted">
+
+            Directory Forest
+
+          </dt>
+
+          <dd class="col-sm-7 text-break"
+              data-execution-field="forest">
+
+            <% if @forest.present? %>
+
+              <%= link_to @forest.name,
+                          directory_forest_path(@forest) %>
+
+            <% else %>
+
+              Not recorded
+
+            <% end %>
+
+          </dd>
+
+          <dt class="col-sm-5 text-muted">
+
+            Directory Domain
+
+          </dt>
+
+          <dd class="col-sm-7 text-break"
+              data-execution-field="domain">
+
+            <% if @domain.present? %>
+
+              <%= link_to @domain.dns_name,
+                          directory_domain_path(@domain) %>
+
+            <% else %>
+
+              No domain assigned
+
+            <% end %>
+
+          </dd>
+
+        </dl>
+
+      </div>
+
+      <!-- Execution timestamps -->
+
+      <div class="col-12 col-xl-6">
+
+        <h6 class="fw-bold text-primary mb-3">
+
+          <i class="bi bi-clock-history me-1"></i>
+
+          Execution Timeline
+
+        </h6>
+
+        <% timestamps = [
+          ["Registered", "created_at", run.created_at],
+          ["Started", "started_at", run.started_at],
+          ["Last Heartbeat", "heartbeat_at", run.heartbeat_at],
+          ["Completed", "completed_at", run.completed_at]
+        ] %>
+
+        <dl class="row mb-0">
+
+          <% timestamps.each do |label, field, value| %>
+
+            <dt class="col-sm-5 text-muted">
+
+              <%= label %>
+
+            </dt>
+
+            <dd class="col-sm-7"
+                data-execution-field="<%= field %>">
+
+              <% if value.present? %>
+
+                <time datetime="<%= value.iso8601 %>">
+
+                  <%= value.strftime("%d %b %Y %H:%M:%S %Z") %>
+
+                </time>
+
+              <% else %>
+
+                <span class="text-muted">
+
+                  Not recorded
+
+                </span>
+
+              <% end %>
+
+            </dd>
+
+          <% end %>
+
+          <dt class="col-sm-5 text-muted">
+
+            Execution Duration
+
+          </dt>
+
+          <dd class="col-sm-7 fw-semibold"
+              data-execution-field="duration">
+
+            <%= run.duration_display.presence || "Not started" %>
+
+          </dd>
+
+          <dt class="col-sm-5 text-muted">
+
+            Recorded Events
+
+          </dt>
+
+          <dd class="col-sm-7"
+              data-execution-field="event_count">
+
+            <%= number_with_delimiter(@event_count || 0) %>
+
+          </dd>
+
+        </dl>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="card-footer bg-body small text-muted">
+
+    <i class="bi bi-shield-lock me-1"></i>
+
+    Internal execution credentials and diagnostic payloads
+    are excluded from this profile.
+
+  </div>
+
+</div>

@@ -68,6 +68,20 @@ class DirectoryDomainsController < ApplicationController
     @page_title = "Enterprise Directory Domain Details"
 
     @forest = @domain.directory_forest
+
+    # Stage 5d.8d - Manual discovery controls
+    @can_read_discovery_controls = portal_can?(:directory_read)
+
+    @active_directory_discovery_run = nil
+
+    if @can_read_discovery_controls == true
+      @active_directory_discovery_run =
+        DirectoryDiscoveryRun.active_runs
+          .where(directory_forest_id: @forest.id)
+          .includes(:directory_domain)
+          .order(created_at: :desc, id: :desc)
+          .first
+    end
     @hierarchy_domains = @forest.directory_domains.ordered.to_a
     @parent_domain = @domain.parent_domain
 

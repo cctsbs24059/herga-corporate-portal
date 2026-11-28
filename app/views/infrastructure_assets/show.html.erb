@@ -771,6 +771,10 @@
 
   <!-- ASSET INFORMATION -->
 
+  <%= render "directory_controller",
+             asset: @asset,
+             directory_read_permitted: portal_can?(:directory_read) %>
+
   <div class="card border-0 shadow-sm">
 
     <div class="card-header bg-white py-3">

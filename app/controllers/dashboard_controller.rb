@@ -59,6 +59,40 @@ class DashboardController < ApplicationController
       @directory_enabled_forests = DirectoryForest.where(discovery_enabled: true).count
       @directory_enabled_domains = DirectoryDomain.where(discovery_enabled: true).count
       @directory_discovery_statuses = DirectoryForest.group(:discovery_status).count
+
+      # Stage 5d.9b - Domain controller inventory statistics.
+      # Statistics are derived exclusively from local persistence.
+      controller_scope = DirectoryDomainController.all
+
+      @directory_controller_statistics = {
+        total: @directory_statistics.fetch("Domain controllers"),
+        active: controller_scope.where(status: "Active").count,
+        writable: controller_scope.where(read_only: false).count,
+        read_only: controller_scope.where(read_only: true).count,
+        unknown_type: controller_scope.where(read_only: nil).count,
+        global_catalog: controller_scope.where(global_catalog: true).count,
+        linked: controller_scope.where.not(infrastructure_asset_id: nil).count,
+        unlinked: controller_scope.where(infrastructure_asset_id: nil).count
+      }
+
+      # Restrict execution statistics to domain controller discovery.
+      discovery_scope = DirectoryDiscoveryRun.where(
+        discovery_type: "Domain Controllers"
+      )
+
+      discovery_counts = discovery_scope.group(:status).count
+
+      @directory_execution_statistics = {
+        total: discovery_counts.values.sum,
+        active: discovery_counts.fetch("Pending", 0) +
+                discovery_counts.fetch("Running", 0),
+        pending: discovery_counts.fetch("Pending", 0),
+        running: discovery_counts.fetch("Running", 0),
+        successful: discovery_counts.fetch("Successful", 0),
+        partial: discovery_counts.fetch("Partial", 0),
+        failed: discovery_counts.fetch("Failed", 0),
+        cancelled: discovery_counts.fetch("Cancelled", 0)
+      }
     end
 
     # --------------------------------------------------

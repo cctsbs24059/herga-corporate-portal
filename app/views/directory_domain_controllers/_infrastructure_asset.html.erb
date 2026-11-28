@@ -1,0 +1,241 @@
+<%# ==========================================================
+    HERGA CORPORATE PORTAL
+    Stage 5d.7f.2 - Infrastructure Asset Cross-Reference
+
+    Read-only presentation of the existing infrastructure
+    association. Infrastructure details and navigation are
+    protected by the central infrastructure_read permission.
+    ========================================================== %>
+
+<div class="card border-0 shadow-sm mb-4">
+
+  <div class="card-header bg-white py-3">
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-2">
+
+      <h5 class="fw-bold mb-0">
+
+        <i class="bi bi-hdd-network text-primary me-2"
+           aria-hidden="true"></i>
+
+        Associated Infrastructure Asset
+
+      </h5>
+
+      <% if @can_read_infrastructure %>
+
+        <% if @infrastructure_asset.present? %>
+
+          <span class="badge bg-success-subtle
+                       text-success">
+
+            <i class="bi bi-link-45deg me-1"
+               aria-hidden="true"></i>
+
+            Linked
+
+          </span>
+
+        <% else %>
+
+          <span class="badge bg-warning-subtle
+                       text-warning-emphasis">
+
+            Unlinked
+
+          </span>
+
+        <% end %>
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+  <div class="card-body">
+
+    <% if !@can_read_infrastructure %>
+
+      <div class="alert alert-secondary mb-0">
+
+        <i class="bi bi-shield-lock me-2"
+           aria-hidden="true"></i>
+
+        Infrastructure information is restricted
+        by your current portal permissions.
+
+      </div>
+
+    <% elsif @infrastructure_asset.blank? %>
+
+      <div class="text-center py-4">
+
+        <i class="bi bi-hdd-network
+                  display-5 text-muted"
+           aria-hidden="true"></i>
+
+        <h6 class="fw-bold mt-3">
+
+          No Associated Infrastructure Asset
+
+        </h6>
+
+        <p class="text-muted mb-3">
+
+          This domain controller is not currently
+          linked to an infrastructure inventory record.
+
+        </p>
+
+        <%= link_to infrastructure_assets_path,
+                    class: "btn btn-outline-primary btn-sm" do %>
+
+          <i class="bi bi-list-ul me-1"
+             aria-hidden="true"></i>
+
+          Browse Infrastructure Inventory
+
+        <% end %>
+
+      </div>
+
+    <% else %>
+
+      <% asset = @infrastructure_asset %>
+
+      <% status_colour = {
+           "Active" => "success",
+           "Maintenance" => "warning",
+           "Inactive" => "secondary",
+           "Retired" => "dark"
+         }.fetch(asset.status, "secondary") %>
+
+      <div class="row g-4">
+
+        <div class="col-lg-6">
+
+          <h6 class="text-uppercase text-muted
+                     small fw-bold mb-3">
+
+            Asset Identification
+
+          </h6>
+
+          <dl class="row mb-0">
+
+            <% [
+              ["Hostname", asset.hostname],
+              ["FQDN", asset.fqdn],
+              ["IP Address", asset.ip_address],
+              ["Asset Type", asset.asset_type],
+              ["Operating System", asset.operating_system],
+              ["OS Version", asset.operating_system_version]
+            ].each do |label, value| %>
+
+              <dt class="col-sm-5 text-muted">
+
+                <%= label %>
+
+              </dt>
+
+              <dd class="col-sm-7 text-break">
+
+                <%= value.presence || "Not available" %>
+
+              </dd>
+
+            <% end %>
+
+          </dl>
+
+        </div>
+
+        <div class="col-lg-6">
+
+          <h6 class="text-uppercase text-muted
+                     small fw-bold mb-3">
+
+            Asset Classification
+
+          </h6>
+
+          <dl class="row mb-0">
+
+            <dt class="col-sm-5 text-muted">
+
+              Lifecycle Status
+
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <span class="badge bg-<%= status_colour %>-subtle
+                           text-<%= status_colour %>-emphasis">
+
+                <%= asset.status.presence || "Unknown" %>
+
+              </span>
+
+            </dd>
+
+            <% [
+              ["Environment", asset.environment],
+              ["Location", asset.location],
+              ["Business Function", asset.business_function],
+              ["Registration Source", asset.source]
+            ].each do |label, value| %>
+
+              <dt class="col-sm-5 text-muted">
+
+                <%= label %>
+
+              </dt>
+
+              <dd class="col-sm-7 text-break">
+
+                <%= value.presence || "Not available" %>
+
+              </dd>
+
+            <% end %>
+
+          </dl>
+
+        </div>
+
+      </div>
+
+      <hr class="my-3">
+
+      <div class="d-flex justify-content-between
+                  align-items-center flex-wrap gap-3">
+
+        <small class="text-muted">
+
+          <i class="bi bi-info-circle me-1"
+             aria-hidden="true"></i>
+
+          Information sourced from the existing
+          Infrastructure Inventory record.
+
+        </small>
+
+        <%= link_to infrastructure_asset_path(asset),
+                    class: "btn btn-outline-primary btn-sm" do %>
+
+          <i class="bi bi-box-arrow-up-right me-1"
+             aria-hidden="true"></i>
+
+          View Infrastructure Asset
+
+        <% end %>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+</div>

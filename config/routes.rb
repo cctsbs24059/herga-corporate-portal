@@ -68,6 +68,16 @@ Rails.application.routes.draw do
   resources :directory_domains,
             only: %i[index show new create edit update]
 
+  # Stage 5d.6c - Domain Controller Inventory
+  resources :directory_domain_controllers,
+            only: %i[index show]
+
+  # Stage 5d.8c - Directory Discovery Execution
+  resources :directory_discovery_runs,
+            only: %i[index show create] do
+    post :cancel, on: :member
+  end
+
   # ==========================================================
   # 5. INFRASTRUCTURE ASSET MANAGEMENT
   # ==========================================================

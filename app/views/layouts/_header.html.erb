@@ -119,6 +119,24 @@
                 <% end %>
               </li>
 
+              <li>
+                <%= link_to directory_domain_controllers_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-server me-2"
+                     aria-hidden="true"></i>
+                  Domain Controller Inventory
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to directory_discovery_runs_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-clock-history me-2"
+                     aria-hidden="true"></i>
+                  Directory Discovery History
+                <% end %>
+              </li>
+
               <% if directory_management %>
 
                 <li><hr class="dropdown-divider"></li>

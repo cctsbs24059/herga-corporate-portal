@@ -1,0 +1,297 @@
+
+<div class="card border-0 shadow-sm mb-4">
+
+  <div class="card-header bg-white py-3">
+
+    <h5 class="fw-bold mb-0">
+
+      <i class="bi bi-funnel text-primary me-2"></i>
+      Inventory Search and Filters
+
+    </h5>
+
+  </div>
+
+  <div class="card-body">
+
+    <%= form_with url: directory_domain_controllers_path,
+                  method: :get,
+                  local: true,
+                  data: { turbo: false } do %>
+
+      <!-- Free-text search -->
+
+      <div class="row g-3 mb-3">
+
+        <div class="col-12">
+
+          <%= label_tag :q,
+                        "Search domain controllers",
+                        class: "form-label fw-semibold" %>
+
+          <div class="input-group">
+
+            <span class="input-group-text bg-light">
+
+              <i class="bi bi-search"
+                 aria-hidden="true"></i>
+
+            </span>
+
+            <%= text_field_tag :q,
+                               @q,
+                               class: "form-control",
+                               maxlength: 200,
+                               autocomplete: "off",
+                               placeholder: "Hostname, FQDN, IP address or operating system" %>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Directory topology filters -->
+
+      <div class="row g-3 mb-3">
+
+        <div class="col-md-4">
+
+          <%= label_tag :forest_id,
+                        "Directory Forest",
+                        class: "form-label fw-semibold" %>
+
+          <%= select_tag :forest_id,
+
+                options_from_collection_for_select(
+                  @forests,
+                  :id,
+                  :name,
+                  @forest_id
+                ),
+
+                include_blank: "All forests",
+                class: "form-select" %>
+
+        </div>
+
+        <div class="col-md-4">
+
+          <%= label_tag :domain_id,
+                        "Directory Domain",
+                        class: "form-label fw-semibold" %>
+
+          <%= select_tag :domain_id,
+
+                options_from_collection_for_select(
+                  @domains,
+                  :id,
+                  :dns_name,
+                  @domain_id
+                ),
+
+                include_blank: "All domains",
+                class: "form-select" %>
+
+        </div>
+
+        <div class="col-md-4">
+
+          <%= label_tag :site_id,
+                        "Directory Site",
+                        class: "form-label fw-semibold" %>
+
+          <% site_options = [
+            ["Unassigned site", "unassigned"]
+          ] + @sites.map { |site|
+            [site.name, site.id.to_s]
+          } %>
+
+          <%= select_tag :site_id,
+
+                options_for_select(
+                  site_options,
+                  @site_id.to_s
+                ),
+
+                include_blank: "All sites",
+                class: "form-select" %>
+
+        </div>
+
+      </div>
+
+      <!-- Classification filters -->
+
+      <div class="row g-3 mb-3">
+
+        <div class="col-md-4">
+
+          <%= label_tag :status,
+                        "Lifecycle Status",
+                        class: "form-label fw-semibold" %>
+
+          <%= select_tag :status,
+
+                options_for_select(
+                  @statuses,
+                  @status
+                ),
+
+                include_blank: "All statuses",
+                class: "form-select" %>
+
+        </div>
+
+        <div class="col-md-4">
+
+          <%= label_tag :controller_type,
+                        "Controller Type",
+                        class: "form-label fw-semibold" %>
+
+          <%= select_tag :controller_type,
+
+                options_for_select(
+                  @controller_types,
+                  @controller_type
+                ),
+
+                include_blank: "All controller types",
+                class: "form-select" %>
+
+        </div>
+
+        <div class="col-md-4">
+
+          <%= label_tag :global_catalog,
+                        "Global Catalog",
+                        class: "form-label fw-semibold" %>
+
+          <%= select_tag :global_catalog,
+
+                options_for_select(
+                  @global_catalog_types,
+                  @global_catalog
+                ),
+
+                include_blank: "All Global Catalog states",
+                class: "form-select" %>
+
+        </div>
+
+      </div>
+
+      <!-- Discovery and infrastructure filters -->
+
+      <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+
+          <%= label_tag :discovery_status,
+                        "Discovery Status",
+                        class: "form-label fw-semibold" %>
+
+          <%= select_tag :discovery_status,
+
+                options_for_select(
+                  @discovery_statuses,
+                  @discovery_status
+                ),
+
+                include_blank: "All discovery statuses",
+                class: "form-select" %>
+
+        </div>
+
+        <div class="col-md-4">
+
+          <%= label_tag :fsmo_role,
+                        "FSMO Role",
+                        class: "form-label fw-semibold" %>
+
+          <% fsmo_options = @fsmo_roles.map do |attribute, label|
+            [label, attribute.to_s]
+          end %>
+
+          <%= select_tag :fsmo_role,
+
+                options_for_select(
+                  fsmo_options,
+                  @fsmo_role
+                ),
+
+                include_blank: "All FSMO roles",
+                class: "form-select" %>
+
+        </div>
+
+        <div class="col-md-4">
+
+          <%= label_tag :infrastructure_link,
+                        "Infrastructure Association",
+                        class: "form-label fw-semibold" %>
+
+          <%= select_tag :infrastructure_link,
+
+                options_for_select(
+                  @infrastructure_link_types,
+                  @infrastructure_link
+                ),
+
+                include_blank: "All associations",
+                class: "form-select" %>
+
+        </div>
+
+      </div>
+
+      <!-- Search actions -->
+
+      <div class="d-flex flex-wrap
+                  align-items-center gap-2">
+
+        <%= button_tag type: "submit",
+                       class: "btn btn-primary" do %>
+
+          <i class="bi bi-search me-1"></i>
+          Search Inventory
+
+        <% end %>
+
+        <%= link_to directory_domain_controllers_path,
+                    class: "btn btn-outline-secondary" do %>
+
+          <i class="bi bi-arrow-counterclockwise me-1"></i>
+          Reset Filters
+
+        <% end %>
+
+        <div class="ms-md-auto small text-muted">
+
+          Showing
+
+          <strong>
+            <%= number_with_delimiter(
+                  @filtered_controller_count
+                ) %>
+          </strong>
+
+          of
+
+          <strong>
+            <%= number_with_delimiter(
+                  @total_controller_count
+                ) %>
+          </strong>
+
+          matching inventory records
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+</div>

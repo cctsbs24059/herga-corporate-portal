@@ -1,0 +1,120 @@
+<% if @can_view_directory_audit == true &&
+      event.event_type == "Cancellation" &&
+      event.severity == "Information" &&
+      event.message == "Administrative cancellation recorded" &&
+      event.details.is_a?(Hash) %>
+
+  <% details = event.details %>
+
+  <% actor_id = details["actor_id"] %>
+
+  <% actor_username = details["actor_username"] %>
+
+  <% previous_status = details["previous_status"] %>
+
+  <% resulting_status = details["resulting_status"] %>
+
+  <% valid_accountability =
+       details["action"] == "Manual Cancellation" &&
+       actor_id.is_a?(Integer) &&
+       actor_id.positive? &&
+       actor_username.is_a?(String) &&
+       actor_username.present? &&
+       actor_username.length <= 255 &&
+       ["Pending", "Running"].include?(previous_status) &&
+       resulting_status == "Cancelled" %>
+
+  <% if valid_accountability %>
+
+    <div class="border rounded bg-light p-3 mt-3"
+         data-cancellation-accountability="true">
+
+      <h6 class="fw-semibold mb-3">
+
+        <i class="bi bi-person-check me-2"></i>
+
+        Administrative Cancellation Accountability
+
+      </h6>
+
+      <div class="row g-3">
+
+        <div class="col-md-6">
+
+          <div class="small text-muted">
+            Cancelled By
+          </div>
+
+          <div class="fw-semibold text-break"
+               data-cancellation-actor="true">
+
+            <%= actor_username %>
+
+          </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <div class="small text-muted">
+            Administrator ID
+          </div>
+
+          <div class="fw-semibold">
+
+            #<%= actor_id %>
+
+          </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <div class="small text-muted">
+            Previous Status
+          </div>
+
+          <div>
+
+            <span class="badge bg-secondary">
+
+              <%= previous_status %>
+
+            </span>
+
+          </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <div class="small text-muted">
+            Resulting Status
+          </div>
+
+          <div>
+
+            <span class="badge bg-dark">
+
+              Cancelled
+
+            </span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="small text-muted mt-3">
+
+        Administrator identity recorded at the time
+        of cancellation.
+
+      </div>
+
+    </div>
+
+  <% end %>
+
+<% end %>

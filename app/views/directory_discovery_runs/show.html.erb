@@ -1,0 +1,215 @@
+<% content_for :title, "Directory Discovery Execution ##{@discovery_run.id}" %>
+
+<div class="container-fluid py-4"
+     id="directory-discovery-execution-profile">
+
+  <!-- Page heading -->
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+
+    <div>
+
+      <h2 class="fw-bold mb-1">
+
+        <i class="bi bi-clipboard-data text-primary me-2"></i>
+
+        Discovery Execution #<%= @discovery_run.id %>
+
+      </h2>
+
+      <p class="text-muted mb-0">
+
+        Enterprise Directory Discovery — Execution Profile
+
+      </p>
+
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+
+      <%= link_to directory_discovery_runs_path,
+                  class: "btn btn-outline-secondary" do %>
+
+        <i class="bi bi-arrow-left me-1"></i>
+
+        Back to History
+
+      <% end %>
+
+      <%= link_to directory_discovery_run_path(@discovery_run),
+                  class: "btn btn-outline-primary" do %>
+
+        <i class="bi bi-arrow-clockwise me-1"></i>
+
+        Refresh Profile
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+  <!-- Breadcrumb -->
+
+  <nav aria-label="breadcrumb" class="mb-4">
+
+    <ol class="breadcrumb mb-0">
+
+      <li class="breadcrumb-item">
+
+        <%= link_to root_path do %>
+
+          <i class="bi bi-house-door me-1"></i>
+
+          Home
+
+        <% end %>
+
+      </li>
+
+      <li class="breadcrumb-item">
+
+        Enterprise Directory
+
+      </li>
+
+      <li class="breadcrumb-item">
+
+        <%= link_to "Discovery History",
+                    directory_discovery_runs_path %>
+
+      </li>
+
+      <li class="breadcrumb-item active"
+          aria-current="page">
+
+        Execution #<%= @discovery_run.id %>
+
+      </li>
+
+    </ol>
+
+  </nav>
+
+  <!-- Execution summary -->
+
+  <%= render "execution_summary" %>
+
+  <!-- Execution metrics -->
+
+  <%= render "execution_metrics" %>
+
+  <!-- Operational navigation -->
+
+  <div class="card border-0 shadow-sm mb-4"
+       id="directory-discovery-navigation">
+
+    <div class="card-header bg-body py-3">
+
+      <h5 class="fw-bold mb-0">
+
+        <i class="bi bi-diagram-3 text-primary me-2"></i>
+
+        Associated Directory Resources
+
+      </h5>
+
+    </div>
+
+    <div class="card-body">
+
+      <div class="d-flex flex-wrap gap-2">
+
+        <% if @forest.present? %>
+
+          <%= link_to directory_forest_path(@forest),
+                      class: "btn btn-outline-primary" do %>
+
+            <i class="bi bi-diagram-3 me-1"></i>
+
+            View Forest
+
+          <% end %>
+
+        <% end %>
+
+        <% if @domain.present? %>
+
+          <%= link_to directory_domain_path(@domain),
+                      class: "btn btn-outline-primary" do %>
+
+            <i class="bi bi-globe me-1"></i>
+
+            View Domain
+
+          <% end %>
+
+          <%= link_to directory_domain_controllers_path(
+                        domain_id: @domain.id
+                      ),
+                      class: "btn btn-outline-primary" do %>
+
+            <i class="bi bi-server me-1"></i>
+
+            Domain Controller Inventory
+
+          <% end %>
+
+          <%= link_to directory_discovery_runs_path(
+                        domain_id: @domain.id
+                      ),
+                      class: "btn btn-outline-secondary" do %>
+
+            <i class="bi bi-clock-history me-1"></i>
+
+            Domain Discovery History
+
+          <% end %>
+
+        <% end %>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Execution event timeline -->
+
+  <%= render "cancellation_controls" %>
+
+  <%= render "event_timeline" %>
+
+  <!-- Operational information -->
+
+  <div class="alert alert-light border mb-0">
+
+    <div class="d-flex gap-3">
+
+      <i class="bi bi-shield-check text-primary fs-4"></i>
+
+      <div>
+
+        <h6 class="fw-semibold">
+
+          Execution Information
+
+        </h6>
+
+        <p class="small text-muted mb-0">
+
+          This profile presents recorded discovery execution
+          information. Refreshing this page does not initiate
+          discovery, submit background jobs or modify
+          Active Directory.
+
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

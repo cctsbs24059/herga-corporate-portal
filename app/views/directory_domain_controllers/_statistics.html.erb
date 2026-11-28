@@ -1,0 +1,194 @@
+
+<% statistics = [
+
+  {
+    label: "Total Controllers",
+    value: @total_controller_count,
+    icon: "bi-server",
+    colour: "primary"
+  },
+
+  {
+    label: "Active Controllers",
+    value: @active_controller_count,
+    icon: "bi-check-circle",
+    colour: "success"
+  },
+
+  {
+    label: "Global Catalogs",
+    value: @global_catalog_count,
+    icon: "bi-globe2",
+    colour: "info"
+  },
+
+  {
+    label: "Writable Controllers",
+    value: @writable_controller_count,
+    icon: "bi-database",
+    colour: "primary"
+  },
+
+  {
+    label: "Read-only Controllers",
+    value: @read_only_controller_count,
+    icon: "bi-shield-lock",
+    colour: "warning"
+  },
+
+  {
+    label: "FSMO Role Holders",
+    value: @fsmo_controller_count,
+    icon: "bi-diagram-3",
+    colour: "primary"
+  },
+
+  {
+    label: "Linked Infrastructure",
+    value: @linked_controller_count,
+    icon: "bi-link-45deg",
+    colour: "success"
+  },
+
+  {
+    label: "Unlinked Infrastructure",
+    value: @unlinked_controller_count,
+    icon: "bi-link",
+    colour: "warning"
+  }
+
+] %>
+
+<div class="d-flex justify-content-between
+            align-items-center mb-3">
+
+  <h5 class="fw-bold mb-0">
+
+    <i class="bi bi-bar-chart text-primary me-2"></i>
+    Enterprise Inventory Overview
+
+  </h5>
+
+  <span class="badge bg-light text-dark border">
+    Enterprise-wide
+  </span>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+  <% statistics.each do |statistic| %>
+
+    <div class="col-6 col-md-4 col-xl-3">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-body">
+
+          <div class="d-flex justify-content-between
+                      align-items-start gap-2">
+
+            <div>
+
+              <div class="small text-muted mb-2">
+
+                <%= statistic[:label] %>
+
+              </div>
+
+              <div class="fs-2 fw-bold">
+
+                <%= number_with_delimiter(
+                      statistic[:value]
+                    ) %>
+
+              </div>
+
+            </div>
+
+            <div class="rounded-3 p-3
+                        bg-<%= statistic[:colour] %>-subtle
+                        text-<%= statistic[:colour] %>">
+
+              <i class="bi <%= statistic[:icon] %> fs-4"
+                 aria-hidden="true"></i>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  <% end %>
+
+</div>
+
+<!-- Additional inventory indicators -->
+
+<div class="card border-0 shadow-sm mb-4">
+
+  <div class="card-body">
+
+    <div class="row g-3">
+
+      <% indicators = [
+
+        ["Maintenance", @maintenance_controller_count,
+         "warning", "bi-tools"],
+
+        ["Inactive", @inactive_controller_count,
+         "secondary", "bi-pause-circle"],
+
+        ["Retired", @retired_controller_count,
+         "secondary", "bi-archive"],
+
+        ["Unassigned Site", @unassigned_site_count,
+         "warning", "bi-geo-alt"],
+
+        ["Unknown Controller Type",
+         @unknown_controller_type_count,
+         "secondary", "bi-question-circle"],
+
+        ["Unknown Global Catalog",
+         @unknown_global_catalog_count,
+         "secondary", "bi-question-circle"]
+
+      ] %>
+
+      <% indicators.each do |label, value, colour, icon| %>
+
+        <div class="col-6 col-md-4 col-xl-2">
+
+          <div class="border rounded-3 p-3 h-100">
+
+            <div class="small text-muted mb-2">
+
+              <i class="bi <%= icon %> me-1
+                        text-<%= colour %>"
+                 aria-hidden="true"></i>
+
+              <%= label %>
+
+            </div>
+
+            <div class="fs-4 fw-bold">
+
+              <%= number_with_delimiter(value) %>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+</div>

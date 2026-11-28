@@ -1,0 +1,398 @@
+<% events = @events || [] %>
+
+<% severity_configuration = {
+  "Information" => {
+    colour: "info",
+    badge: "bg-info text-dark",
+    icon: "info-circle-fill"
+  },
+  "Success" => {
+    colour: "success",
+    badge: "bg-success",
+    icon: "check-circle-fill"
+  },
+  "Warning" => {
+    colour: "warning",
+    badge: "bg-warning text-dark",
+    icon: "exclamation-triangle-fill"
+  },
+  "Error" => {
+    colour: "danger",
+    badge: "bg-danger",
+    icon: "x-circle-fill"
+  }
+} %>
+
+<% event_descriptions = {
+  "Lifecycle" => "Execution lifecycle event recorded.",
+  "Connection" => "Directory connection event recorded.",
+  "Discovery" => "Discovery results recorded.",
+  "Creation" => "Inventory object creation recorded.",
+  "Update" => "Inventory object update recorded.",
+  "Unchanged" => "Unchanged inventory object recorded.",
+  "Validation" => "Discovery validation event recorded.",
+  "Failure" => "Discovery failure recorded.",
+  "Cancellation" => "Execution cancellation recorded."
+} %>
+
+<% approved_messages = [
+  "Domain controller discovery run registered",
+  "Discovery execution started",
+  "Discovery completed successfully",
+  "Directory discovery cancellation requested",
+  "Administrative cancellation recorded"
+] %>
+
+<div class="card border-0 shadow-sm mb-4"
+     id="directory-discovery-event-overview">
+
+  <div class="card-header bg-body py-3">
+
+    <div class="d-flex flex-wrap
+                justify-content-between
+                align-items-center gap-2">
+
+      <div>
+
+        <h5 class="fw-bold mb-1">
+
+          <i class="bi bi-journal-text
+                    text-primary me-2"></i>
+
+          Execution Event Timeline
+
+        </h5>
+
+        <div class="small text-muted">
+
+          Most recent events first
+
+        </div>
+
+      </div>
+
+      <span class="badge bg-secondary"
+            id="directory-discovery-event-count">
+
+        <%= number_with_delimiter(@event_count || 0) %>
+
+        recorded
+
+      </span>
+
+    </div>
+
+  </div>
+
+  <div class="card-body">
+
+    <% if events.empty? %>
+
+      <div class="text-center text-muted py-5"
+           id="directory-discovery-empty-events">
+
+        <i class="bi bi-journal display-6"></i>
+
+        <h6 class="mt-3 fw-semibold">
+
+          No execution events available
+
+        </h6>
+
+        <p class="mb-0">
+
+          <% if @event_count.to_i.zero? %>
+
+            No execution events have been recorded.
+
+          <% else %>
+
+            No execution events are available on this page.
+
+          <% end %>
+
+        </p>
+
+        <% if @event_count.to_i.positive? %>
+
+          <%= link_to "Return to first event page",
+                      directory_discovery_run_path(
+                        @discovery_run
+                      ),
+                      class: "btn btn-outline-secondary
+                              btn-sm mt-3" %>
+
+        <% end %>
+
+      </div>
+
+    <% else %>
+
+      <div class="d-flex flex-wrap gap-3 mb-4 small"
+           id="directory-discovery-severity-legend">
+
+        <% severity_configuration.each do |severity, config| %>
+
+          <span>
+
+            <i class="bi bi-<%= config[:icon] %>
+                      text-<%= config[:colour] %> me-1"></i>
+
+            <%= severity %>
+
+          </span>
+
+        <% end %>
+
+      </div>
+
+      <div id="directory-discovery-event-timeline">
+
+        <% events.each do |event| %>
+
+          <% configuration = severity_configuration.fetch(
+            event.severity,
+            {
+              colour: "secondary",
+              badge: "bg-secondary",
+              icon: "question-circle"
+            }
+          ) %>
+
+          <% safe_severity =
+            severity_configuration.key?(event.severity) ?
+              event.severity : "Unknown" %>
+
+          <% safe_event_type =
+            event_descriptions.key?(event.event_type) ?
+              event.event_type : "Unknown" %>
+
+          <% safe_message =
+            if approved_messages.include?(event.message)
+              event.message
+            else
+              event_descriptions.fetch(
+                event.event_type,
+                "Directory discovery event recorded."
+              )
+            end %>
+
+          <article class="border-start border-3
+                          border-<%= configuration[:colour] %>
+                          rounded-end bg-body-tertiary
+                          p-3 mb-3"
+                   data-discovery-event-id="<%= event.id %>"
+                   data-event-severity="<%= safe_severity %>"
+                   data-event-type="<%= safe_event_type %>">
+
+            <div class="d-flex flex-wrap
+                        justify-content-between
+                        align-items-start gap-3">
+
+              <div class="d-flex gap-3">
+
+                <div class="fs-4
+                            text-<%= configuration[:colour] %>">
+
+                  <i class="bi bi-<%= configuration[:icon] %>"></i>
+
+                </div>
+
+                <div>
+
+                  <div class="d-flex flex-wrap
+                              align-items-center gap-2 mb-2">
+
+                    <span class="badge <%= configuration[:badge] %>">
+
+                      <%= safe_severity %>
+
+                    </span>
+
+                    <span class="badge bg-body
+                                 text-body border">
+
+                      <%= safe_event_type %>
+
+                    </span>
+
+                  </div>
+
+                  <div class="fw-semibold text-break"
+                       data-event-message>
+
+                    <%= safe_message %>
+
+                  </div>
+
+                  <div class="small text-muted mt-2">
+
+                    Event #<%= event.id %>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <div class="small text-muted"
+                   data-event-timestamp>
+
+                <% if event.occurred_at.present? %>
+
+                  <time datetime="<%= event.occurred_at.iso8601 %>">
+
+                    <%= event.occurred_at.strftime(
+                      "%d %b %Y %H:%M:%S %Z"
+                    ) %>
+
+                  </time>
+
+                <% else %>
+
+                  Timestamp not recorded
+
+                <% end %>
+
+              </div>
+
+            </div>
+
+            <%= render "cancellation_accountability",
+                       event: event %>
+
+          </article>
+
+        <% end %>
+
+      </div>
+
+    <% end %>
+
+    <% if events.respond_to?(:total_pages) &&
+          events.total_pages > 1 %>
+
+      <div class="border-top pt-3 mt-4"
+           id="directory-discovery-event-pagination">
+
+        <div class="d-flex flex-wrap
+                    justify-content-between
+                    align-items-center gap-3">
+
+          <div class="small text-muted">
+
+            Page <%= events.current_page %>
+
+            of <%= events.total_pages %>
+
+            &middot;
+
+            <%= number_with_delimiter(events.total_entries) %>
+
+            events
+
+          </div>
+
+          <nav aria-label="Discovery event pagination">
+
+            <ul class="pagination pagination-sm mb-0">
+
+              <% if events.previous_page %>
+
+                <li class="page-item">
+
+                  <%= link_to "Previous",
+                              directory_discovery_run_path(
+                                @discovery_run,
+                                event_page: events.previous_page
+                              ),
+                              class: "page-link",
+                              rel: "prev" %>
+
+                </li>
+
+              <% else %>
+
+                <li class="page-item disabled">
+
+                  <span class="page-link">
+
+                    Previous
+
+                  </span>
+
+                </li>
+
+              <% end %>
+
+              <li class="page-item active"
+                  aria-current="page">
+
+                <span class="page-link">
+
+                  <%= events.current_page %>
+
+                </span>
+
+              </li>
+
+              <% if events.next_page %>
+
+                <li class="page-item">
+
+                  <%= link_to "Next",
+                              directory_discovery_run_path(
+                                @discovery_run,
+                                event_page: events.next_page
+                              ),
+                              class: "page-link",
+                              rel: "next" %>
+
+                </li>
+
+              <% else %>
+
+                <li class="page-item disabled">
+
+                  <span class="page-link">
+
+                    Next
+
+                  </span>
+
+                </li>
+
+              <% end %>
+
+            </ul>
+
+          </nav>
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <div class="card-footer bg-body">
+
+    <div class="d-flex gap-2 small text-muted">
+
+      <i class="bi bi-shield-lock text-primary"></i>
+
+      <span>
+
+        Operational event descriptions are presented using
+        controlled messages. Raw diagnostic payloads,
+        object identifiers and internal execution credentials
+        are not displayed.
+
+      </span>
+
+    </div>
+
+  </div>
+
+</div>

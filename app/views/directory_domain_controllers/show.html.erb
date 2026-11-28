@@ -1,0 +1,838 @@
+
+<% content_for :title, @domain_controller.hostname %>
+
+<% lifecycle_colours = {
+  "Active" => "success",
+  "Maintenance" => "warning",
+  "Inactive" => "secondary",
+  "Retired" => "dark"
+} %>
+
+<% discovery_colours = {
+  "Pending" => "secondary",
+  "Running" => "primary",
+  "Successful" => "success",
+  "Partial" => "warning",
+  "Failed" => "danger"
+} %>
+
+<% controller_type = case @domain_controller.read_only
+  when true
+    "Read-only"
+  when false
+    "Writable"
+  else
+    "Unknown"
+  end %>
+
+<% controller_type_colour = case @domain_controller.read_only
+  when true
+    "warning"
+  when false
+    "primary"
+  else
+    "secondary"
+  end %>
+
+<% global_catalog_status = case @domain_controller.global_catalog
+  when true
+    "Enabled"
+  when false
+    "Disabled"
+  else
+    "Unknown"
+  end %>
+
+<% global_catalog_colour = case @domain_controller.global_catalog
+  when true
+    "success"
+  else
+    "secondary"
+  end %>
+
+<div class="container-fluid py-4">
+
+  <!-- Breadcrumb -->
+
+  <nav aria-label="breadcrumb" class="mb-4">
+
+    <ol class="breadcrumb mb-0">
+
+      <li class="breadcrumb-item">
+
+        <%= link_to root_path do %>
+          <i class="bi bi-house-door me-1"
+             aria-hidden="true"></i>
+          Home
+        <% end %>
+
+      </li>
+
+      <li class="breadcrumb-item">
+        Enterprise Directory
+      </li>
+
+      <li class="breadcrumb-item">
+
+        <%= link_to "Domain Controllers",
+                    directory_domain_controllers_path %>
+
+      </li>
+
+      <li class="breadcrumb-item active"
+          aria-current="page">
+
+        <%= @domain_controller.hostname %>
+
+      </li>
+
+    </ol>
+
+  </nav>
+
+  <!-- Controller profile heading -->
+
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-body p-4">
+
+      <div class="d-flex flex-wrap
+                  justify-content-between
+                  align-items-center gap-3">
+
+        <div class="d-flex align-items-start gap-3">
+
+          <div class="rounded-3 bg-primary-subtle
+                      text-primary p-3">
+
+            <i class="bi bi-server display-6"
+               aria-hidden="true"></i>
+
+          </div>
+
+          <div>
+
+            <div class="small text-muted mb-1">
+              Domain Controller Profile
+            </div>
+
+            <h2 class="fw-bold mb-1 text-break">
+
+              <%= @domain_controller.hostname %>
+
+            </h2>
+
+            <p class="text-muted mb-3 text-break">
+
+              <%= @domain_controller.fqdn.presence ||
+                  "FQDN not available" %>
+
+            </p>
+
+            <div class="d-flex flex-wrap gap-2">
+
+              <span class="badge bg-<%=
+                lifecycle_colours.fetch(
+                  @domain_controller.status,
+                  "secondary"
+                )
+              %>">
+
+                <%= @domain_controller.status %>
+
+              </span>
+
+              <span class="badge
+                           bg-<%= controller_type_colour %>-subtle
+                           text-<%= controller_type_colour %>-emphasis">
+
+                <%= controller_type %>
+
+              </span>
+
+              <span class="badge
+                           bg-<%= global_catalog_colour %>-subtle
+                           text-<%= global_catalog_colour %>-emphasis">
+
+                Global Catalog: <%= global_catalog_status %>
+
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+          <%= link_to directory_domain_controllers_path,
+                      class: "btn btn-outline-secondary" do %>
+
+            <i class="bi bi-arrow-left me-1"
+               aria-hidden="true"></i>
+
+            Back to Inventory
+
+          <% end %>
+
+          <%= link_to directory_domain_controller_path(
+                        @domain_controller
+                      ),
+                      class: "btn btn-outline-primary" do %>
+
+            <i class="bi bi-arrow-clockwise me-1"
+               aria-hidden="true"></i>
+
+            Refresh Profile
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Domain inventory statistics -->
+
+  <div class="d-flex flex-wrap
+              justify-content-between
+              align-items-center gap-2 mb-3">
+
+    <h5 class="fw-bold mb-0">
+
+      <i class="bi bi-bar-chart text-primary me-2"
+         aria-hidden="true"></i>
+
+      Domain Inventory Overview
+
+    </h5>
+
+    <span class="badge bg-light text-dark border">
+
+      <%= @domain.dns_name %>
+
+    </span>
+
+  </div>
+
+  <% domain_statistics = [
+
+    [
+      "Domain Controllers",
+      @domain_controller_count,
+      "bi-server",
+      "primary"
+    ],
+
+    [
+      "Global Catalogs",
+      @domain_global_catalog_count,
+      "bi-globe2",
+      "success"
+    ],
+
+    [
+      "Writable Controllers",
+      @domain_writable_controller_count,
+      "bi-database",
+      "primary"
+    ],
+
+    [
+      "Read-only Controllers",
+      @domain_read_only_controller_count,
+      "bi-shield-lock",
+      "warning"
+    ]
+
+  ] %>
+
+  <div class="row g-3 mb-4">
+
+    <% domain_statistics.each do |label, value, icon, colour| %>
+
+      <div class="col-6 col-xl-3">
+
+        <div class="card border-0 shadow-sm h-100">
+
+          <div class="card-body">
+
+            <div class="d-flex justify-content-between
+                        align-items-start gap-2">
+
+              <div>
+
+                <div class="small text-muted mb-2">
+
+                  <%= label %>
+
+                </div>
+
+                <div class="fs-2 fw-bold">
+
+                  <%= number_with_delimiter(value) %>
+
+                </div>
+
+              </div>
+
+              <div class="rounded-3 p-3
+                          bg-<%= colour %>-subtle
+                          text-<%= colour %>-emphasis">
+
+                <i class="bi <%= icon %> fs-4"
+                   aria-hidden="true"></i>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <!-- Controller information -->
+
+  <div class="row g-4 mb-4">
+
+    <!-- Identity -->
+
+    <div class="col-lg-6">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-white py-3">
+
+          <h5 class="fw-bold mb-0">
+
+            <i class="bi bi-server text-primary me-2"
+               aria-hidden="true"></i>
+
+            Controller Identity
+
+          </h5>
+
+        </div>
+
+        <div class="card-body">
+
+          <dl class="row mb-0">
+
+            <dt class="col-sm-5 text-muted">
+              Hostname
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+
+              <%= @domain_controller.hostname %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Fully Qualified Domain Name
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+
+              <%= @domain_controller.fqdn.presence ||
+                  "Not available" %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Operating System
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+
+              <%= @domain_controller.operating_system.presence ||
+                  "Not available" %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Operating System Version
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+
+              <%= @domain_controller.operating_system_version.presence ||
+                  "Not available" %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Lifecycle Status
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <span class="badge bg-<%=
+                lifecycle_colours.fetch(
+                  @domain_controller.status,
+                  "secondary"
+                )
+              %>">
+
+                <%= @domain_controller.status %>
+
+              </span>
+
+            </dd>
+
+          </dl>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Directory topology -->
+
+    <div class="col-lg-6">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-white py-3">
+
+          <h5 class="fw-bold mb-0">
+
+            <i class="bi bi-diagram-3 text-primary me-2"
+               aria-hidden="true"></i>
+
+            Directory Topology
+
+          </h5>
+
+        </div>
+
+        <div class="card-body">
+
+          <dl class="row mb-0">
+
+            <dt class="col-sm-5 text-muted">
+              Directory Forest
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+
+              <%= link_to @forest.name,
+                          directory_forest_path(@forest),
+                          class: "text-decoration-none fw-semibold" %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Directory Domain
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+
+              <%= link_to @domain.dns_name,
+                          directory_domain_path(@domain),
+                          class: "text-decoration-none fw-semibold" %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Domain Type
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <%= @domain.domain_type %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Directory Site
+            </dt>
+
+            <dd class="col-sm-7 text-break">
+
+              <% if @site.present? %>
+
+                <i class="bi bi-geo-alt text-primary me-1"
+                   aria-hidden="true"></i>
+
+                <%= @site.name %>
+
+              <% else %>
+
+                <span class="badge bg-warning-subtle
+                             text-warning-emphasis">
+
+                  Unassigned site
+
+                </span>
+
+              <% end %>
+
+            </dd>
+
+          </dl>
+
+          <div class="border-top pt-3 mt-3">
+
+            <%= link_to directory_domain_controllers_path(
+                          domain_id: @domain.id,
+                          forest_id: @forest.id
+                        ),
+                        class: "btn btn-sm btn-outline-primary" do %>
+
+              <i class="bi bi-list-ul me-1"
+                 aria-hidden="true"></i>
+
+              View Controllers in this Domain
+
+            <% end %>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Network addressing -->
+
+    <div class="col-lg-6">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-white py-3">
+
+          <h5 class="fw-bold mb-0">
+
+            <i class="bi bi-globe2 text-primary me-2"
+               aria-hidden="true"></i>
+
+            Network Addressing
+
+          </h5>
+
+        </div>
+
+        <div class="card-body">
+
+          <dl class="row mb-0">
+
+            <dt class="col-sm-5 text-muted">
+              IPv4 Address
+            </dt>
+
+            <dd class="col-sm-7 font-monospace text-break">
+
+              <%= @domain_controller.ipv4_address.presence ||
+                  "Not available" %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              IPv6 Address
+            </dt>
+
+            <dd class="col-sm-7 font-monospace text-break">
+
+              <%= @domain_controller.ipv6_address.presence ||
+                  "Not available" %>
+
+            </dd>
+
+          </dl>
+
+          <div class="alert alert-light border small mb-0 mt-3">
+
+            <i class="bi bi-info-circle me-1"
+               aria-hidden="true"></i>
+
+            Recorded addresses do not indicate current
+            network reachability.
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Controller classification -->
+
+    <div class="col-lg-6">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-white py-3">
+
+          <h5 class="fw-bold mb-0">
+
+            <i class="bi bi-shield-check text-primary me-2"
+               aria-hidden="true"></i>
+
+            Controller Classification
+
+          </h5>
+
+        </div>
+
+        <div class="card-body">
+
+          <dl class="row mb-0">
+
+            <dt class="col-sm-5 text-muted">
+              Controller Type
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <span class="badge
+                           bg-<%= controller_type_colour %>-subtle
+                           text-<%= controller_type_colour %>-emphasis">
+
+                <%= controller_type %>
+
+              </span>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Global Catalog
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <span class="badge
+                           bg-<%= global_catalog_colour %>-subtle
+                           text-<%= global_catalog_colour %>-emphasis">
+
+                <%= global_catalog_status %>
+
+              </span>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Recorded FSMO Roles
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <%= number_with_delimiter(@fsmo_roles.size) %>
+
+            </dd>
+
+            <dt class="col-sm-5 text-muted">
+              Infrastructure Association
+            </dt>
+
+            <dd class="col-sm-7">
+
+              <% if @infrastructure_asset.present? %>
+
+                <span class="badge bg-success-subtle
+                             text-success">
+
+                  Linked
+
+                </span>
+
+              <% else %>
+
+                <span class="badge bg-warning-subtle
+                             text-warning-emphasis">
+
+                  Unlinked
+
+                </span>
+
+              <% end %>
+
+            </dd>
+
+          </dl>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <%= render "directory_roles" %>
+
+  <%= render "directory_topology" %>
+
+  <%= render "infrastructure_asset" %>
+
+  <!-- Discovery information -->
+
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+
+      <h5 class="fw-bold mb-0">
+
+        <i class="bi bi-clock-history text-primary me-2"
+           aria-hidden="true"></i>
+
+        Discovery Information
+
+      </h5>
+
+    </div>
+
+    <div class="card-body">
+
+      <dl class="row mb-0">
+
+        <dt class="col-md-4 text-muted">
+          Discovery Status
+        </dt>
+
+        <dd class="col-md-8">
+
+          <span class="badge
+                       bg-<%=
+                         discovery_colours.fetch(
+                           @domain_controller.discovery_status,
+                           "secondary"
+                         )
+                       %>-subtle
+                       text-<%=
+                         discovery_colours.fetch(
+                           @domain_controller.discovery_status,
+                           "secondary"
+                         )
+                       %>-emphasis">
+
+            <%= @domain_controller.discovery_status %>
+
+          </span>
+
+        </dd>
+
+        <dt class="col-md-4 text-muted">
+          Last Discovery
+        </dt>
+
+        <dd class="col-md-8">
+
+          <%= @domain_controller.last_discovered_at&.
+                utc&.strftime("%d %b %Y %H:%M:%S UTC") ||
+              "Not recorded" %>
+
+        </dd>
+
+        <dt class="col-md-4 text-muted">
+          Last Successful Discovery
+        </dt>
+
+        <dd class="col-md-8">
+
+          <%= @domain_controller.last_successful_discovery_at&.
+                utc&.strftime("%d %b %Y %H:%M:%S UTC") ||
+              "Not recorded" %>
+
+        </dd>
+
+        <dt class="col-md-4 text-muted">
+          Inventory Record Created
+        </dt>
+
+        <dd class="col-md-8">
+
+          <%= @domain_controller.created_at&.
+                utc&.strftime("%d %b %Y %H:%M:%S UTC") ||
+              "Not recorded" %>
+
+        </dd>
+
+        <dt class="col-md-4 text-muted">
+          Inventory Record Updated
+        </dt>
+
+        <dd class="col-md-8">
+
+          <%= @domain_controller.updated_at&.
+                utc&.strftime("%d %b %Y %H:%M:%S UTC") ||
+              "Not recorded" %>
+
+        </dd>
+
+      </dl>
+
+      <div class="alert alert-light border mb-0 mt-3">
+
+        <div class="d-flex align-items-start gap-2">
+
+          <i class="bi bi-info-circle text-primary fs-5"
+             aria-hidden="true"></i>
+
+          <div class="small text-muted">
+
+            This profile reflects persisted directory inventory
+            information. Refreshing the profile does not initiate
+            LDAP discovery, network connectivity testing or
+            Active Directory configuration changes.
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Profile navigation -->
+
+  <div class="d-flex flex-wrap gap-2">
+
+    <%= link_to directory_domain_controllers_path,
+                class: "btn btn-outline-secondary" do %>
+
+      <i class="bi bi-arrow-left me-1"
+         aria-hidden="true"></i>
+
+      Domain Controller Inventory
+
+    <% end %>
+
+    <%= link_to directory_domain_path(@domain),
+                class: "btn btn-outline-primary" do %>
+
+      <i class="bi bi-globe2 me-1"
+         aria-hidden="true"></i>
+
+      Directory Domain
+
+    <% end %>
+
+    <%= link_to directory_forest_path(@forest),
+                class: "btn btn-outline-primary" do %>
+
+      <i class="bi bi-diagram-3 me-1"
+         aria-hidden="true"></i>
+
+      Directory Forest
+
+    <% end %>
+
+  </div>
+
+</div>
