@@ -10,9 +10,291 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_23_142117) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_145207) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "directory_discovery_events", force: :cascade do |t|
+    t.bigint "directory_discovery_run_id", null: false
+    t.bigint "directory_domain_id"
+    t.string "severity", default: "Information", null: false
+    t.string "event_type", null: false
+    t.string "object_type"
+    t.string "object_identifier"
+    t.text "message", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["directory_discovery_run_id", "occurred_at"], name: "idx_directory_events_run_history"
+    t.index ["directory_discovery_run_id"], name: "index_directory_discovery_events_on_directory_discovery_run_id"
+    t.index ["directory_domain_id"], name: "index_directory_discovery_events_on_directory_domain_id"
+    t.index ["event_type"], name: "index_directory_discovery_events_on_event_type"
+    t.index ["occurred_at"], name: "index_directory_discovery_events_on_occurred_at"
+    t.index ["severity"], name: "index_directory_discovery_events_on_severity"
+    t.check_constraint "event_type::text = ANY (ARRAY['Lifecycle'::character varying, 'Connection'::character varying, 'Discovery'::character varying, 'Creation'::character varying, 'Update'::character varying, 'Unchanged'::character varying, 'Validation'::character varying, 'Failure'::character varying, 'Cancellation'::character varying]::text[])", name: "chk_directory_events_type"
+    t.check_constraint "severity::text = ANY (ARRAY['Information'::character varying, 'Success'::character varying, 'Warning'::character varying, 'Error'::character varying]::text[])", name: "chk_directory_events_severity"
+  end
+
+  create_table "directory_discovery_runs", force: :cascade do |t|
+    t.bigint "directory_forest_id", null: false
+    t.bigint "directory_domain_id"
+    t.bigint "initiated_by_id"
+    t.string "execution_token", limit: 36, null: false
+    t.string "discovery_type", default: "Full", null: false
+    t.string "trigger_type", default: "Manual", null: false
+    t.string "status", default: "Pending", null: false
+    t.string "active_job_id"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "heartbeat_at"
+    t.integer "forests_discovered", default: 0, null: false
+    t.integer "domains_discovered", default: 0, null: false
+    t.integer "domain_controllers_discovered", default: 0, null: false
+    t.integer "sites_discovered", default: 0, null: false
+    t.integer "trusts_discovered", default: 0, null: false
+    t.integer "subnets_discovered", default: 0, null: false
+    t.integer "objects_created", default: 0, null: false
+    t.integer "objects_updated", default: 0, null: false
+    t.integer "objects_unchanged", default: 0, null: false
+    t.integer "objects_failed", default: 0, null: false
+    t.integer "warning_count", default: 0, null: false
+    t.integer "error_count", default: 0, null: false
+    t.text "summary"
+    t.text "error_message"
+    t.text "cancellation_reason"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active_job_id"], name: "index_directory_discovery_runs_on_active_job_id"
+    t.index ["completed_at"], name: "index_directory_discovery_runs_on_completed_at"
+    t.index ["directory_domain_id"], name: "index_directory_discovery_runs_on_directory_domain_id"
+    t.index ["directory_forest_id", "created_at"], name: "idx_directory_runs_forest_history"
+    t.index ["directory_forest_id"], name: "idx_directory_runs_one_active", unique: true, where: "((status)::text = ANY ((ARRAY['Pending'::character varying, 'Running'::character varying])::text[]))"
+    t.index ["directory_forest_id"], name: "index_directory_discovery_runs_on_directory_forest_id"
+    t.index ["discovery_type"], name: "index_directory_discovery_runs_on_discovery_type"
+    t.index ["execution_token"], name: "index_directory_discovery_runs_on_execution_token", unique: true
+    t.index ["heartbeat_at"], name: "index_directory_discovery_runs_on_heartbeat_at"
+    t.index ["initiated_by_id"], name: "index_directory_discovery_runs_on_initiated_by_id"
+    t.index ["started_at"], name: "index_directory_discovery_runs_on_started_at"
+    t.index ["status"], name: "index_directory_discovery_runs_on_status"
+    t.index ["trigger_type"], name: "index_directory_discovery_runs_on_trigger_type"
+    t.check_constraint "completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at", name: "chk_directory_runs_timestamps"
+    t.check_constraint "discovery_type::text = ANY (ARRAY['Full'::character varying, 'Forest'::character varying, 'Domains'::character varying, 'Domain Controllers'::character varying, 'Sites'::character varying, 'Trusts'::character varying, 'Subnets'::character varying, 'Infrastructure'::character varying]::text[])", name: "chk_directory_runs_type"
+    t.check_constraint "forests_discovered >= 0 AND domains_discovered >= 0 AND domain_controllers_discovered >= 0 AND sites_discovered >= 0 AND trusts_discovered >= 0 AND subnets_discovered >= 0 AND objects_created >= 0 AND objects_updated >= 0 AND objects_unchanged >= 0 AND objects_failed >= 0 AND warning_count >= 0 AND error_count >= 0", name: "chk_directory_runs_counters"
+    t.check_constraint "status::text = 'Pending'::text AND started_at IS NULL AND completed_at IS NULL OR status::text = 'Running'::text AND started_at IS NOT NULL AND completed_at IS NULL OR (status::text = ANY (ARRAY['Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])) AND started_at IS NOT NULL AND completed_at IS NOT NULL OR status::text = 'Cancelled'::text AND completed_at IS NOT NULL", name: "chk_directory_runs_lifecycle"
+    t.check_constraint "status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying, 'Cancelled'::character varying]::text[])", name: "chk_directory_runs_status"
+    t.check_constraint "trigger_type::text = ANY (ARRAY['Manual'::character varying, 'Scheduled'::character varying, 'System'::character varying]::text[])", name: "chk_directory_runs_trigger"
+  end
+
+  create_table "directory_domain_controllers", force: :cascade do |t|
+    t.bigint "directory_domain_id", null: false
+    t.bigint "directory_site_id"
+    t.bigint "infrastructure_asset_id"
+    t.string "hostname", limit: 255, null: false
+    t.string "fqdn", limit: 253, null: false
+    t.string "ipv4_address", limit: 45
+    t.string "ipv6_address", limit: 45
+    t.string "operating_system"
+    t.string "operating_system_version"
+    t.text "distinguished_name"
+    t.string "ad_object_guid", limit: 36
+    t.boolean "global_catalog"
+    t.boolean "read_only"
+    t.boolean "pdc_emulator"
+    t.boolean "rid_master"
+    t.boolean "infrastructure_master"
+    t.boolean "schema_master"
+    t.boolean "domain_naming_master"
+    t.integer "ldap_port", default: 389, null: false
+    t.integer "ldaps_port", default: 636, null: false
+    t.integer "global_catalog_port", default: 3268, null: false
+    t.integer "global_catalog_ssl_port", default: 3269, null: false
+    t.string "status", default: "Active", null: false
+    t.string "discovery_status", default: "Pending", null: false
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.text "description"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((fqdn)::text)", name: "idx_directory_dc_fqdn", unique: true
+    t.index ["ad_object_guid"], name: "idx_directory_dc_guid", unique: true
+    t.index ["directory_domain_id"], name: "index_directory_domain_controllers_on_directory_domain_id"
+    t.index ["directory_site_id"], name: "index_directory_domain_controllers_on_directory_site_id"
+    t.index ["discovery_status"], name: "index_directory_domain_controllers_on_discovery_status"
+    t.index ["global_catalog"], name: "index_directory_domain_controllers_on_global_catalog"
+    t.index ["hostname"], name: "index_directory_domain_controllers_on_hostname"
+    t.index ["infrastructure_asset_id"], name: "index_directory_domain_controllers_on_infrastructure_asset_id", unique: true
+    t.index ["read_only"], name: "index_directory_domain_controllers_on_read_only"
+    t.index ["status"], name: "index_directory_domain_controllers_on_status"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_dc_discovery"
+    t.check_constraint "ldap_port >= 1 AND ldap_port <= 65535 AND ldaps_port >= 1 AND ldaps_port <= 65535 AND global_catalog_port >= 1 AND global_catalog_port <= 65535 AND global_catalog_ssl_port >= 1 AND global_catalog_ssl_port <= 65535", name: "chk_directory_dc_ports"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Maintenance'::character varying, 'Inactive'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_dc_status"
+  end
+
+  create_table "directory_domains", force: :cascade do |t|
+    t.bigint "directory_forest_id", null: false
+    t.bigint "parent_domain_id"
+    t.string "dns_name", limit: 253, null: false
+    t.string "netbios_name", limit: 15
+    t.string "display_name", limit: 255
+    t.text "distinguished_name"
+    t.string "ad_object_guid", limit: 36
+    t.string "domain_sid"
+    t.string "domain_type", default: "Child", null: false
+    t.string "functional_level"
+    t.string "pdc_emulator"
+    t.string "rid_master"
+    t.string "infrastructure_master"
+    t.string "status", default: "Active", null: false
+    t.string "discovery_status", default: "Pending", null: false
+    t.boolean "discovery_enabled", default: false, null: false
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.text "description"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((dns_name)::text)", name: "idx_directory_domains_dns", unique: true
+    t.index ["ad_object_guid"], name: "index_directory_domains_on_ad_object_guid", unique: true
+    t.index ["directory_forest_id"], name: "idx_directory_domains_one_root", unique: true, where: "((domain_type)::text = 'Root'::text)"
+    t.index ["directory_forest_id"], name: "index_directory_domains_on_directory_forest_id"
+    t.index ["discovery_status"], name: "index_directory_domains_on_discovery_status"
+    t.index ["domain_sid"], name: "index_directory_domains_on_domain_sid", unique: true
+    t.index ["domain_type"], name: "index_directory_domains_on_domain_type"
+    t.index ["netbios_name"], name: "index_directory_domains_on_netbios_name"
+    t.index ["parent_domain_id"], name: "index_directory_domains_on_parent_domain_id"
+    t.index ["status"], name: "index_directory_domains_on_status"
+    t.check_constraint "(domain_type::text = ANY (ARRAY['Root'::character varying, 'Tree Root'::character varying]::text[])) AND parent_domain_id IS NULL OR domain_type::text = 'Child'::text AND parent_domain_id IS NOT NULL", name: "chk_directory_domains_parent"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_domains_discovery"
+    t.check_constraint "domain_type::text = ANY (ARRAY['Root'::character varying, 'Child'::character varying, 'Tree Root'::character varying]::text[])", name: "chk_directory_domains_type"
+    t.check_constraint "parent_domain_id IS NULL OR parent_domain_id <> id", name: "chk_directory_domains_self_parent"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Inactive'::character varying, 'Retired'::character varying, 'Unconfirmed'::character varying]::text[])", name: "chk_directory_domains_status"
+  end
+
+  create_table "directory_forests", force: :cascade do |t|
+    t.string "name", limit: 253, null: false
+    t.string "root_domain", limit: 253, null: false
+    t.string "display_name", limit: 255
+    t.string "functional_level"
+    t.string "ad_object_guid", limit: 36
+    t.string "status", default: "Active", null: false
+    t.string "discovery_status", default: "Pending", null: false
+    t.boolean "discovery_enabled", default: false, null: false
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.text "description"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((name)::text)", name: "idx_directory_forests_name", unique: true
+    t.index "lower((root_domain)::text)", name: "idx_directory_forests_root", unique: true
+    t.index ["ad_object_guid"], name: "index_directory_forests_on_ad_object_guid", unique: true
+    t.index ["discovery_status"], name: "index_directory_forests_on_discovery_status"
+    t.index ["status"], name: "index_directory_forests_on_status"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_forests_discovery"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Inactive'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_forests_status"
+  end
+
+  create_table "directory_sites", force: :cascade do |t|
+    t.bigint "directory_forest_id", null: false
+    t.string "name", limit: 255, null: false
+    t.string "display_name", limit: 255
+    t.text "distinguished_name"
+    t.string "ad_object_guid", limit: 36
+    t.string "location"
+    t.string "status", default: "Active", null: false
+    t.string "discovery_status", default: "Pending", null: false
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.text "description"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "directory_forest_id, lower((name)::text)", name: "idx_directory_sites_forest_name", unique: true
+    t.index ["ad_object_guid"], name: "index_directory_sites_on_ad_object_guid", unique: true
+    t.index ["directory_forest_id"], name: "index_directory_sites_on_directory_forest_id"
+    t.index ["discovery_status"], name: "index_directory_sites_on_discovery_status"
+    t.index ["status"], name: "index_directory_sites_on_status"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_sites_discovery"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Inactive'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_sites_status"
+  end
+
+  create_table "directory_subnets", force: :cascade do |t|
+    t.bigint "directory_forest_id", null: false
+    t.bigint "directory_site_id"
+    t.cidr "network", null: false
+    t.string "display_name", limit: 255
+    t.string "location"
+    t.text "distinguished_name"
+    t.string "ad_object_guid", limit: 36
+    t.string "status", default: "Active", null: false
+    t.string "discovery_status", default: "Pending", null: false
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.text "description"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ad_object_guid"], name: "index_directory_subnets_on_ad_object_guid", unique: true
+    t.index ["directory_forest_id", "network"], name: "idx_directory_subnets_forest_network", unique: true
+    t.index ["directory_forest_id"], name: "index_directory_subnets_on_directory_forest_id"
+    t.index ["directory_site_id"], name: "index_directory_subnets_on_directory_site_id"
+    t.index ["discovery_status"], name: "index_directory_subnets_on_discovery_status"
+    t.index ["status"], name: "index_directory_subnets_on_status"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_subnets_discovery"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Inactive'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_subnets_status"
+  end
+
+  create_table "directory_trusts", force: :cascade do |t|
+    t.bigint "source_domain_id", null: false
+    t.bigint "target_domain_id"
+    t.string "target_dns_name", limit: 253, null: false
+    t.string "target_netbios_name", limit: 15
+    t.string "direction", default: "Unknown", null: false
+    t.string "trust_type", default: "Unknown", null: false
+    t.string "trust_scope", default: "Unknown", null: false
+    t.boolean "intra_forest"
+    t.boolean "transitive"
+    t.boolean "forest_transitive"
+    t.boolean "selective_authentication"
+    t.boolean "sid_filtering_enabled"
+    t.bigint "trust_attributes"
+    t.text "distinguished_name"
+    t.string "ad_object_guid", limit: 36
+    t.string "status", default: "Unconfirmed", null: false
+    t.string "discovery_status", default: "Pending", null: false
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.text "description"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "source_domain_id, lower((target_dns_name)::text)", name: "idx_directory_trusts_source_target", unique: true
+    t.index ["ad_object_guid"], name: "index_directory_trusts_on_ad_object_guid", unique: true
+    t.index ["direction"], name: "index_directory_trusts_on_direction"
+    t.index ["discovery_status"], name: "index_directory_trusts_on_discovery_status"
+    t.index ["intra_forest"], name: "index_directory_trusts_on_intra_forest"
+    t.index ["source_domain_id"], name: "index_directory_trusts_on_source_domain_id"
+    t.index ["status"], name: "index_directory_trusts_on_status"
+    t.index ["target_domain_id"], name: "index_directory_trusts_on_target_domain_id"
+    t.index ["trust_scope"], name: "index_directory_trusts_on_trust_scope"
+    t.index ["trust_type"], name: "index_directory_trusts_on_trust_type"
+    t.check_constraint "direction::text = ANY (ARRAY['Inbound'::character varying, 'Outbound'::character varying, 'Bidirectional'::character varying, 'Disabled'::character varying, 'Unknown'::character varying]::text[])", name: "chk_directory_trusts_direction"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_trusts_discovery"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Inactive'::character varying, 'Unconfirmed'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_trusts_status"
+    t.check_constraint "target_domain_id IS NULL OR source_domain_id <> target_domain_id", name: "chk_directory_trusts_self_target"
+    t.check_constraint "trust_attributes IS NULL OR trust_attributes >= 0 AND trust_attributes <= '4294967295'::bigint", name: "chk_directory_trusts_attributes"
+    t.check_constraint "trust_scope::text = ANY (ARRAY['Intra-Forest'::character varying, 'Forest'::character varying, 'External'::character varying, 'Realm'::character varying, 'Unknown'::character varying]::text[])", name: "chk_directory_trusts_scope"
+    t.check_constraint "trust_type::text = ANY (ARRAY['Uplevel'::character varying, 'Downlevel'::character varying, 'MIT'::character varying, 'DCE'::character varying, 'Unknown'::character varying]::text[])", name: "chk_directory_trusts_type"
+  end
 
   create_table "infrastructure_assets", force: :cascade do |t|
     t.string "hostname", null: false
@@ -39,11 +321,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_142117) do
     t.float "icmp_response_ms"
     t.datetime "last_connectivity_check_at"
     t.text "connectivity_error"
+    t.bigint "directory_domain_id"
+    t.bigint "directory_site_id"
+    t.bigint "directory_subnet_id"
+    t.string "ad_computer_account_name", limit: 256
+    t.boolean "ad_enabled"
+    t.datetime "ad_last_logon_at"
     t.index "lower((fqdn)::text)", name: "index_infrastructure_assets_on_lower_fqdn", unique: true, where: "((fqdn IS NOT NULL) AND ((fqdn)::text <> ''::text))"
+    t.index ["ad_enabled"], name: "index_infrastructure_assets_on_ad_enabled"
     t.index ["ad_object_guid"], name: "index_infrastructure_assets_on_ad_object_guid", unique: true
     t.index ["asset_type"], name: "index_infrastructure_assets_on_asset_type"
+    t.index ["directory_domain_id", "ad_computer_account_name"], name: "idx_infra_assets_domain_account"
+    t.index ["directory_domain_id", "hostname"], name: "idx_infra_assets_domain_hostname"
+    t.index ["directory_domain_id", "status"], name: "idx_infra_assets_domain_status"
+    t.index ["directory_domain_id"], name: "index_infrastructure_assets_on_directory_domain_id"
+    t.index ["directory_site_id", "status"], name: "idx_infra_assets_site_status"
+    t.index ["directory_site_id"], name: "index_infrastructure_assets_on_directory_site_id"
+    t.index ["directory_subnet_id"], name: "index_infrastructure_assets_on_directory_subnet_id"
     t.index ["environment"], name: "index_infrastructure_assets_on_environment"
     t.index ["hostname"], name: "index_infrastructure_assets_on_hostname"
+    t.index ["last_ad_sync_at"], name: "index_infrastructure_assets_on_last_ad_sync_at"
     t.index ["source"], name: "index_infrastructure_assets_on_source"
     t.index ["status"], name: "index_infrastructure_assets_on_status"
   end
@@ -282,6 +579,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_142117) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "directory_discovery_events", "directory_discovery_runs"
+  add_foreign_key "directory_discovery_events", "directory_domains"
+  add_foreign_key "directory_discovery_runs", "directory_domains"
+  add_foreign_key "directory_discovery_runs", "directory_forests"
+  add_foreign_key "directory_discovery_runs", "users", column: "initiated_by_id"
+  add_foreign_key "directory_domain_controllers", "directory_domains"
+  add_foreign_key "directory_domain_controllers", "directory_sites"
+  add_foreign_key "directory_domain_controllers", "infrastructure_assets"
+  add_foreign_key "directory_domains", "directory_domains", column: "parent_domain_id"
+  add_foreign_key "directory_domains", "directory_forests"
+  add_foreign_key "directory_sites", "directory_forests"
+  add_foreign_key "directory_subnets", "directory_forests"
+  add_foreign_key "directory_subnets", "directory_sites"
+  add_foreign_key "directory_trusts", "directory_domains", column: "source_domain_id"
+  add_foreign_key "directory_trusts", "directory_domains", column: "target_domain_id"
+  add_foreign_key "infrastructure_assets", "directory_domains", on_delete: :restrict
+  add_foreign_key "infrastructure_assets", "directory_sites", on_delete: :restrict
+  add_foreign_key "infrastructure_assets", "directory_subnets", on_delete: :restrict
   add_foreign_key "infrastructure_availability_alerts", "infrastructure_assets"
   add_foreign_key "infrastructure_availability_alerts", "users", column: "acknowledged_by_id"
   add_foreign_key "infrastructure_availability_assessments", "infrastructure_assets"
