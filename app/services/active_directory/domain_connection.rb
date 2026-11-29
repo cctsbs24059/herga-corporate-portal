@@ -4,6 +4,7 @@
 require "net/ldap"
 require "openssl"
 require "resolv"
+require "open3"
 require "timeout"
 
 module ActiveDirectory
@@ -21,6 +22,7 @@ module ActiveDirectory
     class ConfigurationError < ConnectionError; end
     class ResolutionError < ConnectionError; end
     class BindError < ConnectionError; end
+    class InfrastructureBindError < BindError; end
     class NamingContextError < ConnectionError; end
     class SearchError < ConnectionError; end
 
@@ -216,13 +218,17 @@ module ActiveDirectory
       query =
         "_ldap._tcp.dc._msdcs.#{domain_name}"
 
-      Timeout.timeout(DNS_TIMEOUT) do
-        if @resolver
+      if @resolver
+        return Timeout.timeout(DNS_TIMEOUT) do
           @resolver.getresources(
             query,
             Resolv::DNS::Resource::IN::SRV
           )
-        else
+        end
+      end
+
+      records = begin
+        Timeout.timeout(DNS_TIMEOUT) do
           Resolv::DNS.open do |dns|
             dns.timeouts = DNS_TIMEOUT
 
@@ -232,7 +238,22 @@ module ActiveDirectory
             )
           end
         end
+
+      rescue Timeout::Error,
+             Resolv::ResolvError,
+             IOError,
+             SystemCallError
+
+        []
       end
+
+      return records unless records.empty?
+
+      Rails.logger.info(
+        "[ActiveDirectory] Using system DNS fallback for #{domain_name}"
+      )
+
+      resolve_srv_records_with_dig(query)
 
     rescue Timeout::Error,
            Resolv::ResolvError,
@@ -241,6 +262,66 @@ module ActiveDirectory
 
       raise ResolutionError,
             "Domain controller DNS resolution failed"
+    end
+
+    # System DNS fallback for Active Directory SRV resolution.
+    # Existing endpoint validation remains authoritative.
+    def resolve_srv_records_with_dig(query)
+      output, _error, status = Open3.capture3(
+        "dig",
+        "+short",
+        "+time=3",
+        "+tries=1",
+        "+bufsize=1232",
+        query,
+        "SRV"
+      )
+
+      unless status.success?
+        raise ResolutionError,
+              "System DNS fallback failed"
+      end
+
+      records = output.lines.filter_map do |line|
+        fields = line.strip.split
+
+        next unless fields.length == 4
+
+        priority, weight, port, target = fields
+
+        numeric_fields = [priority, weight, port]
+
+        next unless numeric_fields.all? do |value|
+          value.match?(/\A[0-9]{1,5}\z/)
+        end
+
+        priority = priority.to_i
+        weight = weight.to_i
+        port = port.to_i
+
+        next unless priority.between?(0, 65_535)
+        next unless weight.between?(0, 65_535)
+        next unless port.between?(1, 65_535)
+        next if target == "."
+
+        next unless target.match?(
+          /\A[a-zA-Z0-9][a-zA-Z0-9.-]*\.?\z/
+        )
+
+        Resolv::DNS::Resource::IN::SRV.new(
+          priority,
+          weight,
+          port,
+          Resolv::DNS::Name.create(target)
+        )
+      end
+
+      if records.empty?
+        raise ResolutionError,
+              "System DNS fallback returned no SRV records"
+      end
+
+      records
     end
 
     # --------------------------------------------------------
@@ -269,6 +350,14 @@ module ActiveDirectory
     # SECURE LDAP CONNECTION OPTIONS
     # --------------------------------------------------------
 
+    # Development-only home lab certificate verification exception.
+    # LDAPS encryption remains enabled.
+    # Certificate verification remains mandatory outside development.
+    def skip_certificate_verification?
+      Rails.env.development? &&
+        ENV["HERGA_LDAP_SKIP_CERT_VERIFY"] == "true"
+    end
+
     def connection_options(endpoint, credentials)
       {
         host: endpoint.hostname,
@@ -280,8 +369,10 @@ module ActiveDirectory
           method: :simple_tls,
 
           tls_options: {
-            verify_mode: OpenSSL::SSL::VERIFY_PEER,
-            verify_hostname: true
+            verify_mode: skip_certificate_verification? ?
+              OpenSSL::SSL::VERIFY_NONE :
+              OpenSSL::SSL::VERIFY_PEER,
+            verify_hostname: !skip_certificate_verification?
           }
         },
 
@@ -305,6 +396,7 @@ module ActiveDirectory
 
       account = credentials
       candidates = endpoints
+      infrastructure_bind_failures = 0
 
       candidates.each do |endpoint|
         begin
@@ -317,8 +409,7 @@ module ActiveDirectory
               result = session.get_operation_result
 
               unless result && result.code == 0
-                raise BindError,
-                      "Directory service bind rejected"
+                validate_bind_failure!(result)
               end
 
               verify_naming_context!(session)
@@ -327,8 +418,29 @@ module ActiveDirectory
             end
           end
 
+        rescue InfrastructureBindError
+          Rails.logger.warn(
+            [
+              "Directory authentication infrastructure unavailable",
+              "domain=#{domain_name}",
+              "endpoint=#{endpoint.hostname}",
+              "ldap_code=49",
+              "ad_subcode=51f",
+              "action=failover"
+            ].join(" ")
+          )
+
+          infrastructure_bind_failures += 1
+
+          if infrastructure_bind_failures >= candidates.length
+            raise ConnectionError,
+                  "Directory authentication infrastructure failover limit reached"
+          end
+
+          next
+
         rescue BindError
-          # Do not repeatedly submit rejected credentials.
+          # Do not retry invalid or unclassified credentials.
           raise
 
         rescue NamingContextError,
@@ -354,6 +466,29 @@ module ActiveDirectory
     # --------------------------------------------------------
     # ROOTDSE NAMING CONTEXT VERIFICATION
     # --------------------------------------------------------
+
+    def validate_bind_failure!(result)
+      diagnostic =
+        if result.respond_to?(:error_message)
+          result.error_message.to_s
+        else
+          ""
+        end
+
+      subcode = diagnostic[
+        /\bdata\s+([0-9a-f]+)\b/i, 1
+      ].to_s.downcase
+
+      if result && result.code.to_i == 49 &&
+         subcode == "51f"
+
+        raise InfrastructureBindError,
+              "Directory authentication server unavailable"
+      end
+
+      raise BindError,
+            "Directory service bind rejected"
+    end
 
     def verify_naming_context!(session)
       entries = session.search(
