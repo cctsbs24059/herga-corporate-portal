@@ -134,19 +134,47 @@ module Infrastructure
         NotificationSettings::RECIPIENT.downcase
       ].join(":")
 
-      notification = InfrastructureNotification.create_or_find_by!(
-        event_key: key
-      ) do |record|
+      # Existing events must not be recreated or modified.
+      return 0 if InfrastructureNotification.exists?(event_key: key)
 
-        record.source_type = source.class.name
-        record.source_id = source.id
-        record.event_type = event_type
-        record.recipient = NotificationSettings::RECIPIENT
-        record.occurred_at = occurred_at
-        record.status = "Pending"
+      begin
+        InfrastructureNotification.transaction(requires_new: true) do
+          InfrastructureNotification.create!(
+            event_key: key,
+            source_type: source.class.name,
+            source_id: source.id,
+            event_type: event_type,
+            recipient: NotificationSettings::RECIPIENT,
+            occurred_at: occurred_at,
+            status: "Pending"
+          )
+        end
+
+        1
+      rescue ActiveRecord::RecordNotUnique
+        # A concurrent execution may have inserted the same event.
+        raise unless InfrastructureNotification.exists?(event_key: key)
+
+        0
+      rescue ActiveRecord::RecordInvalid => error
+        # Model-level uniqueness validation may detect a concurrent
+        # insertion before the database unique index is reached.
+        record = error.record
+
+        duplicate_event_key =
+          record.is_a?(InfrastructureNotification) &&
+          record.event_key == key &&
+          record.errors.attribute_names == [:event_key] &&
+          record.errors.details[:event_key].present? &&
+          record.errors.details[:event_key].all? do |detail|
+            detail[:error] == :taken
+          end
+
+        raise unless duplicate_event_key
+        raise unless InfrastructureNotification.exists?(event_key: key)
+
+        0
       end
-
-      notification.previously_new_record? ? 1 : 0
     end
   end
 end
