@@ -128,6 +128,17 @@
                 <% end %>
               </li>
 
+              <%# Stage 5e.9d - Active Directory Trust Inventory %>
+
+              <li>
+                <%= link_to directory_trusts_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-link-45deg me-2"
+                     aria-hidden="true"></i>
+                  Active Directory Trusts
+                <% end %>
+              </li>
+
               <li>
                 <%= link_to directory_discovery_runs_path,
                             class: "dropdown-item" do %>

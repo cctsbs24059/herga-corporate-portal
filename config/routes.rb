@@ -72,6 +72,28 @@ Rails.application.routes.draw do
   resources :directory_domain_controllers,
             only: %i[index show]
 
+  # Stage 5e.7d - Active Directory Trust Inventory
+  #
+  # Inventory access: directory_read
+  # Discovery management: directory_discover
+  # Authorisation enforced by DirectoryTrustsController.
+  #
+  # Cancellation operates on a discovery run identifier.
+  resources :directory_trusts,
+            only: %i[index show],
+            constraints: { id: /[1-9][0-9]*/ } do
+
+    collection do
+      post :discover
+
+      post ":run_id/cancel_discovery",
+           action: :cancel_discovery,
+           as: :cancel_discovery,
+           constraints: { run_id: /[1-9][0-9]*/ }
+    end
+
+  end
+
   # Stage 5d.8c - Directory Discovery Execution
   resources :directory_discovery_runs,
             only: %i[index show create] do

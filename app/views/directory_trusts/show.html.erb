@@ -1,0 +1,109 @@
+<% provide(:title, "Active Directory Trust Profile") %>
+
+<div class="container-fluid py-4">
+
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <%= link_to "Dashboard", root_path %>
+      </li>
+      <li class="breadcrumb-item">
+        <%= link_to "Active Directory Trust Inventory",
+                    directory_trusts_path %>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">
+        Trust Profile
+      </li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-start gap-3 mb-4">
+
+    <div>
+      <div class="text-uppercase text-muted small fw-semibold mb-2">
+        Enterprise Directory Services
+      </div>
+
+      <h1 class="h3 mb-2">
+        Active Directory Trust Profile
+      </h1>
+
+      <p class="text-muted text-break mb-0">
+        <%= @directory_trust.display_label %>
+      </p>
+    </div>
+
+    <%= link_to "Back to Trust Inventory",
+                directory_trusts_path,
+                class: "btn btn-outline-secondary" %>
+
+  </div>
+
+  <div class="row g-3 mb-4">
+
+    <% [
+      ["Lifecycle Status", @directory_trust.status],
+      ["Trust Direction", @directory_trust.direction],
+      ["Trust Type", @directory_trust.trust_type],
+      ["Trust Scope", @directory_trust.trust_scope]
+    ].each do |label, value| %>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="small text-muted mb-2">
+              <%= label %>
+            </div>
+            <div class="h5 mb-0 text-break">
+              <%= value.presence || "Unknown" %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <% if @directory_trust.status == "Unconfirmed" %>
+    <div class="alert alert-warning" role="alert">
+      <strong>Unconfirmed trust relationship.</strong>
+      The available inventory evidence is insufficient to confirm
+      the complete relationship classification.
+    </div>
+  <% end %>
+
+  <% unless @target_registered == true %>
+    <div class="alert alert-info" role="alert">
+      <strong>Unregistered target domain.</strong>
+      This relationship is recorded for inventory purposes only.
+      It does not establish authentication eligibility,
+      directory management access or automatic domain registration.
+    </div>
+  <% end %>
+
+  <%= render "directory_trusts/relationship" %>
+
+  <div class="row g-4 mb-4">
+
+    <div class="col-12 col-xl-7">
+      <%= render "directory_trusts/security_attributes" %>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <%= render "directory_trusts/reciprocal_trust" %>
+    </div>
+
+  </div>
+
+  <%= render "directory_trusts/discovery_provenance" %>
+
+  <div class="alert alert-secondary mt-4 mb-0">
+    <strong>Inventory assurance boundary:</strong>
+    This profile represents recorded directory configuration.
+    It does not independently verify trust health, effective
+    authentication restrictions or current cross-domain access.
+  </div>
+
+</div>

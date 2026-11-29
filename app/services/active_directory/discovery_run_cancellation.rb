@@ -5,6 +5,12 @@ module ActiveDirectory
   class DiscoveryRunCancellation
 
     DISCOVERY_TYPE = "Domain Controllers".freeze
+    TRUST_DISCOVERY_TYPE = "Trusts".freeze
+
+    SUPPORTED_DISCOVERY_TYPES = [
+      DISCOVERY_TYPE,
+      TRUST_DISCOVERY_TYPE
+    ].freeze
 
     class CancellationError < StandardError; end
     class OwnershipError < CancellationError; end
@@ -95,9 +101,11 @@ module ActiveDirectory
           }
         )
 
-        DiscoveryStatusSynchronisation.new(
-          forest: forest
-        ).call
+        if run.discovery_type == DISCOVERY_TYPE
+          DiscoveryStatusSynchronisation.new(
+            forest: forest
+          ).call
+        end
 
         run
 
@@ -170,7 +178,7 @@ module ActiveDirectory
 
     def verify_discovery_type!(run)
 
-      unless run.discovery_type == DISCOVERY_TYPE &&
+      unless SUPPORTED_DISCOVERY_TYPES.include?(run.discovery_type) &&
              run.directory_domain_id.present?
 
         raise ConfigurationError,

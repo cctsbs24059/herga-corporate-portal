@@ -1,0 +1,165 @@
+<div class="card border-0 shadow-sm mb-4">
+
+  <div class="card-header bg-transparent py-3">
+    <h2 class="h5 mb-1">Discovery Provenance</h2>
+    <p class="small text-muted mb-0">
+      Inventory observation and directory discovery metadata
+    </p>
+  </div>
+
+  <div class="card-body">
+
+    <div class="row g-4">
+
+      <div class="col-12 col-lg-6">
+
+        <h3 class="h6 mb-3">Trust Inventory Record</h3>
+
+        <dl class="row mb-0">
+
+          <dt class="col-sm-5">Inventory identifier</dt>
+          <dd class="col-sm-7">
+            <%= @directory_trust.id %>
+          </dd>
+
+          <dt class="col-sm-5">Discovery status</dt>
+          <dd class="col-sm-7">
+            <%= @directory_trust.discovery_status %>
+          </dd>
+
+          <dt class="col-sm-5">Last discovered</dt>
+          <dd class="col-sm-7">
+            <%= @directory_trust.last_discovered_at&.
+                  strftime("%d %b %Y %H:%M:%S %Z") ||
+                "Not yet discovered" %>
+          </dd>
+
+          <dt class="col-sm-5">Last successful discovery</dt>
+          <dd class="col-sm-7">
+            <%= @directory_trust.last_successful_discovery_at&.
+                  strftime("%d %b %Y %H:%M:%S %Z") ||
+                "Not recorded" %>
+          </dd>
+
+          <dt class="col-sm-5">Record created</dt>
+          <dd class="col-sm-7">
+            <%= @directory_trust.created_at&.
+                  strftime("%d %b %Y %H:%M:%S %Z") ||
+                "Not recorded" %>
+          </dd>
+
+          <dt class="col-sm-5">Record updated</dt>
+          <dd class="col-sm-7">
+            <%= @directory_trust.updated_at&.
+                  strftime("%d %b %Y %H:%M:%S %Z") ||
+                "Not recorded" %>
+          </dd>
+
+        </dl>
+
+      </div>
+
+      <div class="col-12 col-lg-6">
+
+        <h3 class="h6 mb-3">
+          Latest Source Domain Trust Discovery
+        </h3>
+
+        <% if @latest_trust_discovery_run.present? %>
+
+          <dl class="row mb-0">
+
+            <dt class="col-sm-5">Run identifier</dt>
+            <dd class="col-sm-7">
+              <%= @latest_trust_discovery_run.id %>
+            </dd>
+
+            <dt class="col-sm-5">Discovery type</dt>
+            <dd class="col-sm-7">
+              <%= @latest_trust_discovery_run.discovery_type %>
+            </dd>
+
+            <dt class="col-sm-5">Execution status</dt>
+            <dd class="col-sm-7">
+              <%= @latest_trust_discovery_run.status %>
+            </dd>
+
+            <dt class="col-sm-5">Trigger type</dt>
+            <dd class="col-sm-7">
+              <%= @latest_trust_discovery_run.trigger_type %>
+            </dd>
+
+            <dt class="col-sm-5">Trusts discovered</dt>
+            <dd class="col-sm-7">
+              <%= number_with_delimiter(
+                    @latest_trust_discovery_run.trusts_discovered
+                  ) %>
+            </dd>
+
+            <dt class="col-sm-5">Run registered</dt>
+            <dd class="col-sm-7">
+              <%= @latest_trust_discovery_run.created_at&.
+                    strftime("%d %b %Y %H:%M:%S %Z") ||
+                  "Not recorded" %>
+            </dd>
+
+          </dl>
+
+          <p class="small text-muted mb-0">
+            This is the latest discovery run for the source
+            domain. It does not establish that this specific
+            trust was observed during that execution.
+          </p>
+
+        <% else %>
+
+          <div class="alert alert-secondary mb-0">
+            No trust discovery execution history is available
+            for the source domain.
+          </div>
+
+        <% end %>
+
+      </div>
+
+    </div>
+
+    <% if @can_view_directory_audit == true %>
+
+      <hr class="my-4">
+
+      <section data-directory-audit="true">
+
+        <h3 class="h6 mb-3">
+          Directory Object Identifiers
+        </h3>
+
+        <dl class="mb-0">
+
+          <dt class="small text-muted">
+            Active Directory object GUID
+          </dt>
+
+          <dd class="font-monospace text-break">
+            <%= @directory_trust.ad_object_guid.presence ||
+                "Not recorded" %>
+          </dd>
+
+          <dt class="small text-muted">
+            Distinguished name
+          </dt>
+
+          <dd class="font-monospace text-break mb-0">
+            <%= @directory_trust.distinguished_name.presence ||
+                "Not recorded" %>
+          </dd>
+
+        </dl>
+
+      </section>
+
+    <% end %>
+
+  </div>
+
+</div>

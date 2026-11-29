@@ -1,0 +1,84 @@
+<div class="card border-0 shadow-sm h-100">
+
+  <div class="card-header bg-transparent py-3">
+    <h2 class="h5 mb-1">Reciprocal Trust</h2>
+    <p class="small text-muted mb-0">
+      Independently recorded reverse relationship
+    </p>
+  </div>
+
+  <div class="card-body">
+
+    <% if @reciprocal_trust.present? %>
+
+      <span class="badge bg-info text-dark mb-3">
+        Reciprocal Record Available
+      </span>
+
+      <dl>
+
+        <dt class="small text-muted">Source domain</dt>
+        <dd class="text-break">
+          <%= @reciprocal_trust.source_domain.dns_name %>
+        </dd>
+
+        <dt class="small text-muted">Target domain</dt>
+        <dd class="text-break">
+          <%= @reciprocal_trust.target_dns_name %>
+        </dd>
+
+        <dt class="small text-muted">Recorded direction</dt>
+        <dd>
+          <%= @reciprocal_trust.direction %>
+        </dd>
+
+        <dt class="small text-muted">Trust scope</dt>
+        <dd>
+          <%= @reciprocal_trust.trust_scope %>
+        </dd>
+
+        <dt class="small text-muted">Lifecycle status</dt>
+        <dd>
+          <%= @reciprocal_trust.status %>
+        </dd>
+
+      </dl>
+
+      <%= link_to "View Reciprocal Trust Profile",
+                  directory_trust_path(@reciprocal_trust),
+                  class: "btn btn-outline-primary btn-sm" %>
+
+    <% elsif @target_registered != true %>
+
+      <span class="badge bg-secondary mb-3">
+        Target Not Registered
+      </span>
+
+      <p class="text-muted">
+        Reciprocal inventory assessment is unavailable
+        because the target domain is not registered.
+      </p>
+
+    <% else %>
+
+      <span class="badge bg-warning text-dark mb-3">
+        Reciprocal Record Not Available
+      </span>
+
+      <p class="text-muted">
+        No independently discovered reverse trust record
+        is currently available in the portal inventory.
+      </p>
+
+    <% end %>
+
+    <div class="alert alert-secondary small mt-3 mb-0">
+      A missing reciprocal record does not prove that
+      a reverse trust is absent. A recorded bidirectional
+      trust is not automatically treated as two separately
+      discovered inventory records.
+    </div>
+
+  </div>
+
+</div>

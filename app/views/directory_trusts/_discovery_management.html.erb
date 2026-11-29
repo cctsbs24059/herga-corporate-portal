@@ -1,0 +1,356 @@
+<% if @can_discover_directory == true %>
+
+  <section class="card border-0 shadow-sm mb-4"
+           data-trust-discovery-management="true">
+
+    <div class="card-header bg-transparent py-3">
+
+      <div class="d-flex flex-wrap align-items-center
+                  justify-content-between gap-2">
+
+        <div>
+          <h2 class="h5 mb-1">
+            Trust Discovery Management
+          </h2>
+
+          <p class="small text-muted mb-0">
+            Initiate and monitor registered domain trust discovery
+          </p>
+        </div>
+
+        <span class="badge bg-secondary">
+          Restricted Administration
+        </span>
+
+      </div>
+
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3 mb-4">
+
+        <% [
+          ["Eligible Domains", @discovery_eligible_domains.size],
+          ["Active Trust Discoveries", @active_trust_discovery_runs.size],
+          ["Blocked Forests", @blocked_discovery_forest_ids.size]
+        ].each do |label, count| %>
+
+          <div class="col-12 col-md-4">
+
+            <div class="border rounded p-3 h-100">
+
+              <div class="small text-muted mb-2">
+                <%= label %>
+              </div>
+
+              <div class="h3 mb-0">
+                <%= number_with_delimiter(count) %>
+              </div>
+
+            </div>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <div class="alert alert-info">
+
+        <strong>Discovery scope:</strong>
+
+        Discovery reads trusted-domain objects from the
+        selected registered Active Directory domain.
+
+        It does not create trusts, modify directory security
+        settings or register external target domains.
+
+      </div>
+
+      <% if @blocked_discovery_forest_ids.any? %>
+
+        <div class="alert alert-warning"
+             data-forest-concurrency-warning="true">
+
+          <strong>Forest concurrency restriction:</strong>
+
+          One or more forests have an active directory discovery
+          operation. Additional discovery operations in those
+          forests are temporarily unavailable.
+
+        </div>
+
+      <% end %>
+
+      <h3 class="h6 mb-3">Initiate Trust Discovery</h3>
+
+      <% if @discovery_eligible_domains.any? %>
+
+        <%= form_with url: discover_directory_trusts_path,
+                      method: :post,
+                      local: true,
+                      data: {
+                        turbo_confirm: "Start trust discovery for the selected domain?"
+                      } do |form| %>
+
+          <div class="row g-3 align-items-end">
+
+            <div class="col-12 col-lg-8">
+
+              <%= form.label :directory_domain_id,
+                             "Registered directory domain",
+                             class: "form-label" %>
+
+              <%= form.select :directory_domain_id,
+                    options_for_select(
+                      @discovery_eligible_domains.map do |domain|
+                        [
+                          "#{domain.dns_name} — #{domain.directory_forest.name}",
+                          domain.id
+                        ]
+                      end
+                    ),
+                    { prompt: "Select an eligible domain" },
+                    {
+                      required: true,
+                      class: "form-select"
+                    } %>
+
+            </div>
+
+            <div class="col-12 col-lg-4">
+
+              <%= form.submit "Start Trust Discovery",
+                              class: "btn btn-primary w-100" %>
+
+            </div>
+
+          </div>
+
+        <% end %>
+
+      <% else %>
+
+        <div class="alert alert-secondary"
+             data-no-eligible-domains="true">
+
+          <strong>No Eligible Discovery Domains</strong>
+
+          <p class="small mb-0 mt-1">
+            Discovery requires an active registered forest and
+            domain with discovery enabled and no conflicting
+            active forest discovery operation.
+          </p>
+
+        </div>
+
+      <% end %>
+
+      <hr class="my-4">
+
+      <h3 class="h6 mb-3">Active Trust Discovery Operations</h3>
+
+      <% if @active_trust_discovery_runs.any? %>
+
+        <div class="table-responsive">
+
+          <table class="table align-middle"
+                 data-active-trust-runs="true">
+
+            <thead class="table-light">
+              <tr>
+                <th scope="col">Run</th>
+                <th scope="col">Domain</th>
+                <th scope="col">Forest</th>
+                <th scope="col">Status</th>
+                <th scope="col">Registered</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <% @active_trust_discovery_runs.each do |run| %>
+
+                <tr>
+
+                  <td>#<%= run.id %></td>
+
+                  <td class="text-break">
+                    <%= run.directory_domain&.dns_name ||
+                        "Not recorded" %>
+                  </td>
+
+                  <td class="text-break">
+                    <%= run.directory_forest&.name ||
+                        "Not recorded" %>
+                  </td>
+
+                  <td>
+                    <span class="badge bg-info text-dark">
+                      <%= run.status %>
+                    </span>
+                  </td>
+
+                  <td>
+                    <%= run.created_at&.
+                          strftime("%d %b %Y %H:%M:%S %Z") ||
+                        "Not recorded" %>
+                  </td>
+
+                  <td>
+
+                    <% if run.discovery_type == "Trusts" &&
+                          run.directory_domain_id.present? &&
+                          %w[Pending Running].include?(run.status) %>
+
+                      <%= button_to "Cancel Discovery",
+                            cancel_discovery_directory_trusts_path(
+                              run_id: run.id
+                            ),
+                            method: :post,
+                            class: "btn btn-outline-danger btn-sm",
+                            form: {
+                              data: {
+                                turbo_confirm: "Cancel this trust discovery? Existing inventory records will be retained."
+                              }
+                            } %>
+
+                    <% else %>
+
+                      <span class="text-muted small">
+                        Unavailable
+                      </span>
+
+                    <% end %>
+
+                  </td>
+
+                </tr>
+
+              <% end %>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      <% else %>
+
+        <p class="text-muted small">
+          No Active Trust Discovery Operations
+        </p>
+
+      <% end %>
+
+      <hr class="my-4">
+
+      <h3 class="h6 mb-3">Recent Trust Discovery History</h3>
+
+      <% if @recent_trust_discovery_runs.any? %>
+
+        <div class="table-responsive">
+
+          <table class="table table-hover align-middle mb-0"
+                 data-recent-trust-runs="true">
+
+            <thead class="table-light">
+              <tr>
+                <th scope="col">Run</th>
+                <th scope="col">Domain</th>
+                <th scope="col">Status</th>
+                <th scope="col">Trigger</th>
+                <th scope="col">Discovered</th>
+                <th scope="col">Created</th>
+                <th scope="col">Updated</th>
+                <th scope="col">Registered</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <% @recent_trust_discovery_runs.each do |run| %>
+
+                <% status_class = case run.status
+                   when "Successful"
+                     "bg-success"
+                   when "Partial"
+                     "bg-warning text-dark"
+                   when "Failed"
+                     "bg-danger"
+                   when "Pending", "Running"
+                     "bg-info text-dark"
+                   else
+                     "bg-secondary"
+                   end %>
+
+                <tr>
+
+                  <td>#<%= run.id %></td>
+
+                  <td class="text-break">
+                    <%= run.directory_domain&.dns_name ||
+                        "Not recorded" %>
+                  </td>
+
+                  <td>
+                    <span class="badge <%= status_class %>">
+                      <%= run.status %>
+                    </span>
+                  </td>
+
+                  <td><%= run.trigger_type %></td>
+
+                  <td>
+                    <%= number_with_delimiter(run.trusts_discovered) %>
+                  </td>
+
+                  <td>
+                    <%= number_with_delimiter(run.objects_created) %>
+                  </td>
+
+                  <td>
+                    <%= number_with_delimiter(run.objects_updated) %>
+                  </td>
+
+                  <td>
+                    <%= run.created_at&.
+                          strftime("%d %b %Y %H:%M:%S %Z") ||
+                        "Not recorded" %>
+                  </td>
+
+                </tr>
+
+              <% end %>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      <% else %>
+
+        <p class="text-muted small mb-0">
+          No Trust Discovery History Available
+        </p>
+
+      <% end %>
+
+      <div class="small text-muted mt-4">
+
+        Discovery runs are processed asynchronously.
+        Refresh the inventory page to retrieve the latest
+        execution status.
+
+        Cancellation does not delete existing trust inventory.
+
+      </div>
+
+    </div>
+
+  </section>
+
+<% end %>

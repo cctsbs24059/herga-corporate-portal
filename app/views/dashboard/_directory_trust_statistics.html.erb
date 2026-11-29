@@ -1,0 +1,120 @@
+<% if @can_read_directory == true &&
+      @directory_trust_statistics.is_a?(Hash) %>
+
+  <% statistics = @directory_trust_statistics %>
+
+  <% metrics = [
+    ["Total Trusts", statistics.fetch(:total), "primary"],
+    ["Active Trusts", statistics.fetch(:active), "success"],
+    ["Bidirectional", statistics.fetch(:bidirectional), "primary"],
+    ["Unconfirmed", statistics.fetch(:unconfirmed), "warning"],
+    ["Intra-Forest", statistics.fetch(:intra_forest), "info"],
+    ["Outside Forest",
+      statistics.fetch(:forest) +
+      statistics.fetch(:external) +
+      statistics.fetch(:realm), "secondary"],
+    ["Registered Targets", statistics.fetch(:registered_targets), "success"],
+    ["Unregistered Targets", statistics.fetch(:unregistered_targets), "warning"],
+    ["Selective Authentication Enabled",
+      statistics.fetch(:selective_authentication_enabled), "success"],
+    ["SID Filtering Enabled",
+      statistics.fetch(:sid_filtering_enabled), "success"],
+    ["Unknown Security Attributes",
+      statistics.fetch(:unknown_security_attributes), "warning"],
+    ["Retired Trusts", statistics.fetch(:retired), "secondary"]
+  ] %>
+
+  <section class="card border-0 shadow-sm mb-4"
+           aria-labelledby="directory-trust-statistics-heading">
+
+    <div class="card-header bg-white border-bottom py-3">
+
+      <div class="d-flex flex-wrap justify-content-between
+                  align-items-center gap-3">
+
+        <div>
+          <h5 class="mb-1" id="directory-trust-statistics-heading">
+            Active Directory Trust Relationships
+          </h5>
+
+          <p class="text-muted small mb-0">
+            Enterprise directory trust inventory and security configuration
+          </p>
+        </div>
+
+        <%= link_to "View Trust Inventory",
+                    directory_trusts_path,
+                    class: "btn btn-outline-primary btn-sm" %>
+
+      </div>
+
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3">
+
+        <% metrics.each do |label, value, colour| %>
+
+          <div class="col-6 col-md-4 col-xl-3">
+
+            <div class="card h-100 border">
+
+              <div class="card-body">
+
+                <div class="small text-muted mb-2">
+                  <%= label %>
+                </div>
+
+                <div class="fs-3 fw-bold text-<%= colour %>">
+                  <%= number_with_delimiter(value) %>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <% if statistics.fetch(:total).zero? %>
+
+        <div class="alert alert-light border mt-3 mb-0">
+          <strong>No Trust Relationships Discovered</strong>
+
+          <div class="small text-muted mt-1">
+            Trust relationships will appear after directory trust
+            discovery has been configured and successfully executed.
+          </div>
+        </div>
+
+      <% elsif statistics.fetch(:unknown_security_attributes).positive? %>
+
+        <div class="alert alert-warning mt-3 mb-0">
+          <strong>Incomplete Security Configuration Information</strong>
+
+          <div class="small mt-1">
+            One or more recorded trust relationships contain unknown
+            security attributes. Unknown values do not establish that
+            a security control is disabled.
+          </div>
+        </div>
+
+      <% end %>
+
+      <p class="small text-muted mt-3 mb-0">
+        Statistics represent recorded directional trust relationships,
+        including historical inventory records. Outside-forest totals
+        exclude relationships with unknown scope. Recorded security
+        attributes do not independently establish effective security
+        enforcement.
+      </p>
+
+    </div>
+
+  </section>
+
+<% end %>

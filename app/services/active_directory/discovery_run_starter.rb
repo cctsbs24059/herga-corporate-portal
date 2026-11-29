@@ -26,6 +26,11 @@ module ActiveDirectory
 
     DISCOVERY_TYPE = "Domain Controllers".freeze
 
+    SUPPORTED_DISCOVERY_TYPES = [
+      DISCOVERY_TYPE,
+      "Trusts"
+    ].freeze
+
     TRIGGER_TYPES = %w[
       Manual
       Scheduled
@@ -45,7 +50,8 @@ module ActiveDirectory
     def initialize(
       domain:,
       initiated_by: nil,
-      trigger_type: "Manual"
+      trigger_type: "Manual",
+      discovery_type: DISCOVERY_TYPE
     )
       unless domain.is_a?(DirectoryDomain) && domain.persisted?
         raise ConfigurationError,
@@ -68,6 +74,13 @@ module ActiveDirectory
         raise ConfigurationError,
               "Manual discovery requires an initiating user"
       end
+
+      unless SUPPORTED_DISCOVERY_TYPES.include?(discovery_type)
+        raise ConfigurationError,
+              "Invalid directory discovery type"
+      end
+
+      @discovery_type = discovery_type.dup.freeze
 
       @domain_id = domain.id
       @forest_id = domain.directory_forest_id
@@ -99,7 +112,9 @@ module ActiveDirectory
 
         register_initial_event!(run, domain)
 
-        DiscoveryStatusSynchronisation.new(forest: forest).call
+        if @discovery_type == DISCOVERY_TYPE
+          DiscoveryStatusSynchronisation.new(forest: forest).call
+        end
 
         run
       end
@@ -188,11 +203,15 @@ module ActiveDirectory
         directory_forest: forest,
         directory_domain: domain,
         initiated_by_id: @initiated_by_id,
-        discovery_type: DISCOVERY_TYPE,
+        discovery_type: @discovery_type,
         trigger_type: @trigger_type,
         status: "Pending",
         metadata: {
-          "component" => "domain_controller_discovery",
+          "component" => (
+            @discovery_type == DISCOVERY_TYPE ?
+              "domain_controller_discovery" :
+              "trust_discovery"
+          ),
           "scope" => "domain",
           "domain" => domain.dns_name,
           "forest" => forest.name
@@ -208,13 +227,17 @@ module ActiveDirectory
       run.record_event!(
         severity: "Information",
         event_type: "Lifecycle",
-        message: "Domain controller discovery run registered",
+        message: (
+          @discovery_type == DISCOVERY_TYPE ?
+            "Domain controller discovery run registered" :
+            "Trust discovery run registered"
+        ),
         directory_domain: domain,
         object_type: "DirectoryDomain",
         object_identifier: domain.dns_name,
         details: {
           "status" => "Pending",
-          "discovery_type" => DISCOVERY_TYPE,
+          "discovery_type" => @discovery_type,
           "trigger_type" => @trigger_type,
           "execution_submitted" => false
         }

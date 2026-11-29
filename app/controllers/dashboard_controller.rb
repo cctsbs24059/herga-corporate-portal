@@ -93,6 +93,101 @@ class DashboardController < ApplicationController
         failed: discovery_counts.fetch("Failed", 0),
         cancelled: discovery_counts.fetch("Cancelled", 0)
       }
+
+      # Stage 5e.9b - Directory trust inventory statistics.
+      # Local inventory only; no live LDAP operations.
+      trust_scope = DirectoryTrust.all
+
+      trust_status_counts = trust_scope.group(:status).count
+      trust_direction_counts = trust_scope.group(:direction).count
+      trust_type_counts = trust_scope.group(:trust_type).count
+      trust_scope_counts = trust_scope.group(:trust_scope).count
+
+      selective_authentication_counts =
+        trust_scope.group(:selective_authentication).count
+
+      sid_filtering_counts =
+        trust_scope.group(:sid_filtering_enabled).count
+
+      @directory_trust_statistics = {
+        total: trust_status_counts.values.sum,
+
+        active: trust_status_counts.fetch("Active", 0),
+        inactive: trust_status_counts.fetch("Inactive", 0),
+        unconfirmed: trust_status_counts.fetch("Unconfirmed", 0),
+        retired: trust_status_counts.fetch("Retired", 0),
+
+        bidirectional: trust_direction_counts.fetch("Bidirectional", 0),
+        inbound: trust_direction_counts.fetch("Inbound", 0),
+        outbound: trust_direction_counts.fetch("Outbound", 0),
+        disabled_direction: trust_direction_counts.fetch("Disabled", 0),
+        unknown_direction: trust_direction_counts.fetch("Unknown", 0),
+
+        uplevel: trust_type_counts.fetch("Uplevel", 0),
+        downlevel: trust_type_counts.fetch("Downlevel", 0),
+        mit: trust_type_counts.fetch("MIT", 0),
+        dce: trust_type_counts.fetch("DCE", 0),
+        unknown_type: trust_type_counts.fetch("Unknown", 0),
+
+        intra_forest: trust_scope_counts.fetch("Intra-Forest", 0),
+        forest: trust_scope_counts.fetch("Forest", 0),
+        external: trust_scope_counts.fetch("External", 0),
+        realm: trust_scope_counts.fetch("Realm", 0),
+        unknown_scope: trust_scope_counts.fetch("Unknown", 0),
+
+        registered_targets: trust_scope.where.not(
+          target_domain_id: nil
+        ).count,
+
+        unregistered_targets: trust_scope.where(
+          target_domain_id: nil
+        ).count,
+
+        selective_authentication_enabled:
+          selective_authentication_counts.fetch(true, 0),
+
+        selective_authentication_disabled:
+          selective_authentication_counts.fetch(false, 0),
+
+        selective_authentication_unknown:
+          selective_authentication_counts.fetch(nil, 0),
+
+        sid_filtering_enabled:
+          sid_filtering_counts.fetch(true, 0),
+
+        sid_filtering_disabled:
+          sid_filtering_counts.fetch(false, 0),
+
+        sid_filtering_unknown:
+          sid_filtering_counts.fetch(nil, 0),
+
+        unknown_security_attributes: trust_scope.where(
+          "intra_forest IS NULL OR transitive IS NULL OR "           "forest_transitive IS NULL OR "           "selective_authentication IS NULL OR "           "sid_filtering_enabled IS NULL"
+        ).count
+      }
+
+      # Trust execution statistics are isolated from domain
+      # controller discovery and other discovery types.
+      trust_discovery_scope = DirectoryDiscoveryRun.where(
+        discovery_type: "Trusts"
+      ).where.not(directory_domain_id: nil)
+
+      trust_discovery_counts =
+        trust_discovery_scope.group(:status).count
+
+      @directory_trust_execution_statistics = {
+        total: trust_discovery_counts.values.sum,
+
+        active: trust_discovery_counts.fetch("Pending", 0) +
+                trust_discovery_counts.fetch("Running", 0),
+
+        pending: trust_discovery_counts.fetch("Pending", 0),
+        running: trust_discovery_counts.fetch("Running", 0),
+        successful: trust_discovery_counts.fetch("Successful", 0),
+        partial: trust_discovery_counts.fetch("Partial", 0),
+        failed: trust_discovery_counts.fetch("Failed", 0),
+        cancelled: trust_discovery_counts.fetch("Cancelled", 0)
+      }
     end
 
     # --------------------------------------------------

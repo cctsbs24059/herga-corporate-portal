@@ -1,0 +1,173 @@
+
+<div class="card border-0 shadow-sm mb-4">
+
+  <div class="card-header bg-white">
+
+    <h2 class="h6 mb-0">
+      Search and Filter Trust Relationships
+    </h2>
+
+  </div>
+
+  <div class="card-body">
+
+    <%= form_with url: directory_trusts_path,
+                  method: :get,
+                  local: true do |form| %>
+
+      <div class="row g-3">
+
+        <div class="col-lg-6">
+
+          <%= form.label :q,
+                         "Search trust inventory",
+                         class: "form-label" %>
+
+          <%= form.text_field :q,
+                              value: @q,
+                              maxlength: 200,
+                              placeholder: "Domain, NetBIOS name or object GUID",
+                              class: "form-control" %>
+
+        </div>
+
+        <div class="col-lg-6">
+
+          <%= form.label :forest_id,
+                         "Source forest",
+                         class: "form-label" %>
+
+          <%= form.select :forest_id,
+                          options_from_collection_for_select(
+                            @forests,
+                            :id,
+                            :display_label,
+                            @forest_id
+                          ),
+                          { include_blank: "All forests" },
+                          { class: "form-select" } %>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <%= form.label :source_domain_id,
+                         "Source domain",
+                         class: "form-label" %>
+
+          <%= form.select :source_domain_id,
+                          options_from_collection_for_select(
+                            @source_domains,
+                            :id,
+                            :dns_name,
+                            @source_domain_id
+                          ),
+                          { include_blank: "All source domains" },
+                          { class: "form-select" } %>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <%= form.label :target_domain_id,
+                         "Registered target domain",
+                         class: "form-label" %>
+
+          <%= form.select :target_domain_id,
+                          options_from_collection_for_select(
+                            @target_domains,
+                            :id,
+                            :dns_name,
+                            @target_domain_id
+                          ),
+                          { include_blank: "All target domains" },
+                          { class: "form-select" } %>
+
+        </div>
+
+        <%
+          classification_filters = [
+            [:direction, "Trust direction", @directions, @direction],
+            [:trust_type, "Trust type", @trust_types, @trust_type],
+            [:trust_scope, "Trust scope", @trust_scopes, @trust_scope],
+            [:status, "Inventory status", @statuses, @status],
+            [:discovery_status, "Discovery status", @discovery_statuses, @discovery_status],
+            [:target_registration, "Target registration", @target_registration_types, @target_registration]
+          ]
+        %>
+
+        <% classification_filters.each do |attribute, label, choices, selected| %>
+
+          <div class="col-md-6 col-xl-4">
+
+            <%= form.label attribute,
+                           label,
+                           class: "form-label" %>
+
+            <%= form.select attribute,
+                            options_for_select(choices, selected),
+                            { include_blank: "All" },
+                            { class: "form-select" } %>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <hr class="my-4">
+
+      <h3 class="h6 mb-3">
+        Security Attribute Filters
+      </h3>
+
+      <div class="row g-3">
+
+        <%
+          security_filters = [
+            [:intra_forest, "Intra-forest relationship", @intra_forest],
+            [:transitive, "Transitivity", @transitive],
+            [:forest_transitive, "Forest transitivity", @forest_transitive],
+            [:selective_authentication, "Selective authentication", @selective_authentication],
+            [:sid_filtering_enabled, "SID filtering", @sid_filtering_enabled]
+          ]
+        %>
+
+        <% security_filters.each do |attribute, label, selected| %>
+
+          <div class="col-md-6 col-xl-4">
+
+            <%= form.label attribute,
+                           label,
+                           class: "form-label" %>
+
+            <%= form.select attribute,
+                            options_for_select(
+                              @security_attribute_types,
+                              selected
+                            ),
+                            { include_blank: "All" },
+                            { class: "form-select" } %>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-4">
+
+        <%= form.submit "Apply Filters",
+                        class: "btn btn-primary" %>
+
+        <%= link_to "Clear Filters",
+                    directory_trusts_path,
+                    class: "btn btn-outline-secondary" %>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+</div>

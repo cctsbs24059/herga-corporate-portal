@@ -21,6 +21,12 @@ module ActiveDirectory
   class DiscoveryJobSubmission
 
     DISCOVERY_TYPE = "Domain Controllers".freeze
+    TRUST_DISCOVERY_TYPE = "Trusts".freeze
+
+    SUPPORTED_DISCOVERY_TYPES = [
+      DISCOVERY_TYPE,
+      TRUST_DISCOVERY_TYPE
+    ].freeze
 
     class SubmissionError < StandardError; end
     class OwnershipError < SubmissionError; end
@@ -105,7 +111,7 @@ module ActiveDirectory
 
       verify_ownership!(snapshot)
 
-      unless snapshot.discovery_type == DISCOVERY_TYPE &&
+      unless SUPPORTED_DISCOVERY_TYPES.include?(snapshot.discovery_type) &&
              snapshot.directory_domain_id.present?
 
         raise ConfigurationError,
@@ -180,7 +186,7 @@ module ActiveDirectory
 
     def verify_scope!(run, forest, domain)
 
-      unless run.discovery_type == DISCOVERY_TYPE &&
+      unless SUPPORTED_DISCOVERY_TYPES.include?(run.discovery_type) &&
              run.directory_forest_id == forest.id &&
              run.directory_domain_id == domain.id &&
              domain.directory_forest_id == forest.id

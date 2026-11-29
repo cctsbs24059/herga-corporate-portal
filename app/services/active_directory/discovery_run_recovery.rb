@@ -20,6 +20,12 @@ module ActiveDirectory
   class DiscoveryRunRecovery
 
     DISCOVERY_TYPE = "Domain Controllers".freeze
+    TRUST_DISCOVERY_TYPE = "Trusts".freeze
+
+    SUPPORTED_DISCOVERY_TYPES = [
+      DISCOVERY_TYPE,
+      TRUST_DISCOVERY_TYPE
+    ].freeze
 
     DEFAULT_PENDING_TIMEOUT = 60.minutes
 
@@ -78,7 +84,7 @@ module ActiveDirectory
 
       DirectoryDiscoveryRun
         .active_runs
-        .where(discovery_type: DISCOVERY_TYPE)
+        .where(discovery_type: SUPPORTED_DISCOVERY_TYPES)
         .find_each do |snapshot|
 
         result.examined_count += 1
@@ -197,9 +203,11 @@ module ActiveDirectory
             domain
           )
 
-          DiscoveryStatusSynchronisation.new(
-            forest: forest
-          ).call
+          if run.discovery_type == DISCOVERY_TYPE
+            DiscoveryStatusSynchronisation.new(
+              forest: forest
+            ).call
+          end
 
           :cancelled
 
@@ -211,9 +219,11 @@ module ActiveDirectory
             domain
           )
 
-          DiscoveryStatusSynchronisation.new(
-            forest: forest
-          ).call
+          if run.discovery_type == DISCOVERY_TYPE
+            DiscoveryStatusSynchronisation.new(
+              forest: forest
+            ).call
+          end
 
           :failed
 
@@ -237,7 +247,7 @@ module ActiveDirectory
 
     def verify_scope!(run, forest, domain)
 
-      unless run.discovery_type == DISCOVERY_TYPE &&
+      unless SUPPORTED_DISCOVERY_TYPES.include?(run.discovery_type) &&
              run.directory_forest_id == forest.id &&
              run.directory_domain_id == domain.id &&
              domain.directory_forest_id == forest.id

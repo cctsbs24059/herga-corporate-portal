@@ -1,0 +1,189 @@
+
+<%
+  primary_metrics = [
+    ["Total trust records", @total_trust_count, "primary"],
+    ["Active trusts", @active_trust_count, "success"],
+    ["Unconfirmed trusts", @unconfirmed_trust_count, "warning"],
+    ["Inactive trusts", @inactive_trust_count, "secondary"],
+    ["Retired trusts", @retired_trust_count, "secondary"],
+    ["Bidirectional trusts", @bidirectional_trust_count, "primary"],
+    ["Intra-forest trusts", @intra_forest_trust_count, "info"],
+    ["Outside-forest trusts", @outside_forest_trust_count, "primary"],
+    ["Registered targets", @registered_target_count, "success"],
+    ["Unregistered targets", @unregistered_target_count, "warning"],
+    ["Unknown direction", @unknown_direction_count, "secondary"],
+    ["Unknown security attributes", @unknown_security_attribute_count, "warning"]
+  ]
+
+  direction_metrics = [
+    ["Inbound", @inbound_trust_count],
+    ["Outbound", @outbound_trust_count],
+    ["Bidirectional", @bidirectional_trust_count],
+    ["Disabled", @disabled_trust_count],
+    ["Unknown", @unknown_direction_count]
+  ]
+
+  scope_metrics = [
+    ["Intra-Forest", @intra_forest_trust_count],
+    ["Forest", @forest_trust_count],
+    ["External", @external_trust_count],
+    ["Realm", @realm_trust_count],
+    ["Unknown", @unknown_scope_count]
+  ]
+
+  security_metrics = [
+    [
+      "Selective authentication",
+      @selective_authentication_enabled_count,
+      @selective_authentication_disabled_count,
+      @selective_authentication_unknown_count
+    ],
+    [
+      "SID filtering",
+      @sid_filtering_enabled_count,
+      @sid_filtering_disabled_count,
+      @sid_filtering_unknown_count
+    ]
+  ]
+%>
+
+<section aria-label="Enterprise trust statistics" class="mb-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+
+    <h2 class="h5 mb-0">
+      Enterprise Trust Overview
+    </h2>
+
+    <span class="small text-muted">
+      All inventory records
+    </span>
+
+  </div>
+
+  <div class="row g-3 mb-4">
+
+    <% primary_metrics.each do |label, value, colour| %>
+
+      <div class="col-6 col-md-4 col-xl-3">
+
+        <div class="card border-0 border-start border-4 border-<%= colour %> shadow-sm h-100">
+
+          <div class="card-body">
+
+            <div class="small text-muted mb-2">
+              <%= label %>
+            </div>
+
+            <div class="h3 mb-0 text-<%= colour == "warning" ? "dark" : colour %>">
+              <%= number_with_delimiter(value) %>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <div class="row g-3">
+
+    <div class="col-lg-4">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-white">
+          <h3 class="h6 mb-0">Trust Direction</h3>
+        </div>
+
+        <div class="card-body">
+
+          <% direction_metrics.each do |label, value| %>
+
+            <div class="d-flex justify-content-between border-bottom py-2">
+              <span><%= label %></span>
+              <strong><%= number_with_delimiter(value) %></strong>
+            </div>
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="col-lg-4">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-white">
+          <h3 class="h6 mb-0">Trust Classification</h3>
+        </div>
+
+        <div class="card-body">
+
+          <% scope_metrics.each do |label, value| %>
+
+            <div class="d-flex justify-content-between border-bottom py-2">
+              <span><%= label %></span>
+              <strong><%= number_with_delimiter(value) %></strong>
+            </div>
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="col-lg-4">
+
+      <div class="card border-0 shadow-sm h-100">
+
+        <div class="card-header bg-white">
+          <h3 class="h6 mb-0">Security Configuration</h3>
+        </div>
+
+        <div class="card-body">
+
+          <% security_metrics.each do |label, enabled, disabled, unknown| %>
+
+            <div class="mb-3">
+
+              <h4 class="small fw-bold mb-2">
+                <%= label %>
+              </h4>
+
+              <div class="d-flex justify-content-between small py-1">
+                <span>Enabled</span>
+                <strong><%= number_with_delimiter(enabled) %></strong>
+              </div>
+
+              <div class="d-flex justify-content-between small py-1">
+                <span>Disabled</span>
+                <strong><%= number_with_delimiter(disabled) %></strong>
+              </div>
+
+              <div class="d-flex justify-content-between small py-1">
+                <span>Unknown</span>
+                <strong><%= number_with_delimiter(unknown) %></strong>
+              </div>
+
+            </div>
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>

@@ -1,0 +1,294 @@
+
+<%
+  status_colours = {
+    "Active" => "bg-success",
+    "Inactive" => "bg-secondary",
+    "Unconfirmed" => "bg-warning text-dark",
+    "Retired" => "bg-secondary"
+  }
+
+  discovery_colours = {
+    "Successful" => "bg-success",
+    "Pending" => "bg-secondary",
+    "Running" => "bg-primary",
+    "Partial" => "bg-warning text-dark",
+    "Failed" => "bg-danger"
+  }
+
+  direction_colours = {
+    "Bidirectional" => "bg-primary",
+    "Inbound" => "bg-info text-dark",
+    "Outbound" => "bg-info text-dark",
+    "Disabled" => "bg-secondary",
+    "Unknown" => "bg-light text-dark border"
+  }
+
+  security_indicators = {
+    true => ["Enabled", "bg-light text-dark border"],
+    false => ["Disabled", "bg-light text-dark border"],
+    nil => ["Unknown", "bg-warning text-dark"]
+  }
+%>
+
+<div class="card border-0 shadow-sm">
+
+  <div class="card-header bg-white">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center">
+
+      <h2 class="h6 mb-0">
+        Trust Relationship Inventory
+      </h2>
+
+      <span class="small text-muted">
+        <%= number_with_delimiter(@filtered_trust_count) %>
+        matching records of
+        <%= number_with_delimiter(@total_trust_count) %>
+      </span>
+
+    </div>
+
+  </div>
+
+  <% if @directory_trusts.any? %>
+
+    <div class="table-responsive">
+
+      <table class="table table-hover align-middle mb-0">
+
+        <thead class="table-light">
+
+          <tr>
+            <th scope="col">Source Domain</th>
+            <th scope="col">Target Domain</th>
+            <th scope="col">Direction</th>
+            <th scope="col">Type / Scope</th>
+            <th scope="col">Selective Authentication</th>
+            <th scope="col">SID Filtering</th>
+            <th scope="col">Status</th>
+            <th scope="col">Discovery</th>
+            <th scope="col">Last Discovered</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <% @directory_trusts.each do |trust| %>
+
+            <tr>
+
+              <td>
+
+                <div class="fw-semibold text-break">
+                  <%= trust.source_domain.dns_name %>
+                </div>
+
+                <div class="small text-muted">
+                  <%= trust.source_domain.directory_forest.display_label %>
+                </div>
+
+              </td>
+
+              <td>
+
+                <div class="fw-semibold text-break">
+
+                  <%= link_to trust.target_dns_name,
+                              directory_trust_path(trust),
+                              class: "text-decoration-none" %>
+
+                </div>
+
+                <% if trust.target_netbios_name.present? %>
+
+                  <div class="small text-muted">
+                    <%= trust.target_netbios_name %>
+                  </div>
+
+                <% end %>
+
+                <% if trust.target_registered? %>
+
+                  <span class="badge bg-success">
+                    Registered
+                  </span>
+
+                <% else %>
+
+                  <span class="badge bg-warning text-dark">
+                    Unregistered
+                  </span>
+
+                <% end %>
+
+              </td>
+
+              <td>
+
+                <span class="badge <%= direction_colours.fetch(trust.direction, "bg-secondary") %>">
+                  <%= trust.direction %>
+                </span>
+
+              </td>
+
+              <td>
+
+                <div class="fw-semibold">
+                  <%= trust.trust_type %>
+                </div>
+
+                <div class="small text-muted">
+                  <%= trust.trust_scope %>
+                </div>
+
+              </td>
+
+              <% [:selective_authentication, :sid_filtering_enabled].each do |attribute| %>
+
+                <% label, colour = security_indicators.fetch(trust.public_send(attribute), security_indicators[nil]) %>
+
+                <td>
+
+                  <span class="badge <%= colour %>">
+                    <%= label %>
+                  </span>
+
+                </td>
+
+              <% end %>
+
+              <td>
+
+                <span class="badge <%= status_colours.fetch(trust.status, "bg-secondary") %>">
+                  <%= trust.status %>
+                </span>
+
+              </td>
+
+              <td>
+
+                <span class="badge <%= discovery_colours.fetch(trust.discovery_status, "bg-secondary") %>">
+                  <%= trust.discovery_status %>
+                </span>
+
+              </td>
+
+              <td class="small text-nowrap">
+
+                <% if trust.last_discovered_at.present? %>
+
+                  <%= trust.last_discovered_at.strftime("%d %b %Y") %>
+
+                  <div class="text-muted">
+                    <%= trust.last_discovered_at.strftime("%H:%M %Z") %>
+                  </div>
+
+                <% else %>
+
+                  <span class="text-muted">
+                    Not discovered
+                  </span>
+
+                <% end %>
+
+              </td>
+
+              <td class="text-end">
+
+                <%= link_to "View",
+                            directory_trust_path(trust),
+                            class: "btn btn-sm btn-outline-primary",
+                            aria: {
+                              label: "View trust relationship with #{trust.target_dns_name}"
+                            } %>
+
+              </td>
+
+            </tr>
+
+          <% end %>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="card-footer bg-white">
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+        <div class="small text-muted">
+
+          <%= page_entries_info @directory_trusts %>
+
+        </div>
+
+        <div>
+
+          <%= will_paginate @directory_trusts,
+                            params: {
+                              controller: "/directory_trusts",
+                              action: "index"
+                            } %>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  <% else %>
+
+    <div class="card-body text-center py-5">
+
+      <% if @total_trust_count.zero? %>
+
+        <h3 class="h5">
+          No Trust Relationships Discovered
+        </h3>
+
+        <p class="text-muted mb-0">
+          The enterprise trust inventory is currently empty.
+          Trust relationships will appear after successful
+          directory trust discovery and reconciliation.
+        </p>
+
+      <% elsif @filtered_trust_count.positive? %>
+
+        <h3 class="h5">
+          No Records on This Page
+        </h3>
+
+        <p class="text-muted">
+          Return to the first page or adjust the inventory filters.
+        </p>
+
+        <%= link_to "Return to Inventory",
+                    directory_trusts_path,
+                    class: "btn btn-outline-primary" %>
+
+      <% else %>
+
+        <h3 class="h5">
+          No Matching Trust Relationships
+        </h3>
+
+        <p class="text-muted">
+          No inventory records match the selected search
+          and filtering criteria.
+        </p>
+
+        <%= link_to "Clear Filters",
+                    directory_trusts_path,
+                    class: "btn btn-outline-primary" %>
+
+      <% end %>
+
+    </div>
+
+  <% end %>
+
+</div>
