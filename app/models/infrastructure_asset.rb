@@ -9,6 +9,10 @@ class InfrastructureAsset < ApplicationRecord
 
   ASSET_TYPES = [
     "Windows Server",
+    "Windows Workstation",
+    "Linux Workstation",
+    "macOS Workstation",
+    "Unclassified Computer",
     "Linux Server",
     "Hyper-V Host",
     "Virtual Machine",
@@ -18,6 +22,12 @@ class InfrastructureAsset < ApplicationRecord
     "NAS",
     "Storage System",
     "Other"
+  ].freeze
+
+  DIRECTORY_DISCOVERY_STATUSES = [
+    "Pending",
+    "Successful",
+    "Failed"
   ].freeze
 
   ENVIRONMENTS = [
@@ -42,6 +52,9 @@ class InfrastructureAsset < ApplicationRecord
   # ==========================================================
   # ENTERPRISE DIRECTORY ASSOCIATIONS
   # ==========================================================
+
+  belongs_to :directory_discovery_run,
+             optional: true
 
   belongs_to :directory_domain,
              optional: true
@@ -108,6 +121,37 @@ class InfrastructureAsset < ApplicationRecord
             length: { maximum: 256 },
             allow_blank: true
 
+  validates :directory_discovery_status,
+            inclusion: { in: DIRECTORY_DISCOVERY_STATUSES }
+
+  validates :ad_object_sid,
+            length: { maximum: 255 },
+            format: { with: /\AS-1-(?:\d+-)*\d+\z/ },
+            allow_nil: true
+
+  validates :ad_object_sid,
+            uniqueness: { scope: :directory_domain_id },
+            if: -> {
+              directory_domain_id.present? &&
+                ad_object_sid.present?
+            }
+
+  validates :ad_user_account_control,
+            numericality: {
+              only_integer: true,
+              greater_than_or_equal_to: 0,
+              less_than_or_equal_to: 4_294_967_295
+            },
+            allow_nil: true
+
+  validates :ad_operating_system_service_pack,
+            length: { maximum: 255 },
+            allow_nil: true
+
+  validate :validate_directory_observation
+  validate :validate_discovery_provenance
+  validate :validate_persistent_directory_identity
+
   validate :validate_directory_references
   validate :validate_directory_forest_consistency
   validate :validate_site_subnet_consistency
@@ -137,6 +181,26 @@ class InfrastructureAsset < ApplicationRecord
   # ==========================================================
   # ENTERPRISE DIRECTORY SCOPES
   # ==========================================================
+
+  scope :successfully_directory_discovered, -> {
+    where(directory_discovery_status: "Successful")
+  }
+
+  scope :directory_discovery_pending, -> {
+    where(directory_discovery_status: "Pending")
+  }
+
+  scope :directory_discovery_failed, -> {
+    where(directory_discovery_status: "Failed")
+  }
+
+  scope :workstation_assets, -> {
+    where(asset_type: [
+      "Windows Workstation",
+      "Linux Workstation",
+      "macOS Workstation"
+    ])
+  }
 
   scope :domain_assigned, -> {
     where.not(directory_domain_id: nil)
@@ -206,6 +270,25 @@ class InfrastructureAsset < ApplicationRecord
   # ==========================================================
   # EXISTING CLASSIFICATION METHODS
   # ==========================================================
+
+  def directory_discovered?
+    directory_discovery_status == "Successful"
+  end
+
+  def directory_identity_verified?
+    directory_discovered? &&
+      directory_domain_id.present? &&
+      ad_object_guid.present? &&
+      ad_object_sid.present?
+  end
+
+  def workstation?
+    [
+      "Windows Workstation",
+      "Linux Workstation",
+      "macOS Workstation"
+    ].include?(asset_type)
+  end
 
   def directory_managed?
     source == "Active Directory"
@@ -339,6 +422,9 @@ class InfrastructureAsset < ApplicationRecord
     self.ad_object_guid =
       ad_object_guid.to_s.strip.downcase.presence
 
+    self.ad_object_sid =
+      ad_object_sid.to_s.strip.upcase.presence
+
     self.ad_computer_account_name =
       ad_computer_account_name.to_s.strip.upcase.presence
   end
@@ -346,6 +432,84 @@ class InfrastructureAsset < ApplicationRecord
   # ==========================================================
   # IP ADDRESS VALIDATION
   # ==========================================================
+
+  def validate_directory_observation
+    if first_directory_discovered_at.present? &&
+       last_directory_discovered_at.present? &&
+       last_directory_discovered_at < first_directory_discovered_at
+
+      errors.add(
+        :last_directory_discovered_at,
+        "must not precede the first directory observation"
+      )
+    end
+
+    return unless directory_discovered?
+
+    %i[
+      directory_domain
+      ad_object_guid
+      ad_object_sid
+      first_directory_discovered_at
+      last_directory_discovered_at
+    ].each do |attribute|
+      if public_send(attribute).blank?
+        errors.add(attribute, "is required for successful discovery")
+      end
+    end
+
+    if ad_object_guid.present? &&
+       !ad_object_guid.match?(/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i)
+
+      errors.add(:ad_object_guid, "must be a valid GUID")
+    end
+  end
+
+  def validate_discovery_provenance
+    return if directory_discovery_run_id.blank?
+
+    run = directory_discovery_run
+
+    if run.blank?
+      errors.add(
+        :directory_discovery_run,
+        "must reference an existing discovery run"
+      )
+      return
+    end
+
+    unless run.discovery_type == "Infrastructure"
+      errors.add(
+        :directory_discovery_run,
+        "must be an infrastructure discovery run"
+      )
+    end
+
+    unless directory_domain_id.present? &&
+           run.directory_domain_id == directory_domain_id
+
+      errors.add(
+        :directory_discovery_run,
+        "must belong to the asset directory domain"
+      )
+    end
+  end
+
+  def validate_persistent_directory_identity
+    return unless persisted?
+    return unless directory_discovery_status_in_database == "Successful"
+
+    %i[
+      directory_domain_id
+      ad_object_guid
+      ad_object_sid
+      first_directory_discovered_at
+    ].each do |attribute|
+      if will_save_change_to_attribute?(attribute)
+        errors.add(attribute, "cannot change after verified discovery")
+      end
+    end
+  end
 
   def valid_ip_address
     return if ip_address.blank?

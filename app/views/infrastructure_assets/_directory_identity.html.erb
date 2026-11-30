@@ -1,0 +1,64 @@
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3">
+    <h5 class="fw-bold mb-0">
+      <i class="bi bi-fingerprint me-2"></i>
+      Enterprise Directory Identity
+    </h5>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3">
+      <% [
+        ["Directory domain", asset.directory_domain&.dns_name],
+        ["Computer account", asset.ad_computer_account_name],
+        ["Object GUID", asset.ad_object_guid],
+        ["Object SID", asset.ad_object_sid],
+        ["Discovery status", asset.directory_discovery_status],
+        ["Account enabled", asset.ad_enabled.nil? ? "Unknown" : (asset.ad_enabled ? "Enabled" : "Disabled")],
+        ["User account control", asset.ad_user_account_control],
+        ["Operating system version", asset.operating_system_version],
+        ["Service pack", asset.ad_operating_system_service_pack],
+        ["AD created", asset.ad_created_at],
+        ["AD changed", asset.ad_changed_at],
+        ["First directory observation", asset.first_directory_discovered_at],
+        ["Last directory observation", asset.last_directory_discovered_at]
+      ].each do |label, value| %>
+        <div class="col-md-6 col-xl-4">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fw-semibold text-break">
+              <%= value.nil? ? "Not available" : value %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="mt-3 d-flex flex-wrap gap-2">
+      <% if portal_can?(:directory_read) && asset.directory_domain.present? %>
+        <%= link_to "Directory Domain",
+            directory_domain_path(asset.directory_domain),
+            class: "btn btn-outline-primary btn-sm" %>
+      <% end %>
+
+      <% if portal_can?(:directory_read) && asset.directory_discovery_run.present? %>
+        <%= link_to "Latest Discovery Execution",
+            infrastructure_discovery_run_path(asset.directory_discovery_run),
+            class: "btn btn-outline-primary btn-sm" %>
+      <% end %>
+    </div>
+
+    <% if asset.directory_discovery_run_id.nil? %>
+      <p class="small text-muted mt-3 mb-0">
+        No background discovery provenance has been assigned yet.
+      </p>
+    <% end %>
+
+    <% if asset.fqdn.blank? %>
+      <div class="alert alert-warning mt-3 mb-0">
+        A valid FQDN is not available. Directory identity and DNS
+        connectivity are assessed independently.
+      </div>
+    <% end %>
+  </div>
+</div>

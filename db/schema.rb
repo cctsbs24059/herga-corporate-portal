@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_152959) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_192743) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -519,11 +519,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_152959) do
     t.string "ad_computer_account_name", limit: 256
     t.boolean "ad_enabled"
     t.datetime "ad_last_logon_at"
+    t.string "ad_object_sid", limit: 255
+    t.bigint "ad_user_account_control"
+    t.string "ad_operating_system_service_pack", limit: 255
+    t.datetime "ad_created_at"
+    t.datetime "ad_changed_at"
+    t.datetime "first_directory_discovered_at"
+    t.datetime "last_directory_discovered_at"
+    t.string "directory_discovery_status", limit: 20, default: "Pending", null: false
+    t.text "directory_discovery_error"
+    t.bigint "directory_discovery_run_id"
     t.index "lower((fqdn)::text)", name: "index_infrastructure_assets_on_lower_fqdn", unique: true, where: "((fqdn IS NOT NULL) AND ((fqdn)::text <> ''::text))"
     t.index ["ad_enabled"], name: "index_infrastructure_assets_on_ad_enabled"
     t.index ["ad_object_guid"], name: "index_infrastructure_assets_on_ad_object_guid", unique: true
     t.index ["asset_type"], name: "index_infrastructure_assets_on_asset_type"
+    t.index ["directory_discovery_run_id"], name: "idx_infra_assets_discovery_run"
+    t.index ["directory_discovery_status"], name: "idx_infra_assets_discovery_status"
     t.index ["directory_domain_id", "ad_computer_account_name"], name: "idx_infra_assets_domain_account"
+    t.index ["directory_domain_id", "ad_object_sid"], name: "idx_infra_assets_domain_sid", unique: true, where: "((directory_domain_id IS NOT NULL) AND (ad_object_sid IS NOT NULL))"
     t.index ["directory_domain_id", "hostname"], name: "idx_infra_assets_domain_hostname"
     t.index ["directory_domain_id", "status"], name: "idx_infra_assets_domain_status"
     t.index ["directory_domain_id"], name: "index_infrastructure_assets_on_directory_domain_id"
@@ -533,8 +546,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_152959) do
     t.index ["environment"], name: "index_infrastructure_assets_on_environment"
     t.index ["hostname"], name: "index_infrastructure_assets_on_hostname"
     t.index ["last_ad_sync_at"], name: "index_infrastructure_assets_on_last_ad_sync_at"
+    t.index ["last_directory_discovered_at"], name: "idx_infra_assets_last_discovered"
     t.index ["source"], name: "index_infrastructure_assets_on_source"
     t.index ["status"], name: "index_infrastructure_assets_on_status"
+    t.check_constraint "ad_user_account_control IS NULL OR ad_user_account_control >= 0 AND ad_user_account_control <= '4294967295'::bigint", name: "chk_infra_ad_account_control"
+    t.check_constraint "directory_discovery_status::text <> 'Successful'::text OR directory_domain_id IS NOT NULL AND ad_object_guid IS NOT NULL AND ad_object_sid IS NOT NULL AND first_directory_discovered_at IS NOT NULL AND last_directory_discovered_at IS NOT NULL", name: "chk_infra_successful_discovery"
+    t.check_constraint "directory_discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Successful'::character varying, 'Failed'::character varying]::text[])", name: "chk_infra_discovery_status"
+    t.check_constraint "first_directory_discovered_at IS NULL OR last_directory_discovered_at IS NULL OR last_directory_discovered_at >= first_directory_discovered_at", name: "chk_infra_discovery_order"
   end
 
   create_table "infrastructure_availability_alerts", force: :cascade do |t|
@@ -797,6 +815,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_152959) do
   add_foreign_key "directory_trusts", "directory_domains", column: "target_domain_id"
   add_foreign_key "directory_users", "directory_discovery_runs"
   add_foreign_key "directory_users", "directory_domains"
+  add_foreign_key "infrastructure_assets", "directory_discovery_runs"
   add_foreign_key "infrastructure_assets", "directory_domains", on_delete: :restrict
   add_foreign_key "infrastructure_assets", "directory_sites", on_delete: :restrict
   add_foreign_key "infrastructure_assets", "directory_subnets", on_delete: :restrict

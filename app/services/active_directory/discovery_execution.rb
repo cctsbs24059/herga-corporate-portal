@@ -7,12 +7,14 @@ module ActiveDirectory
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
     USER_DISCOVERY_TYPE = "Users".freeze
     GROUP_DISCOVERY_TYPE = "Groups".freeze
+    INFRASTRUCTURE_DISCOVERY_TYPE = "Infrastructure".freeze
 
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
       TRUST_DISCOVERY_TYPE,
       USER_DISCOVERY_TYPE,
-      GROUP_DISCOVERY_TYPE
+      GROUP_DISCOVERY_TYPE,
+      INFRASTRUCTURE_DISCOVERY_TYPE
     ].freeze
 
     UserExecutionResult = Struct.new(
@@ -55,6 +57,10 @@ module ActiveDirectory
 
       return execute_groups! if @discovery_type == GROUP_DISCOVERY_TYPE
 
+      if @discovery_type == INFRASTRUCTURE_DISCOVERY_TYPE
+        return execute_infrastructure!
+      end
+
       service = discovery_service(@domain)
 
       discovery_result =
@@ -84,6 +90,84 @@ module ActiveDirectory
     # ========================================================
     # DISCOVERY TYPE DISPATCH
     # ========================================================
+
+    def execute_infrastructure!
+      population = ComputerDiscovery.new(domain: @domain).call
+
+      checkpoint!
+
+      with_execution_lock do |run, forest, domain|
+        verify_running!(run)
+        verify_eligibility!(forest, domain)
+
+        result = ComputerReconciliation.new(
+          domain: domain,
+          discovery_result: population,
+          discovery_run: run
+        ).call
+
+        accounted = result.created +
+                    result.updated +
+                    result.unchanged +
+                    result.retired_preserved
+
+        unless accounted == result.discovered &&
+               result.discovered == population.count
+          raise ExecutionError, "Infrastructure counters do not balance"
+        end
+
+        {
+          objects_created: result.created,
+          objects_updated: result.updated,
+          objects_unchanged: result.unchanged
+        }.each do |attribute, amount|
+          run.increment_counter!(attribute, amount) if amount.positive?
+        end
+
+        run.record_event!(
+          severity: "Information",
+          event_type: "Discovery",
+          message: "Infrastructure inventory reconciled",
+          directory_domain: domain,
+          object_type: "DirectoryDomain",
+          object_identifier: domain.dns_name,
+          details: {
+            "computers_discovered" => result.discovered,
+            "created" => result.created,
+            "updated" => result.updated,
+            "unchanged" => result.unchanged,
+            "retired_preserved" => result.retired_preserved,
+            "controllers_linked" => result.controllers_linked,
+            "controllers_already_linked" => result.controllers_already_linked,
+            "normalisation_warnings" => result.warnings.length,
+            "missing_classification_performed" => false,
+            "population_completeness_verified" => false
+          }
+        )
+
+        if result.warnings.any?
+          run.record_event!(
+            severity: "Warning",
+            event_type: "Validation",
+            message: "Infrastructure observations contain directory warnings",
+            directory_domain: domain,
+            details: {
+              "warning_observations" => result.warnings.length
+            }
+          )
+
+          run.partial!(
+            summary: "Infrastructure reconciled with directory warnings"
+          )
+        else
+          run.succeed!(
+            summary: "Infrastructure discovery completed"
+          )
+        end
+
+        run
+      end
+    end
 
     def execute_groups!
       connection = DomainConnection.new(domain: @domain)
@@ -367,6 +451,8 @@ module ActiveDirectory
 
     def discovery_label
       case @discovery_type
+      when INFRASTRUCTURE_DISCOVERY_TYPE
+        "Infrastructure"
       when GROUP_DISCOVERY_TYPE
         "Group"
       when USER_DISCOVERY_TYPE

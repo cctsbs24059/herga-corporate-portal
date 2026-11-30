@@ -104,13 +104,78 @@ class InfrastructureAssetsController < ApplicationController
     @asset_type = params[:asset_type].to_s
     @status = params[:status].to_s
 
-    assets = InfrastructureAsset.all
+    @directory_domains = DirectoryDomain.order(:dns_name)
+    @directory_domain_id = params[:directory_domain_id].to_s
+    @ad_account_status = params[:ad_account_status].to_s
+    @directory_status = params[:directory_status].to_s
+
+    @enterprise_verified_count =
+      InfrastructureAsset.successfully_directory_discovered.count
+
+    @enterprise_enabled_count =
+      InfrastructureAsset.where(ad_enabled: true).count
+
+    @enterprise_disabled_count =
+      InfrastructureAsset.where(ad_enabled: false).count
+
+    @enterprise_controller_count =
+      DirectoryDomainController.where.not(
+        infrastructure_asset_id: nil
+      ).count
+
+    @enterprise_domain_counts =
+      InfrastructureAsset.group(:directory_domain_id).count
+
+    @enterprise_workstation_count =
+      InfrastructureAsset.workstation_assets.count
+
+    @enterprise_unclassified_count =
+      InfrastructureAsset.where(
+        asset_type: "Unclassified Computer"
+      ).count
+
+    assets = InfrastructureAsset.includes(:directory_domain)
+
+    if @directory_domain_id.match?(/\A[1-9][0-9]{0,18}\z/) &&
+       @directory_domain_id.to_i <= 9_223_372_036_854_775_807
+
+      assets = assets.where(
+        directory_domain_id: @directory_domain_id.to_i
+      )
+    elsif @directory_domain_id == "unassigned"
+      assets = assets.where(directory_domain_id: nil)
+    end
+
+    case @ad_account_status
+    when "enabled"
+      assets = assets.where(ad_enabled: true)
+    when "disabled"
+      assets = assets.where(ad_enabled: false)
+    when "unknown"
+      assets = assets.where(ad_enabled: nil)
+    end
+
+    if InfrastructureAsset::DIRECTORY_DISCOVERY_STATUSES.include?(
+      @directory_status
+    )
+      assets = assets.where(
+        directory_discovery_status: @directory_status
+      )
+    end
 
     if @query.present?
       pattern = "%#{ActiveRecord::Base.sanitize_sql_like(@query)}%"
 
       assets = assets.where(
-        "hostname ILIKE :q OR fqdn ILIKE :q OR ip_address ILIKE :q OR description ILIKE :q",
+        [
+          "hostname ILIKE :q",
+          "fqdn ILIKE :q",
+          "ip_address ILIKE :q",
+          "description ILIKE :q",
+          "ad_computer_account_name ILIKE :q",
+          "ad_object_sid ILIKE :q",
+          "CAST(ad_object_guid AS text) ILIKE :q"
+        ].join(" OR "),
         q: pattern
       )
     end
@@ -282,37 +347,6 @@ class InfrastructureAssetsController < ApplicationController
   end
 
   # Active Directory synchronization
-  def sync_active_directory
-    result = ActiveDirectory::ServerSync.new.call
-
-    message = [
-      "AD discovery completed.",
-      "Discovered: #{result.discovered}.",
-      "Created: #{result.created}.",
-      "Updated: #{result.updated}.",
-      "Skipped: #{result.skipped}."
-    ].join(" ")
-
-    if result.conflicts.any?
-      Rails.logger.warn(
-        "Infrastructure synchronization conflicts: " \
-        "#{result.conflicts.join('; ')}"
-      )
-
-      redirect_to infrastructure_assets_path, alert: message
-    else
-      redirect_to infrastructure_assets_path, notice: message
-    end
-
-  rescue ActiveDirectory::ServerSync::SyncError => e
-    Rails.logger.error(
-      "Infrastructure synchronization failed: #{e.class}: #{e.message}"
-    )
-
-    redirect_to infrastructure_assets_path,
-                alert: "Active Directory synchronization failed. No changes were applied."
-  end
-
   # Individual connectivity check
   def check_connectivity
     Infrastructure::ConnectivityCheck.new(@asset).call

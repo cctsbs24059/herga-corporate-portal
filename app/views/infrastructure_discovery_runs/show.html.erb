@@ -1,0 +1,146 @@
+<% provide(:title, "Infrastructure Discovery Execution") %>
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        Infrastructure Discovery #<%= @run.id %>
+      </h2>
+      <p class="text-muted mb-0">
+        <%= @run.directory_domain&.dns_name %>
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <%= link_to "Refresh",
+          infrastructure_discovery_run_path(@run),
+          class: "btn btn-outline-primary" %>
+
+      <%= link_to "Discovery History",
+          infrastructure_discovery_runs_path,
+          class: "btn btn-outline-secondary" %>
+
+      <% if portal_can?(:directory_discover) &&
+            portal_can?(:infrastructure_manage) &&
+            (@run.pending? || @run.running?) %>
+
+        <%= button_to "Cancel Discovery",
+            cancel_infrastructure_discovery_run_path(@run),
+            method: :post,
+            class: "btn btn-outline-danger",
+            form: {
+              data: {
+                turbo_confirm: "Cancel this infrastructure discovery execution?"
+              }
+            } %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Execution status", @run.status],
+      ["Created", @run.objects_created],
+      ["Updated", @run.objects_updated],
+      ["Unchanged", @run.objects_unchanged],
+      ["Warnings", @run.warning_count],
+      ["Errors", @run.error_count]
+    ].each do |label, value| %>
+      <div class="col-6 col-lg-2">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-4 fw-bold"><%= value %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h5 class="fw-bold mb-0">Execution Events</h5>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Time</th>
+            <th>Severity</th>
+            <th>Event</th>
+            <th>Message</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @events.each do |event| %>
+            <tr>
+              <td><%= l(event.occurred_at, format: :short) %></td>
+              <td><%= event.severity %></td>
+              <td><%= event.event_type %></td>
+              <td><%= event.message %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer bg-white">
+      <%= will_paginate @events, param_name: :event_page %>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+      <h5 class="fw-bold mb-0">
+        Associated Infrastructure Assets
+        (<%= @associated_asset_count %>)
+      </h5>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Hostname</th>
+            <th>FQDN</th>
+            <th>Classification</th>
+            <th>Directory status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @associated_assets.each do |asset| %>
+            <tr>
+              <td>
+                <%= link_to asset.hostname,
+                    infrastructure_asset_path(asset) %>
+              </td>
+              <td><%= asset.fqdn.presence || "Not available" %></td>
+              <td><%= asset.asset_type %></td>
+              <td><%= asset.directory_discovery_status %></td>
+            </tr>
+          <% end %>
+
+          <% if @associated_assets.empty? %>
+            <tr>
+              <td colspan="4" class="text-center text-muted py-4">
+                No assets currently reference this discovery execution.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer bg-white">
+      <%= will_paginate @associated_assets, param_name: :asset_page %>
+
+      <p class="small text-muted mb-0">
+        Assets reference their latest recorded discovery execution.
+        Subsequent discovery may change these associations.
+      </p>
+    </div>
+  </div>
+</div>

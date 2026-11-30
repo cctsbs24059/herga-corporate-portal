@@ -12,18 +12,6 @@
     </div>
 
     <div class="d-flex flex-wrap gap-2">
-      <%= button_to sync_active_directory_infrastructure_assets_path,
-          method: :post,
-          class: "btn btn-outline-primary",
-          form: {
-            data: {
-              turbo_confirm: "Synchronize Windows Servers from HERGA.NET Active Directory?"
-            }
-          } do %>
-        <i class="bi bi-arrow-repeat me-1"></i>
-        Synchronize AD Servers
-      <% end %>
-
       <%= button_to check_all_connectivity_infrastructure_assets_path,
           method: :post,
           disabled: @active_monitoring_run.present?,
@@ -44,6 +32,8 @@
       <% end %>
     </div>
   </div>
+
+  <%= render "enterprise_directory" %>
 
   <!-- Asset Summary -->
   <div class="row g-3 mb-4">
@@ -405,6 +395,10 @@
       <%= form_with url: infrastructure_assets_path,
                     method: :get,
                     local: true do %>
+        <%= hidden_field_tag :directory_domain_id, @directory_domain_id %>
+        <%= hidden_field_tag :ad_account_status, @ad_account_status %>
+        <%= hidden_field_tag :directory_status, @directory_status %>
+
         <div class="row g-3 align-items-end">
           <div class="col-lg-5">
             <label class="form-label">Search Infrastructure</label>
@@ -479,6 +473,18 @@
               <td>
                 <strong><%= asset.hostname %></strong>
                 <div class="small text-muted"><%= asset.fqdn %></div>
+                <div class="small text-primary">
+                  <%= asset.directory_domain&.dns_name || "Unassigned" %>
+                </div>
+
+                <% if asset.ad_enabled == true %>
+                  <span class="badge bg-success">AD Enabled</span>
+                <% elsif asset.ad_enabled == false %>
+                  <span class="badge bg-danger">AD Disabled</span>
+                <% else %>
+                  <span class="badge bg-secondary">AD Unknown</span>
+                <% end %>
+
               </td>
               <td>
                 <%= asset.ip_address.presence ||
@@ -588,6 +594,9 @@
                 q: @query,
                 asset_type: @asset_type,
                 status: @status,
+                directory_domain_id: @directory_domain_id,
+                ad_account_status: @ad_account_status,
+                directory_status: @directory_status,
                 page: @page - 1
               ),
               class: "btn btn-outline-secondary btn-sm" %>
@@ -599,6 +608,9 @@
                 q: @query,
                 asset_type: @asset_type,
                 status: @status,
+                directory_domain_id: @directory_domain_id,
+                ad_account_status: @ad_account_status,
+                directory_status: @directory_status,
                 page: @page + 1
               ),
               class: "btn btn-outline-secondary btn-sm" %>

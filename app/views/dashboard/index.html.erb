@@ -515,3 +515,34 @@
 </div>
 
 <%= render "enterprise_group_statistics" %>
+
+
+<% if portal_can?(:infrastructure_read) %>
+  <div class="container-fluid px-3 px-lg-4 pb-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h5 class="fw-bold">
+          <i class="bi bi-hdd-network me-2"></i>
+          Enterprise Infrastructure Management
+        </h5>
+
+        <p class="text-muted">
+          Domain-aware computer inventory, infrastructure monitoring
+          and enterprise discovery execution.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2">
+          <%= link_to "Infrastructure Inventory",
+              infrastructure_assets_path,
+              class: "btn btn-outline-primary" %>
+
+          <% if portal_can?(:directory_read) %>
+            <%= link_to "Infrastructure Discovery",
+                infrastructure_discovery_runs_path,
+                class: "btn btn-outline-primary" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

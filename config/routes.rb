@@ -162,9 +162,13 @@ Rails.application.routes.draw do
   # 5. INFRASTRUCTURE ASSET MANAGEMENT
   # ==========================================================
 
+  resources :infrastructure_discovery_runs,
+            only: %i[index show create] do
+    post :cancel, on: :member
+  end
+
   resources :infrastructure_assets, except: [:destroy] do
     collection do
-      post :sync_active_directory
       post :check_all_connectivity
     end
 

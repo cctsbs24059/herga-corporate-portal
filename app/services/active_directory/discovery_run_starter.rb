@@ -29,26 +29,30 @@ module ActiveDirectory
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
     USER_DISCOVERY_TYPE = "Users".freeze
     GROUP_DISCOVERY_TYPE = "Groups".freeze
+    INFRASTRUCTURE_DISCOVERY_TYPE = "Infrastructure".freeze
 
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
       TRUST_DISCOVERY_TYPE,
       USER_DISCOVERY_TYPE,
-      GROUP_DISCOVERY_TYPE
+      GROUP_DISCOVERY_TYPE,
+      INFRASTRUCTURE_DISCOVERY_TYPE
     ].freeze
 
     DISCOVERY_COMPONENTS = {
       DISCOVERY_TYPE => "domain_controller_discovery",
       TRUST_DISCOVERY_TYPE => "trust_discovery",
       USER_DISCOVERY_TYPE => "user_discovery",
-      GROUP_DISCOVERY_TYPE => "group_discovery"
+      GROUP_DISCOVERY_TYPE => "group_discovery",
+      INFRASTRUCTURE_DISCOVERY_TYPE => "computer_discovery"
     }.freeze
 
     REGISTRATION_MESSAGES = {
       DISCOVERY_TYPE => "Domain controller discovery run registered",
       TRUST_DISCOVERY_TYPE => "Trust discovery run registered",
       USER_DISCOVERY_TYPE => "User discovery run registered",
-      GROUP_DISCOVERY_TYPE => "Group discovery run registered"
+      GROUP_DISCOVERY_TYPE => "Group discovery run registered",
+      INFRASTRUCTURE_DISCOVERY_TYPE => "Infrastructure discovery run registered"
     }.freeze
 
     TRIGGER_TYPES = %w[

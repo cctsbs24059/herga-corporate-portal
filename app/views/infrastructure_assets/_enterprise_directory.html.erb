@@ -1,0 +1,132 @@
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h5 class="fw-bold mb-0">
+        <i class="bi bi-diagram-3 me-2"></i>
+        Enterprise Directory Infrastructure
+      </h5>
+
+      <% if portal_can?(:directory_read) %>
+        <%= link_to "Infrastructure Discovery",
+            infrastructure_discovery_runs_path,
+            class: "btn btn-outline-primary btn-sm" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3 mb-4">
+      <% [
+        ["Verified identities", @enterprise_verified_count, "success"],
+        ["Enabled accounts", @enterprise_enabled_count, "success"],
+        ["Disabled accounts", @enterprise_disabled_count, "danger"],
+        ["Domain controllers", @enterprise_controller_count, "primary"],
+        ["Workstations", @enterprise_workstation_count, "info"],
+        ["Unclassified", @enterprise_unclassified_count, "secondary"]
+      ].each do |label, count, colour| %>
+        <div class="col-6 col-lg-2">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-3 fw-bold text-<%= colour %>">
+              <%= count %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h6 class="fw-bold">Infrastructure by Active Directory Domain</h6>
+
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Domain</th>
+            <th>Infrastructure assets</th>
+            <th>Discovery readiness</th>
+            <th class="text-end">Inventory</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @directory_domains.each do |domain| %>
+            <tr>
+              <td>
+                <% if portal_can?(:directory_read) %>
+                  <%= link_to domain.dns_name, directory_domain_path(domain) %>
+                <% else %>
+                  <%= domain.dns_name %>
+                <% end %>
+              </td>
+              <td><%= @enterprise_domain_counts.fetch(domain.id, 0) %></td>
+              <td>
+                <span class="badge bg-<%= domain.discovery_ready? ? "success" : "secondary" %>">
+                  <%= domain.discovery_ready? ? "Ready" : "Not Ready" %>
+                </span>
+              </td>
+              <td class="text-end">
+                <%= link_to "View Assets",
+                    infrastructure_assets_path(directory_domain_id: domain.id),
+                    class: "btn btn-sm btn-outline-secondary" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <%= form_with url: infrastructure_assets_path,
+        method: :get, local: true do %>
+
+      <%= hidden_field_tag :q, @query %>
+      <%= hidden_field_tag :asset_type, @asset_type %>
+      <%= hidden_field_tag :status, @status %>
+
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-4">
+          <%= label_tag :directory_domain_id, "Directory Domain",
+              class: "form-label" %>
+
+          <%= select_tag :directory_domain_id,
+              options_for_select(
+                [["All domains", ""], ["Unassigned", "unassigned"]] +
+                @directory_domains.map { |d| [d.dns_name, d.id.to_s] },
+                @directory_domain_id
+              ), class: "form-select" %>
+        </div>
+
+        <div class="col-lg-3">
+          <%= label_tag :ad_account_status, "AD Account Status",
+              class: "form-label" %>
+
+          <%= select_tag :ad_account_status,
+              options_for_select(
+                [["All statuses", ""], ["Enabled", "enabled"],
+                 ["Disabled", "disabled"], ["Unknown", "unknown"]],
+                @ad_account_status
+              ), class: "form-select" %>
+        </div>
+
+        <div class="col-lg-3">
+          <%= label_tag :directory_status, "Directory Discovery",
+              class: "form-label" %>
+
+          <%= select_tag :directory_status,
+              options_for_select(
+                [["All statuses", ""]] +
+                InfrastructureAsset::DIRECTORY_DISCOVERY_STATUSES.map { |s| [s, s] },
+                @directory_status
+              ), class: "form-select" %>
+        </div>
+
+        <div class="col-lg-2">
+          <%= submit_tag "Apply Filters", class: "btn btn-primary w-100" %>
+        </div>
+      </div>
+    <% end %>
+
+    <p class="small text-muted mt-3 mb-0">
+      Directory account status is independent of connectivity and operational
+      lifecycle status. Discovery does not automatically retire missing computers.
+    </p>
+  </div>
+</div>
