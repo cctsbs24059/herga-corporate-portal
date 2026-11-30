@@ -7,6 +7,7 @@
 
 <% directory_access = user_signed_in? && portal_can?(:directory_read) %>
 <% directory_management = directory_access && portal_can?(:directory_manage) %>
+<% directory_user_access = directory_access && portal_admin? %>
 
 <% infrastructure_access = user_signed_in? && portal_can?(:infrastructure_read) %>
 <% infrastructure_management = user_signed_in? && portal_can?(:infrastructure_manage) %>
@@ -147,6 +148,42 @@
                   Directory Discovery History
                 <% end %>
               </li>
+
+              <% if directory_user_access %>
+
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <h6 class="dropdown-header">
+                    User Directory Management
+                  </h6>
+                </li>
+
+                <li>
+                  <%= link_to enterprise_directory_users_path,
+                              class: "dropdown-item",
+                              data: {
+                                directory_user_navigation: "inventory"
+                              } do %>
+                    <i class="bi bi-people me-2"
+                       aria-hidden="true"></i>
+                    Enterprise Directory Users
+                  <% end %>
+                </li>
+
+                <li>
+                  <%= link_to enterprise_directory_user_discovery_history_path,
+                              class: "dropdown-item",
+                              data: {
+                                directory_user_navigation: "discovery"
+                              } do %>
+                    <i class="bi bi-activity me-2"
+                       aria-hidden="true"></i>
+                    User Discovery Operations
+                  <% end %>
+                </li>
+
+              <% end %>
 
               <% if directory_management %>
 

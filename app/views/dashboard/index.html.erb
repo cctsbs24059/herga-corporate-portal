@@ -256,6 +256,15 @@
   <% if @can_read_directory %>
     <%= render "dashboard/enterprise_directory" %>
 
+    <%# Stage 5f.9b - Enterprise user inventory statistics %>
+    <% if @can_read_directory_users %>
+      <%= render "dashboard/directory_user_statistics" %>
+      <%= render "dashboard/directory_user_domain_population" %>
+      <%= render "dashboard/directory_user_security_statistics" %>
+      <%= render "dashboard/directory_user_lifecycle_statistics" %>
+      <%= render "dashboard/directory_user_execution_statistics" %>
+    <% end %>
+
     <%= render "dashboard/directory_controller_statistics" %>
 
     <%= render "dashboard/directory_execution_statistics" %>
@@ -340,10 +349,10 @@
 
                   <% if item[:title] == "Active Directory Users" %>
 
-                    <% if portal_admin? %>
+                    <% if @can_read_directory_users == true %>
 
                       <%= link_to "Open User Directory",
-                          directory_users_path,
+                          enterprise_directory_users_path,
                           class: "btn btn-outline-primary w-100" %>
 
                     <% else %>

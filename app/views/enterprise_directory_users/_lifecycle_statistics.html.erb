@@ -1,0 +1,39 @@
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-header bg-light py-3">
+    <h2 class="h5 mb-1">Account Lifecycle Statistics</h2>
+    <div class="small text-muted">
+      Inventory lifecycle within the current filtered scope.
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3">
+      <% [
+        ["Active", :active, "success"],
+        ["Missing", :missing, "warning"],
+        ["Retired", :retired, "secondary"]
+      ].each do |label, key, colour| %>
+
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted text-uppercase mb-2">
+              <%= label %>
+            </div>
+
+            <div class="h3 fw-bold text-<%= colour %> mb-0"
+                 data-lifecycle-statistic="<%= key %>">
+              <%= number_with_delimiter(statistics.fetch(key)) %>
+            </div>
+          </div>
+        </div>
+
+      <% end %>
+    </div>
+
+    <p class="small text-muted mt-3 mb-0">
+      Active inventory status does not mean that an account is
+      enabled or permitted to authenticate. Missing-account
+      classification is not currently performed by user discovery.
+    </p>
+  </div>
+</div>

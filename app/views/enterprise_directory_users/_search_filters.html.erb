@@ -1,0 +1,220 @@
+<%
+  filters = local_assigns.fetch(:filters)
+  domains = local_assigns.fetch(:domains)
+
+  inventory_path = "/enterprise_directory_users"
+
+  domain_options = [
+    ["All domains", ""]
+  ] + domains.map do |domain|
+    [domain.dns_name, domain.id.to_s]
+  end
+
+  filter_options = {
+    domain_id: domain_options,
+    per_page: [
+      ["25 records", "25"],
+      ["50 records", "50"],
+      ["100 records", "100"]
+    ],
+    account_type: [
+      ["All account types", ""],
+      ["Normal accounts", "Normal"],
+      ["Interdomain trust accounts", "Interdomain Trust"],
+      ["Other accounts", "Other"],
+      ["Unknown account type", "Unknown"]
+    ],
+    account_enabled: [
+      ["All accounts", ""],
+      ["Enabled", "true"],
+      ["Disabled", "false"],
+      ["Unknown", "unknown"]
+    ],
+    status: [
+      ["All lifecycle statuses", ""],
+      ["Active", "Active"],
+      ["Missing", "Missing"],
+      ["Retired", "Retired"]
+    ],
+    discovery_status: [
+      ["All discovery statuses", ""],
+      ["Pending", "Pending"],
+      ["Running", "Running"],
+      ["Successful", "Successful"],
+      ["Partial", "Partial"],
+      ["Failed", "Failed"]
+    ]
+  }
+
+  filter_labels = {
+    domain_id: "Directory Domain",
+    per_page: "Records per Page",
+    account_type: "Account Type",
+    account_enabled: "Account Enabled",
+    status: "Lifecycle Status",
+    discovery_status: "Discovery Status"
+  }
+%>
+
+<div class="card shadow-sm border-0 mb-4">
+
+  <div class="card-header bg-light py-3">
+    <h2 class="h5 mb-1">
+      Search and Filter Directory Accounts
+    </h2>
+
+    <div class="small text-muted">
+      Search the persistent enterprise directory inventory.
+    </div>
+  </div>
+
+  <div class="card-body">
+
+    <form action="<%= inventory_path %>" method="get">
+
+      <div class="row g-3">
+
+        <div class="col-12">
+
+          <label for="directory_user_search"
+                 class="form-label fw-semibold">
+            Search Criteria
+          </label>
+
+          <input type="search"
+                 name="q"
+                 id="directory_user_search"
+                 class="form-control"
+                 maxlength="256"
+                 value="<%= filters[:search] %>"
+                 placeholder="Name, username, email or department">
+
+          <div class="form-text">
+            Search across all registered domains or restrict
+            the inventory to a selected domain.
+          </div>
+
+        </div>
+
+        <% filter_options.each do |attribute, options| %>
+
+          <%
+            selected = filters[attribute].to_s
+
+            if attribute == :per_page && selected.blank?
+              selected = "25"
+            end
+
+            matching_option = options.find do |option|
+              option.last.casecmp?(selected.strip)
+            end
+
+            selected = matching_option.last if matching_option
+          %>
+
+          <div class="col-12 col-md-6 col-xl-4">
+
+            <label for="directory_filter_<%= attribute %>"
+                   class="form-label fw-semibold">
+              <%= filter_labels.fetch(attribute) %>
+            </label>
+
+            <%= select_tag(
+                  attribute,
+                  options_for_select(options, selected),
+                  id: "directory_filter_#{attribute}",
+                  class: "form-select"
+                ) %>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <%
+        advanced_security_filters = {
+          account_locked: "Account Locked",
+          account_expired: "Account Expired",
+          password_expired: "Password Expired",
+          password_never_expires: "Password Never Expires",
+          password_change_required: "Password Change Required",
+          password_not_required: "Password Not Required",
+          smartcard_required: "Smartcard Required"
+        }
+
+        advanced_filter_active =
+          advanced_security_filters.keys.any? do |attribute|
+            !filters[attribute].nil? &&
+              !filters[attribute].to_s.empty?
+          end
+
+        security_options = [
+          ["Any recorded state", ""],
+          ["True", "true"],
+          ["False", "false"],
+          ["Unknown", "unknown"]
+        ]
+      %>
+
+      <details class="border rounded p-3 mt-4"
+               <%= "open" if advanced_filter_active %>>
+
+        <summary class="fw-semibold">
+          Advanced Security Filters
+        </summary>
+
+        <div class="small text-muted mt-2 mb-3">
+          Filter recorded account security attributes.
+          Multiple selected conditions are combined using AND.
+        </div>
+
+        <div class="row g-3">
+          <% advanced_security_filters.each do |attribute, label| %>
+
+            <div class="col-12 col-md-6 col-xl-4">
+              <label for="directory_filter_<%= attribute %>"
+                     class="form-label fw-semibold">
+                <%= label %>
+              </label>
+
+              <%= select_tag(
+                    attribute,
+                    options_for_select(
+                      security_options,
+                      filters[attribute].to_s
+                    ),
+                    id: "directory_filter_#{attribute}",
+                    class: "form-select"
+                  ) %>
+            </div>
+
+          <% end %>
+        </div>
+
+        <p class="small text-muted mt-3 mb-0">
+          Unknown selects accounts whose relevant security
+          attribute has not been established.
+        </p>
+
+      </details>
+
+      <div class="d-flex flex-wrap gap-2 mt-4">
+
+        <button type="submit" class="btn btn-primary">
+          Apply Filters
+        </button>
+
+        <%= link_to(
+              "Reset Filters",
+              inventory_path,
+              class: "btn btn-outline-secondary"
+            ) %>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

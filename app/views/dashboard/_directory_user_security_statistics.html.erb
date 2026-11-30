@@ -1,0 +1,260 @@
+<% if @can_read_directory_users == true &&
+      @directory_user_security_posture.is_a?(Hash) %>
+
+  <% posture = @directory_user_security_posture %>
+  <% attributes = posture.fetch(:attributes) %>
+  <% account_types = posture.fetch(:account_types) %>
+
+  <% metrics = [
+    [:password_expired, "Password Expired", "danger"],
+    [:password_not_required, "Password Not Required", "danger"],
+    [:password_change_required, "Password Change Required", "warning"],
+    [:password_never_expires, "Password Never Expires", "warning"],
+    [:account_locked, "Locked Accounts", "warning"],
+    [:account_expired, "Expired Accounts", "warning"],
+    [:smartcard_required, "Smartcard Required", "primary"],
+    [:account_enabled, "Enabled Accounts", "success"]
+  ] %>
+
+  <section id="dashboard-directory-user-security"
+           class="card border-0 shadow-sm mb-4"
+           aria-labelledby="directory-user-security-heading">
+
+    <div class="card-header bg-white py-3">
+
+      <h5 class="fw-bold mb-1"
+          id="directory-user-security-heading">
+
+        <i class="bi bi-shield-check text-primary me-2"
+           aria-hidden="true"></i>
+
+        Enterprise Directory Security Posture
+      </h5>
+
+      <p class="small text-muted mb-0">
+        Recorded security attributes across the persistent inventory
+      </p>
+
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3">
+
+        <% metrics.each do |key, label, colour| %>
+
+          <% distribution = attributes.fetch(key) %>
+          <% true_count = distribution.fetch(:true) %>
+          <% false_count = distribution.fetch(:false) %>
+          <% unknown_count = distribution.fetch(:unknown) %>
+          <% total = true_count + false_count + unknown_count %>
+
+          <% percentage =
+               total.zero? ? 0.0 : true_count * 100.0 / total %>
+
+          <div class="col-12 col-md-6 col-xl-3">
+
+            <article class="card border h-100"
+                     data-security-attribute="<%= key %>">
+
+              <div class="card-body">
+
+                <div class="small text-muted mb-2">
+                  <%= label %>
+                </div>
+
+                <div class="fs-3 fw-bold text-<%= colour %>"
+                     data-security-state="true">
+
+                  <%= number_with_delimiter(true_count) %>
+
+                </div>
+
+                <div class="small text-muted mb-3"
+                     data-security-percentage="true">
+
+                  <%= number_to_percentage(
+                        percentage, precision: 1
+                      ) %> of recorded inventory
+
+                </div>
+
+                <% if total.positive? %>
+
+                  <div class="progress mb-3"
+                       aria-label="<%= label %> distribution">
+
+                    <% [
+                      [true_count, colour, "True"],
+                      [false_count, "secondary", "False"],
+                      [unknown_count, "warning", "Unknown"]
+                    ].each do |count, bar_colour, state| %>
+
+                      <% next if count.zero? %>
+
+                      <% width = count * 100.0 / total %>
+
+                      <div class="progress-bar bg-<%= bar_colour %>"
+                           role="progressbar"
+                           style="width: <%= width.round(6) %>%"
+                           aria-label="<%= state %>"
+                           aria-valuenow="<%= width.round(2) %>"
+                           aria-valuemin="0"
+                           aria-valuemax="100">
+                      </div>
+
+                    <% end %>
+
+                  </div>
+
+                <% end %>
+
+                <div class="d-flex justify-content-between small">
+
+                  <span class="text-muted">False</span>
+
+                  <strong data-security-state="false">
+                    <%= number_with_delimiter(false_count) %>
+                  </strong>
+
+                </div>
+
+                <div class="d-flex justify-content-between small">
+
+                  <span class="text-muted">Unknown</span>
+
+                  <strong data-security-state="unknown">
+                    <%= number_with_delimiter(unknown_count) %>
+                  </strong>
+
+                </div>
+
+              </div>
+
+              <div class="card-footer bg-white">
+
+                <div class="d-flex flex-wrap gap-2">
+
+                  <% [
+                    ["True", "true"],
+                    ["False", "false"],
+                    ["Unknown", "unknown"]
+                  ].each do |state_label, state_value| %>
+
+                    <%= link_to state_label,
+                                enterprise_directory_users_path(
+                                  { key => state_value }
+                                ),
+                                class: "btn btn-outline-secondary btn-sm",
+                                aria: {
+                                  label: "#{label}: #{state_label}"
+                                } %>
+
+                  <% end %>
+
+                </div>
+
+              </div>
+
+            </article>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <h6 class="fw-bold mt-4 mb-3">
+        Directory Account Types
+      </h6>
+
+      <div class="row g-3">
+
+        <% [
+          ["Normal", "Normal Accounts"],
+          ["Interdomain Trust", "Interdomain Trust Accounts"],
+          ["Other", "Other Account Types"],
+          ["Unknown", "Unknown Account Types"]
+        ].each do |key, label| %>
+
+          <div class="col-6 col-xl-3">
+
+            <div class="border rounded p-3 h-100"
+                 data-directory-account-type="<%= key %>">
+
+              <div class="small text-muted">
+                <%= label %>
+              </div>
+
+              <div class="fs-4 fw-bold my-2"
+                   data-account-type-count="true">
+
+                <%= number_with_delimiter(
+                      account_types.fetch(key)
+                    ) %>
+
+              </div>
+
+              <%= link_to "View Accounts",
+                          enterprise_directory_users_path(
+                            account_type: key
+                          ),
+                          class: "btn btn-outline-primary btn-sm" %>
+
+            </div>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <div class="alert alert-light border mt-4 mb-0">
+
+        <div class="small text-muted">
+
+          <strong>Interpretation and limitations</strong>
+
+          <ul class="mb-0 mt-2">
+
+            <li>
+              Security attributes represent persisted observations,
+              not live authentication decisions.
+            </li>
+
+            <li>
+              Security indicators can overlap and must not be
+              added together to calculate unique affected accounts.
+            </li>
+
+            <li>
+              Password Not Required does not establish that
+              an account has a blank password.
+            </li>
+
+            <li>
+              Normal account classification does not establish
+              that an account belongs to a human user.
+            </li>
+
+            <li>
+              Unknown represents an unavailable or unclassified
+              observation, not a negative security finding.
+            </li>
+
+            <li>
+              These indicators do not independently establish
+              compromise, effective logon eligibility or portal access.
+            </li>
+
+          </ul>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+<% end %>

@@ -21,10 +21,12 @@ module ActiveDirectory
 
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
+    USER_DISCOVERY_TYPE = "Users".freeze
 
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
-      TRUST_DISCOVERY_TYPE
+      TRUST_DISCOVERY_TYPE,
+      USER_DISCOVERY_TYPE
     ].freeze
 
     DEFAULT_PENDING_TIMEOUT = 60.minutes

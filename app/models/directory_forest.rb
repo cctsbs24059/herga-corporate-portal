@@ -27,6 +27,9 @@ class DirectoryForest < ApplicationRecord
            inverse_of: :directory_forest,
            dependent: :restrict_with_error
 
+  has_many :directory_users,
+           through: :directory_domains
+
   # ==========================================================
   # ENTERPRISE DIRECTORY TOPOLOGY
   # ==========================================================

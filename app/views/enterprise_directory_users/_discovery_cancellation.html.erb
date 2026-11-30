@@ -1,0 +1,59 @@
+<div class="card shadow-sm mb-4">
+
+  <div class="card-header">
+    <h2 class="h5 mb-0">Execution Control</h2>
+  </div>
+
+  <div class="card-body">
+
+    <% if run.pending? || run.running? %>
+
+      <% if can_cancel %>
+
+        <div class="alert alert-warning">
+          Cancellation prevents further authorised processing of
+          this execution. An LDAP operation already in progress
+          may not stop immediately.
+        </div>
+
+        <%= form_with url: "/enterprise_directory_users/cancel_discovery/#{run.id}",
+                      method: :post,
+                      local: true,
+                      data: { turbo: false } do %>
+
+          <div class="form-check mb-3">
+            <%= check_box_tag "confirm_cancellation",
+                              "1",
+                              false,
+                              required: true,
+                              class: "form-check-input" %>
+
+            <%= label_tag "confirm_cancellation",
+                          "I confirm that this execution should be cancelled.",
+                          class: "form-check-label" %>
+          </div>
+
+          <%= submit_tag "Cancel Discovery Execution",
+                         class: "btn btn-outline-danger" %>
+
+        <% end %>
+
+      <% else %>
+
+        <div class="alert alert-secondary mb-0">
+          You do not have permission to cancel this execution.
+        </div>
+
+      <% end %>
+
+    <% else %>
+
+      <div class="alert alert-secondary mb-0">
+        This execution has reached a terminal state.
+        Cancellation is unavailable.
+      </div>
+
+    <% end %>
+
+  </div>
+</div>

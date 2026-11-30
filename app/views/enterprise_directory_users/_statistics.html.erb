@@ -1,0 +1,63 @@
+<%
+  cards = [
+    {
+      label: "Directory Accounts",
+      value: statistics.fetch(:total),
+      colour: "primary",
+      description: "Matching inventory records"
+    },
+    {
+      label: "Enabled Accounts",
+      value: statistics.fetch(:enabled),
+      colour: "success",
+      description: "Recorded enabled account flag"
+    },
+    {
+      label: "Disabled Accounts",
+      value: statistics.fetch(:disabled),
+      colour: "danger",
+      description: "Recorded disabled account flag"
+    },
+    {
+      label: "Registered Domains",
+      value: domains.size,
+      colour: "dark",
+      description: "Enterprise directory scope"
+    }
+  ]
+%>
+
+<div class="row g-3 mb-4">
+
+  <% cards.each do |card| %>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+
+      <div class="card h-100 shadow-sm border-0
+                  border-start border-4
+                  border-<%= card.fetch(:colour) %>">
+
+        <div class="card-body">
+
+          <div class="small text-muted text-uppercase mb-2">
+            <%= card.fetch(:label) %>
+          </div>
+
+          <div class="h2 fw-bold mb-2
+                      text-<%= card.fetch(:colour) %>">
+            <%= number_with_delimiter(card.fetch(:value)) %>
+          </div>
+
+          <div class="small text-muted">
+            <%= card.fetch(:description) %>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  <% end %>
+
+</div>

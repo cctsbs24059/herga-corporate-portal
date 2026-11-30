@@ -26,10 +26,26 @@ module ActiveDirectory
 
     DISCOVERY_TYPE = "Domain Controllers".freeze
 
+    TRUST_DISCOVERY_TYPE = "Trusts".freeze
+    USER_DISCOVERY_TYPE = "Users".freeze
+
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
-      "Trusts"
+      TRUST_DISCOVERY_TYPE,
+      USER_DISCOVERY_TYPE
     ].freeze
+
+    DISCOVERY_COMPONENTS = {
+      DISCOVERY_TYPE => "domain_controller_discovery",
+      TRUST_DISCOVERY_TYPE => "trust_discovery",
+      USER_DISCOVERY_TYPE => "user_discovery"
+    }.freeze
+
+    REGISTRATION_MESSAGES = {
+      DISCOVERY_TYPE => "Domain controller discovery run registered",
+      TRUST_DISCOVERY_TYPE => "Trust discovery run registered",
+      USER_DISCOVERY_TYPE => "User discovery run registered"
+    }.freeze
 
     TRIGGER_TYPES = %w[
       Manual
@@ -207,10 +223,8 @@ module ActiveDirectory
         trigger_type: @trigger_type,
         status: "Pending",
         metadata: {
-          "component" => (
-            @discovery_type == DISCOVERY_TYPE ?
-              "domain_controller_discovery" :
-              "trust_discovery"
+          "component" => DISCOVERY_COMPONENTS.fetch(
+            @discovery_type
           ),
           "scope" => "domain",
           "domain" => domain.dns_name,
@@ -227,10 +241,8 @@ module ActiveDirectory
       run.record_event!(
         severity: "Information",
         event_type: "Lifecycle",
-        message: (
-          @discovery_type == DISCOVERY_TYPE ?
-            "Domain controller discovery run registered" :
-            "Trust discovery run registered"
+        message: REGISTRATION_MESSAGES.fetch(
+          @discovery_type
         ),
         directory_domain: domain,
         object_type: "DirectoryDomain",

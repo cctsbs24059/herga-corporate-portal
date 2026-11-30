@@ -1,0 +1,201 @@
+<%
+  current_page = users.current_page
+  total_pages = users.total_pages
+  total_entries = users.total_entries
+
+  page_record_count = users.to_a.length
+
+  first_record = page_record_count.zero? ? 0 : users.offset + 1
+  last_record = page_record_count.zero? ? 0 : users.offset + page_record_count
+
+  permitted_filters = %i[
+    domain_id
+    per_page
+    status
+    discovery_status
+    account_type
+    account_enabled
+    account_locked
+    account_expired
+    password_expired
+    password_never_expires
+    password_change_required
+    password_not_required
+    smartcard_required
+  ]
+
+  query_parameters = {}
+
+  unless filters[:search].nil? || filters[:search] == ""
+    query_parameters[:q] = filters[:search]
+  end
+
+  permitted_filters.each do |attribute|
+    value = filters[attribute]
+
+    unless value.nil? || value == ""
+      query_parameters[attribute] = value
+    end
+  end
+
+  page_url = lambda do |page_number|
+    parameters = query_parameters.merge(page: page_number)
+
+    "/enterprise_directory_users?#{parameters.to_query}"
+  end
+
+  visible_pages = []
+
+  if total_pages.positive?
+    lower = [current_page - 2, 1].max
+    upper = [current_page + 2, total_pages].min
+
+    visible_pages = (
+      [1, total_pages] + (lower..upper).to_a
+    ).uniq.sort
+  end
+%>
+
+<div class="d-flex flex-column flex-xl-row
+            justify-content-between align-items-xl-center gap-3">
+
+  <div class="small text-muted">
+
+    <% if users.empty? %>
+
+      Showing 0 records of
+      <%= number_with_delimiter(total_entries) %>
+
+    <% else %>
+
+      Showing
+      <%= number_with_delimiter(first_record) %>
+      to
+      <%= number_with_delimiter(last_record) %>
+      of
+      <%= number_with_delimiter(total_entries) %>
+      records
+
+    <% end %>
+
+    <div>
+      <%= users.per_page %> records per page
+    </div>
+
+  </div>
+
+  <% if total_pages > 1 %>
+
+    <nav aria-label="Directory inventory pagination">
+
+      <ul class="pagination pagination-sm flex-wrap mb-0">
+
+        <% if current_page > 1 %>
+
+          <li class="page-item">
+            <%= link_to "First",
+                        page_url.call(1),
+                        class: "page-link" %>
+          </li>
+
+          <li class="page-item">
+            <%= link_to "Previous",
+                        page_url.call(
+                          [current_page - 1, total_pages].min
+                        ),
+                        class: "page-link",
+                        rel: "prev" %>
+          </li>
+
+        <% else %>
+
+          <li class="page-item disabled">
+            <span class="page-link">First</span>
+          </li>
+
+          <li class="page-item disabled">
+            <span class="page-link">Previous</span>
+          </li>
+
+        <% end %>
+
+        <% previous_page = nil %>
+
+        <% visible_pages.each do |page_number| %>
+
+          <% if previous_page &&
+                page_number > previous_page + 1 %>
+
+            <li class="page-item disabled">
+              <span class="page-link">&hellip;</span>
+            </li>
+
+          <% end %>
+
+          <% if page_number == current_page %>
+
+            <li class="page-item active"
+                aria-current="page">
+
+              <span class="page-link">
+                <%= page_number %>
+              </span>
+
+            </li>
+
+          <% else %>
+
+            <li class="page-item">
+
+              <%= link_to page_number,
+                          page_url.call(page_number),
+                          class: "page-link" %>
+
+            </li>
+
+          <% end %>
+
+          <% previous_page = page_number %>
+
+        <% end %>
+
+        <% if current_page < total_pages %>
+
+          <li class="page-item">
+            <%= link_to "Next",
+                        page_url.call(current_page + 1),
+                        class: "page-link",
+                        rel: "next" %>
+          </li>
+
+          <li class="page-item">
+            <%= link_to "Last",
+                        page_url.call(total_pages),
+                        class: "page-link" %>
+          </li>
+
+        <% else %>
+
+          <li class="page-item disabled">
+            <span class="page-link">Next</span>
+          </li>
+
+          <li class="page-item disabled">
+            <span class="page-link">Last</span>
+          </li>
+
+        <% end %>
+
+      </ul>
+
+    </nav>
+
+  <% elsif total_pages == 1 && current_page > 1 %>
+
+    <%= link_to "Return to First Page",
+                page_url.call(1),
+                class: "btn btn-sm btn-outline-primary" %>
+
+  <% end %>
+
+</div>

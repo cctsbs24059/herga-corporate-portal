@@ -1,0 +1,106 @@
+<% provide(:title, "Enterprise Directory Users") %>
+
+<div class="container-fluid py-4">
+
+  <div class="card bg-dark text-white border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <div class="small text-white-50 text-uppercase mb-2">
+        HERGA.NET | Enterprise Directory Services
+      </div>
+
+      <h1 class="h3 mb-2">
+        Enterprise Directory Users
+      </h1>
+
+      <p class="mb-0 text-white-50">
+        Multi-domain Active Directory account inventory
+        and account lifecycle information.
+      </p>
+
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <%= link_to(
+              "User Discovery History",
+              enterprise_directory_user_discovery_history_path,
+              class: "btn btn-outline-light btn-sm"
+            ) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-info mb-4" role="note">
+    <strong>Persistent directory inventory.</strong>
+    Information is retrieved from the portal database and reflects
+    the most recently recorded directory discovery observations.
+    Account information is not a live authentication assessment.
+  </div>
+
+  <%= render "statistics",
+             statistics: @statistics,
+             domains: @domains %>
+
+  <%= render "search_filters",
+             filters: @filters,
+             domains: @domains %>
+
+  <details class="mb-4" open>
+    <summary class="h5 fw-semibold mb-3">
+      Lifecycle and Security Overview
+    </summary>
+
+    <p class="small text-muted mb-3">
+      All statistics below reflect the complete matching inventory
+      after applying the current filters, not just the displayed page.
+    </p>
+
+    <%= render "lifecycle_statistics",
+               statistics: @statistics %>
+
+    <%= render "security_statistics",
+               security_statistics: @security_statistics,
+               total: @statistics.fetch(:total) %>
+
+    <%= render "account_type_statistics",
+               account_type_statistics: @account_type_statistics %>
+  </details>
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-light py-3">
+      <div class="d-flex flex-wrap align-items-center
+                  justify-content-between gap-2">
+
+        <div>
+          <h2 class="h5 mb-1">
+            Directory Account Inventory
+          </h2>
+
+          <div class="small text-muted">
+            <%= number_with_delimiter(@statistics.fetch(:total)) %>
+            matching accounts
+          </div>
+        </div>
+
+        <span class="badge bg-primary">
+          Enterprise Directory
+        </span>
+
+      </div>
+    </div>
+
+    <div class="card-body p-0">
+      <%= render "users_table", users: @users %>
+    </div>
+
+    <div class="card-footer bg-light py-3">
+      <%= render "pagination",
+                 users: @users,
+                 filters: @filters %>
+    </div>
+  </div>
+
+  <div class="small text-muted">
+    Directory account records are maintained independently
+    of HERGA Corporate Portal authentication accounts.
+    Inventory inclusion does not grant portal access.
+  </div>
+
+</div>

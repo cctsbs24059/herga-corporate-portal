@@ -54,6 +54,34 @@ Rails.application.routes.draw do
   resources :directory_users,
             only: [:index, :show]
 
+  # Stage 5f.8h - Enterprise Directory User Management
+  #
+  # Persistent multi-domain directory inventory.
+  # Existing username-based directory profiles remain available.
+  # Discovery mutations require POST and controller authorisation.
+
+  get "enterprise_directory_users/discovery_history",
+      to: "enterprise_directory_users#discovery_history",
+      as: :enterprise_directory_user_discovery_history
+
+  get "enterprise_directory_users/discovery_status/:id",
+      to: "enterprise_directory_users#discovery_status",
+      as: :enterprise_directory_user_discovery_status,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  post "enterprise_directory_users/start_discovery",
+       to: "enterprise_directory_users#start_discovery",
+       as: :start_enterprise_directory_user_discovery
+
+  post "enterprise_directory_users/cancel_discovery/:id",
+       to: "enterprise_directory_users#cancel_discovery",
+       as: :cancel_enterprise_directory_user_discovery,
+       constraints: { id: /[1-9][0-9]*/ }
+
+  resources :enterprise_directory_users,
+            only: %i[index show],
+            constraints: { id: /[1-9][0-9]*/ }
+
   resources :directory_groups,
             only: [:index, :show]
 

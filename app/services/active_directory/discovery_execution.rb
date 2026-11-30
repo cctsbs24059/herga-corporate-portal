@@ -5,11 +5,22 @@ module ActiveDirectory
   class DiscoveryExecution
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
+    USER_DISCOVERY_TYPE = "Users".freeze
 
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
-      TRUST_DISCOVERY_TYPE
+      TRUST_DISCOVERY_TYPE,
+      USER_DISCOVERY_TYPE
     ].freeze
+
+    UserExecutionResult = Struct.new(
+      :discovered_count,
+      :created_count,
+      :updated_count,
+      :unchanged_count,
+      :missing_count,
+      keyword_init: true
+    )
 
     class ExecutionError < StandardError; end
     class OwnershipError < ExecutionError; end
@@ -40,8 +51,14 @@ module ActiveDirectory
 
       checkpoint!
 
+      service = discovery_service(@domain)
+
       discovery_result =
-        discovery_service(@domain).discover
+        if user_discovery?
+          service.call
+        else
+          service.discover
+        end
 
       checkpoint!
 
@@ -68,6 +85,10 @@ module ActiveDirectory
       @discovery_type == TRUST_DISCOVERY_TYPE
     end
 
+    def user_discovery?
+      @discovery_type == USER_DISCOVERY_TYPE
+    end
+
     def discovery_service(domain)
       return @discovery_factory.call(domain) if @discovery_factory
 
@@ -76,6 +97,8 @@ module ActiveDirectory
         DomainControllerDiscovery.new(domain: domain)
       when TRUST_DISCOVERY_TYPE
         TrustDiscovery.new(domain: domain)
+      when USER_DISCOVERY_TYPE
+        UserDiscovery.new(domain: domain)
       else
         raise ConfigurationError,
               "Unsupported directory discovery execution"
@@ -97,14 +120,89 @@ module ActiveDirectory
       end
     end
 
+    def reconcile_users!(run, domain, discovery_result)
+      unless discovery_result.is_a?(UserDiscovery::Result) &&
+             discovery_result.domain_id == domain.id &&
+             discovery_result.domain_name.to_s.casecmp?(
+               domain.dns_name
+             ) &&
+             discovery_result.entries.is_a?(Array)
+
+        raise ConfigurationError,
+              "Invalid user discovery result scope"
+      end
+
+      if @reconciliation_factory
+        service = @reconciliation_factory.call(domain)
+      else
+        service = UserReconciliation.new(
+          domain: domain,
+          entries: discovery_result.entries,
+          discovery_run: run,
+          discovered_at: discovery_result.discovered_at
+        )
+      end
+
+      result = service.call
+
+      unless result.is_a?(UserReconciliation::Result) &&
+             result.domain_id == domain.id
+
+        raise ExecutionError,
+              "Invalid user reconciliation result scope"
+      end
+
+      counters = [
+        result.discovered,
+        result.created,
+        result.updated,
+        result.unchanged
+      ]
+
+      unless counters.all? do |amount|
+        amount.is_a?(Integer) && amount >= 0
+      end
+        raise ExecutionError,
+              "Invalid user reconciliation counters"
+      end
+
+      unless result.discovered == discovery_result.entries.length &&
+             result.discovered ==
+               result.created + result.updated + result.unchanged
+
+        raise ExecutionError,
+              "User reconciliation counters do not balance"
+      end
+
+      UserExecutionResult.new(
+        discovered_count: result.discovered,
+        created_count: result.created,
+        updated_count: result.updated,
+        unchanged_count: result.unchanged,
+        missing_count: 0
+      ).freeze
+    end
+
     def discovery_counter
-      trust_discovery? ?
-        :trusts_discovered :
+      case @discovery_type
+      when USER_DISCOVERY_TYPE
+        :users_discovered
+      when TRUST_DISCOVERY_TYPE
+        :trusts_discovered
+      else
         :domain_controllers_discovered
+      end
     end
 
     def discovery_label
-      trust_discovery? ? "Trust" : "Domain controller"
+      case @discovery_type
+      when USER_DISCOVERY_TYPE
+        "User"
+      when TRUST_DISCOVERY_TYPE
+        "Trust"
+      else
+        "Domain controller"
+      end
     end
 
     def missing_inventory_message
@@ -262,9 +360,17 @@ module ActiveDirectory
         verify_eligibility!(forest, domain)
 
         result =
-          reconciliation_service(domain).reconcile(
-            discovery_result: discovery_result
-          )
+          if user_discovery?
+            reconcile_users!(
+              run,
+              domain,
+              discovery_result
+            )
+          else
+            reconciliation_service(domain).reconcile(
+              discovery_result: discovery_result
+            )
+          end
 
         counters = {
           discovery_counter =>
@@ -296,6 +402,12 @@ module ActiveDirectory
           "unchanged" => result.unchanged_count,
           "missing" => result.missing_count
         }
+
+        if user_discovery?
+          details["missing"] = nil
+          details["missing_classification_performed"] = false
+          details["population_completeness_verified"] = false
+        end
 
         run.record_event!(
           severity: "Information",

@@ -26,6 +26,10 @@ class DirectoryDomain < ApplicationRecord
   belongs_to :directory_forest,
              inverse_of: :directory_domains
 
+  has_many :directory_users,
+           inverse_of: :directory_domain,
+           dependent: :restrict_with_error
+
   belongs_to :parent_domain,
              class_name: "DirectoryDomain",
              optional: true,

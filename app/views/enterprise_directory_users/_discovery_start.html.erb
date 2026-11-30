@@ -1,0 +1,71 @@
+<div class="card shadow-sm mb-4">
+
+  <div class="card-header bg-white py-3">
+    <h2 class="h5 mb-0">Initiate User Discovery</h2>
+  </div>
+
+  <div class="card-body">
+
+    <% if !can_discover %>
+
+      <div class="alert alert-secondary mb-0">
+        Your current permissions allow discovery history review
+        but do not permit discovery initiation.
+      </div>
+
+    <% elsif domains.empty? %>
+
+      <div class="alert alert-warning mb-0">
+        No registered directory domains are currently eligible
+        for discovery.
+      </div>
+
+    <% else %>
+
+      <%= form_with url: "/enterprise_directory_users/start_discovery",
+                    method: :post,
+                    local: true,
+                    data: { turbo: false } do %>
+
+        <div class="row g-3 align-items-end">
+
+          <div class="col-md-7 col-lg-5">
+
+            <%= label_tag :directory_domain_id,
+                          "Directory domain",
+                          class: "form-label" %>
+
+            <%= select_tag :directory_domain_id,
+                  options_for_select(
+                    domains.map { |domain|
+                      [domain.dns_name, domain.id]
+                    }
+                  ),
+                  prompt: "Select a directory domain",
+                  required: true,
+                  class: "form-select" %>
+
+          </div>
+
+          <div class="col-auto">
+
+            <%= submit_tag "Start User Discovery",
+                           class: "btn btn-primary" %>
+
+          </div>
+
+        </div>
+
+        <div class="form-text mt-3">
+          Eligible domains:
+          <%= number_with_delimiter(domains.size) %>.
+          Existing execution controls prevent conflicting discovery runs.
+        </div>
+
+      <% end %>
+
+    <% end %>
+
+  </div>
+
+</div>

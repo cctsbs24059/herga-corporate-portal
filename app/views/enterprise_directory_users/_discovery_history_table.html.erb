@@ -1,0 +1,117 @@
+<%
+  status_classes = {
+    "Pending" => "bg-secondary",
+    "Running" => "bg-primary",
+    "Successful" => "bg-success",
+    "Partial" => "bg-warning text-dark",
+    "Failed" => "bg-danger",
+    "Cancelled" => "bg-dark"
+  }
+%>
+
+<% if runs.empty? %>
+
+  <div class="text-center text-muted py-5 px-3">
+
+    <h3 class="h6">No discovery executions found</h3>
+
+    <p class="small mb-0">
+      No user discovery executions match the selected domain and page.
+    </p>
+
+  </div>
+
+<% else %>
+
+  <div class="table-responsive">
+
+    <table class="table table-hover align-middle mb-0">
+
+      <thead class="table-light">
+
+        <tr>
+          <th scope="col">Execution</th>
+          <th scope="col">Directory Domain</th>
+          <th scope="col">Status</th>
+          <th scope="col">Trigger</th>
+          <th scope="col" class="text-end">Discovered</th>
+          <th scope="col" class="text-end">Created</th>
+          <th scope="col" class="text-end">Updated</th>
+          <th scope="col" class="text-end">Unchanged</th>
+          <th scope="col" class="text-end">Failed</th>
+          <th scope="col">Registered</th>
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        <% runs.each do |run| %>
+
+          <tr>
+
+            <td class="fw-semibold">
+              <%= link_to "##{run.id}",
+                          "/enterprise_directory_users/discovery_status/#{run.id}",
+                          class: "text-decoration-none" %>
+            </td>
+
+            <td>
+
+              <div class="fw-semibold">
+                <%= run.directory_domain.dns_name %>
+              </div>
+
+              <div class="small text-muted">
+                <%= run.directory_domain.netbios_name %>
+              </div>
+
+            </td>
+
+            <td>
+
+              <span class="badge <%= status_classes.fetch(run.status, "bg-secondary") %>">
+                <%= run.status %>
+              </span>
+
+            </td>
+
+            <td>
+              <%= run.trigger_type %>
+            </td>
+
+            <td class="text-end">
+              <%= number_with_delimiter(run.users_discovered) %>
+            </td>
+
+            <td class="text-end">
+              <%= number_with_delimiter(run.objects_created) %>
+            </td>
+
+            <td class="text-end">
+              <%= number_with_delimiter(run.objects_updated) %>
+            </td>
+
+            <td class="text-end">
+              <%= number_with_delimiter(run.objects_unchanged) %>
+            </td>
+
+            <td class="text-end">
+              <%= number_with_delimiter(run.objects_failed) %>
+            </td>
+
+            <td class="small text-nowrap">
+              <%= enterprise_directory_timestamp(run.created_at) %>
+            </td>
+
+          </tr>
+
+        <% end %>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+<% end %>

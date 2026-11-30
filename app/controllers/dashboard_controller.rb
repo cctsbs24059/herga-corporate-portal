@@ -44,6 +44,32 @@ class DashboardController < ApplicationController
 
     # Local directory inventory; do not query LDAP from this section.
     @can_read_directory = portal_can?(:directory_read)
+
+    # Stage 5f.9b - Enterprise directory user statistics.
+    # Preserve the administrator boundary of the user inventory.
+    @can_read_directory_users =
+      @can_read_directory && portal_admin?
+
+    if @can_read_directory_users
+      directory_statistics =
+        DirectoryUsers::DashboardStatistics.new
+
+      @directory_user_statistics =
+        directory_statistics.call
+
+      @directory_user_domain_population =
+        directory_statistics.domain_population
+
+      @directory_user_security_posture =
+        directory_statistics.security_posture
+
+      @directory_user_lifecycle_statistics =
+        directory_statistics.lifecycle_statistics
+
+      @directory_user_execution_statistics =
+        directory_statistics.discovery_execution_statistics
+    end
+
     if @can_read_directory
       @directory_statistics = {
         "Registered forests" => DirectoryForest.count,

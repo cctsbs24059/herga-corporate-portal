@@ -22,10 +22,12 @@ module ActiveDirectory
 
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
+    USER_DISCOVERY_TYPE = "Users".freeze
 
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
-      TRUST_DISCOVERY_TYPE
+      TRUST_DISCOVERY_TYPE,
+      USER_DISCOVERY_TYPE
     ].freeze
 
     class SubmissionError < StandardError; end
@@ -141,6 +143,8 @@ module ActiveDirectory
 
         verify_eligibility!(forest, domain)
 
+        verify_execution_support!(run)
+
         unless run.pending?
 
           raise StateError,
@@ -195,6 +199,17 @@ module ActiveDirectory
               "Directory discovery scope is invalid"
 
       end
+
+    end
+
+    def verify_execution_support!(run)
+
+      return if DiscoveryExecution::SUPPORTED_DISCOVERY_TYPES.include?(
+        run.discovery_type
+      )
+
+      raise ConfigurationError,
+            "Directory discovery execution is not implemented for this type"
 
     end
 

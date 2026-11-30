@@ -1,0 +1,108 @@
+<%
+  security_fields = {
+    account_enabled: ["Account enabled", "bg-success", "bg-danger"],
+    account_locked: ["Account locked", "bg-warning text-dark", "bg-success"],
+    account_expired: ["Account expired", "bg-danger", "bg-success"],
+    password_expired: ["Password expired", "bg-warning text-dark", "bg-success"],
+    password_never_expires: ["Password never expires", "bg-warning text-dark", "bg-secondary"],
+    password_change_required: ["Password change required", "bg-warning text-dark", "bg-secondary"],
+    password_not_required: ["Password not required", "bg-warning text-dark", "bg-secondary"],
+    smartcard_required: ["Smartcard required", "bg-primary", "bg-secondary"]
+  }
+%>
+
+<section class="card border-0 shadow-sm mb-4">
+
+  <div class="card-header bg-light py-3">
+    <h2 class="h5 mb-0">Account Lifecycle and Security</h2>
+  </div>
+
+  <div class="card-body">
+
+    <p class="small text-muted">
+      Recorded account configuration and computed security attributes
+      from the most recent successful directory observation.
+    </p>
+
+    <div class="row g-3 mb-4">
+
+      <% security_fields.each do |attribute, definition| %>
+
+        <% label, true_class, false_class = definition %>
+        <% value = security_attributes.fetch(attribute) %>
+
+        <%
+          state_label, state_class =
+            case value
+            when true
+              ["Yes", true_class]
+            when false
+              ["No", false_class]
+            else
+              ["Unknown", "bg-secondary"]
+            end
+        %>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+
+          <div class="border rounded p-3 h-100"
+               data-security-attribute="<%= attribute %>">
+
+            <div class="small text-muted mb-2">
+              <%= label %>
+            </div>
+
+            <span class="badge <%= state_class %>">
+              <%= state_label %>
+            </span>
+
+          </div>
+
+        </div>
+
+      <% end %>
+
+    </div>
+
+    <h3 class="h6 mb-3">Account Control Attributes</h3>
+
+    <dl class="row mb-3">
+
+      <dt class="col-md-5 small text-muted mb-2">
+        User account control (UAC)
+      </dt>
+
+      <dd class="col-md-7 text-break mb-2">
+        <% if user.user_account_control.nil? %>
+          Not recorded
+        <% else %>
+          <code><%= format("0x%08X", user.user_account_control) %></code>
+          (<%= user.user_account_control %>)
+        <% end %>
+      </dd>
+
+      <dt class="col-md-5 small text-muted mb-2">
+        Computed user account control
+      </dt>
+
+      <dd class="col-md-7 text-break mb-2">
+        <% if user.computed_user_account_control.nil? %>
+          Not recorded
+        <% else %>
+          <code><%= format("0x%08X", user.computed_user_account_control) %></code>
+          (<%= user.computed_user_account_control %>)
+        <% end %>
+      </dd>
+
+    </dl>
+
+    <div class="alert alert-warning small mb-0">
+      Password-not-required is an account configuration flag.
+      It does not prove that an account has a blank password.
+      Recorded security attributes do not establish effective
+      authentication capability or current domain controller state.
+    </div>
+
+  </div>
+
+</section>

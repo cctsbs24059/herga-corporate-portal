@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_172037) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_205005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -78,6 +78,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_172037) do
     t.jsonb "metadata", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "users_discovered", default: 0, null: false
     t.index ["active_job_id"], name: "index_directory_discovery_runs_on_active_job_id"
     t.index ["completed_at"], name: "index_directory_discovery_runs_on_completed_at"
     t.index ["directory_domain_id"], name: "index_directory_discovery_runs_on_directory_domain_id"
@@ -92,8 +93,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_172037) do
     t.index ["status"], name: "index_directory_discovery_runs_on_status"
     t.index ["trigger_type"], name: "index_directory_discovery_runs_on_trigger_type"
     t.check_constraint "completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at", name: "chk_directory_runs_timestamps"
-    t.check_constraint "discovery_type::text = ANY (ARRAY['Full'::character varying, 'Forest'::character varying, 'Domains'::character varying, 'Domain Controllers'::character varying, 'Sites'::character varying, 'Trusts'::character varying, 'Subnets'::character varying, 'Infrastructure'::character varying]::text[])", name: "chk_directory_runs_type"
-    t.check_constraint "forests_discovered >= 0 AND domains_discovered >= 0 AND domain_controllers_discovered >= 0 AND sites_discovered >= 0 AND trusts_discovered >= 0 AND subnets_discovered >= 0 AND objects_created >= 0 AND objects_updated >= 0 AND objects_unchanged >= 0 AND objects_failed >= 0 AND warning_count >= 0 AND error_count >= 0", name: "chk_directory_runs_counters"
+    t.check_constraint "discovery_type::text = ANY (ARRAY['Full'::character varying, 'Forest'::character varying, 'Domains'::character varying, 'Domain Controllers'::character varying, 'Sites'::character varying, 'Trusts'::character varying, 'Subnets'::character varying, 'Infrastructure'::character varying, 'Users'::character varying]::text[])", name: "chk_directory_runs_type"
+    t.check_constraint "forests_discovered >= 0 AND domains_discovered >= 0 AND domain_controllers_discovered >= 0 AND sites_discovered >= 0 AND trusts_discovered >= 0 AND subnets_discovered >= 0 AND objects_created >= 0 AND objects_updated >= 0 AND objects_unchanged >= 0 AND objects_failed >= 0 AND warning_count >= 0 AND error_count >= 0 AND users_discovered >= 0", name: "chk_directory_runs_counters"
     t.check_constraint "status::text = 'Pending'::text AND started_at IS NULL AND completed_at IS NULL OR status::text = 'Running'::text AND started_at IS NOT NULL AND completed_at IS NULL OR (status::text = ANY (ARRAY['Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])) AND started_at IS NOT NULL AND completed_at IS NOT NULL OR status::text = 'Cancelled'::text AND completed_at IS NOT NULL", name: "chk_directory_runs_lifecycle"
     t.check_constraint "status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying, 'Cancelled'::character varying]::text[])", name: "chk_directory_runs_status"
     t.check_constraint "trigger_type::text = ANY (ARRAY['Manual'::character varying, 'Scheduled'::character varying, 'System'::character varying]::text[])", name: "chk_directory_runs_trigger"
@@ -306,6 +307,77 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_172037) do
     t.check_constraint "trust_attributes IS NULL OR trust_attributes >= 0 AND trust_attributes <= '4294967295'::bigint", name: "chk_directory_trusts_attributes"
     t.check_constraint "trust_scope::text = ANY (ARRAY['Intra-Forest'::character varying, 'Forest'::character varying, 'External'::character varying, 'Realm'::character varying, 'Unknown'::character varying]::text[])", name: "chk_directory_trusts_scope"
     t.check_constraint "trust_type::text = ANY (ARRAY['Uplevel'::character varying, 'Downlevel'::character varying, 'MIT'::character varying, 'DCE'::character varying, 'Unknown'::character varying]::text[])", name: "chk_directory_trusts_type"
+  end
+
+  create_table "directory_users", force: :cascade do |t|
+    t.bigint "directory_domain_id", null: false
+    t.bigint "directory_discovery_run_id"
+    t.uuid "ad_object_guid", null: false
+    t.string "object_sid", limit: 255
+    t.string "sam_account_name", limit: 256, null: false
+    t.string "user_principal_name", limit: 1024
+    t.text "distinguished_name", null: false
+    t.string "given_name", limit: 255
+    t.string "surname", limit: 255
+    t.string "display_name", limit: 255
+    t.string "initials", limit: 64
+    t.string "department", limit: 255
+    t.string "company", limit: 255
+    t.string "job_title", limit: 255
+    t.text "manager_distinguished_name"
+    t.string "employee_id", limit: 255
+    t.string "employee_number", limit: 255
+    t.string "email", limit: 1024
+    t.string "telephone_number", limit: 255
+    t.string "mobile_number", limit: 255
+    t.string "office", limit: 255
+    t.bigint "user_account_control"
+    t.bigint "computed_user_account_control"
+    t.boolean "account_enabled"
+    t.boolean "account_locked"
+    t.boolean "account_expired"
+    t.boolean "password_expired"
+    t.boolean "password_never_expires"
+    t.boolean "password_change_required"
+    t.boolean "password_not_required"
+    t.boolean "smartcard_required"
+    t.datetime "account_expires_at"
+    t.datetime "password_last_set_at"
+    t.datetime "password_expires_at"
+    t.datetime "last_logon_timestamp"
+    t.datetime "lockout_at"
+    t.datetime "ad_created_at"
+    t.datetime "ad_changed_at"
+    t.string "status", limit: 32, default: "Active", null: false
+    t.string "discovery_status", limit: 32, default: "Pending", null: false
+    t.datetime "first_discovered_at"
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.text "description"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_enabled"], name: "index_directory_users_on_account_enabled"
+    t.index ["account_locked"], name: "index_directory_users_on_account_locked"
+    t.index ["department"], name: "index_directory_users_on_department"
+    t.index ["directory_discovery_run_id"], name: "index_directory_users_on_directory_discovery_run_id"
+    t.index ["directory_domain_id", "ad_object_guid"], name: "idx_directory_users_domain_guid", unique: true
+    t.index ["directory_domain_id", "sam_account_name"], name: "idx_directory_users_domain_sam"
+    t.index ["directory_domain_id", "status"], name: "idx_directory_users_domain_status"
+    t.index ["directory_domain_id"], name: "index_directory_users_on_directory_domain_id"
+    t.index ["discovery_status"], name: "index_directory_users_on_discovery_status"
+    t.index ["display_name"], name: "index_directory_users_on_display_name"
+    t.index ["email"], name: "index_directory_users_on_email"
+    t.index ["last_discovered_at"], name: "index_directory_users_on_last_discovered_at"
+    t.index ["object_sid"], name: "index_directory_users_on_object_sid"
+    t.index ["user_principal_name"], name: "index_directory_users_on_user_principal_name"
+    t.check_constraint "btrim(distinguished_name) <> ''::text", name: "chk_directory_users_dn_present"
+    t.check_constraint "btrim(sam_account_name::text) <> ''::text", name: "chk_directory_users_sam_present"
+    t.check_constraint "computed_user_account_control >= 0", name: "chk_directory_users_computed_uac"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_users_discovery_status"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Missing'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_users_status"
+    t.check_constraint "user_account_control >= 0", name: "chk_directory_users_uac"
   end
 
   create_table "infrastructure_assets", force: :cascade do |t|
@@ -608,6 +680,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_172037) do
   add_foreign_key "directory_subnets", "directory_sites"
   add_foreign_key "directory_trusts", "directory_domains", column: "source_domain_id"
   add_foreign_key "directory_trusts", "directory_domains", column: "target_domain_id"
+  add_foreign_key "directory_users", "directory_discovery_runs"
+  add_foreign_key "directory_users", "directory_domains"
   add_foreign_key "infrastructure_assets", "directory_domains", on_delete: :restrict
   add_foreign_key "infrastructure_assets", "directory_sites", on_delete: :restrict
   add_foreign_key "infrastructure_assets", "directory_subnets", on_delete: :restrict

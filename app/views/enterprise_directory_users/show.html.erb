@@ -1,0 +1,206 @@
+<% provide(:title, "Directory User Profile") %>
+
+<div class="container-fluid py-4">
+
+  <div class="card bg-dark text-white border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+
+      <div class="mb-3">
+        <%= link_to(
+              "Return to Directory Inventory",
+              enterprise_directory_users_path,
+              class: "btn btn-outline-light btn-sm"
+            ) %>
+      </div>
+
+      <div class="small text-white-50 text-uppercase mb-3">
+        HERGA.NET | Enterprise Directory Services
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between
+                  align-items-start gap-3">
+
+        <div>
+          <div class="small text-white-50 mb-2">
+            Directory User Profile
+          </div>
+
+          <h1 class="h3 text-break mb-2">
+            <%= @user.account_display_name %>
+          </h1>
+
+          <div class="text-white-50 text-break mb-2">
+            <%= @user.domain_qualified_username %>
+          </div>
+
+          <div class="text-break">
+            <%= enterprise_directory_display_value(@user.job_title) %>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+          <%= render "enterprise_directory_users/account_status",
+                     user: @user %>
+
+          <span class="badge bg-light text-dark">
+            <%= @account_type %> account
+          </span>
+
+          <span class="badge <%= enterprise_directory_lifecycle_badge(@user.status) %>">
+            <%= @user.status %>
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <div class="alert alert-info mb-4" role="note">
+    <strong>Persistent directory profile.</strong>
+    This information reflects recorded Active Directory discovery
+    observations. It is not a live authentication assessment.
+    No directory account modifications can be performed here.
+  </div>
+
+  <div class="row g-4 mb-4">
+
+    <div class="col-12 col-lg-6">
+      <%= render "enterprise_directory_users/profile_information",
+                 heading: "Directory Identity",
+                 fields: {
+                   "Account display name" => @user.account_display_name,
+                   "SAM account name" => @user.sam_account_name,
+                   "User principal name" => @user.user_principal_name,
+                   "Qualified username" => @user.domain_qualified_username,
+                   "Account type" => @account_type,
+                   "Directory domain" => @domain.dns_name,
+                   "NetBIOS domain" => @domain.netbios_name,
+                   "Forest record ID" => @forest.id,
+                   "Domain record ID" => @domain.id,
+                   "Inventory status" => @user.status
+                 } %>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <%= render "enterprise_directory_users/profile_information",
+                 heading: "Personal Information",
+                 fields: {
+                   "Display name" => @user.display_name,
+                   "Given name" => @user.given_name,
+                   "Surname" => @user.surname,
+                   "Initials" => @user.initials,
+                   "Description" => @user.description
+                 } %>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <%= render "enterprise_directory_users/profile_information",
+                 heading: "Organisational Information",
+                 fields: {
+                   "Company" => @user.company,
+                   "Department" => @user.department,
+                   "Job title" => @user.job_title,
+                   "Employee ID" => @user.employee_id,
+                   "Employee number" => @user.employee_number,
+                   "Manager distinguished name" => @user.manager_distinguished_name
+                 } %>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <%= render "enterprise_directory_users/profile_information",
+                 heading: "Contact Information",
+                 fields: {
+                   "Email address" => @user.email,
+                   "Telephone number" => @user.telephone_number,
+                   "Mobile number" => @user.mobile_number,
+                   "Office" => @user.office
+                 } %>
+    </div>
+
+  </div>
+
+  <%= render "enterprise_directory_users/profile_security",
+             user: @user,
+             security_attributes: @security_attributes %>
+
+  <div class="row g-4 mb-4">
+
+    <div class="col-12 col-lg-6">
+      <%= render "enterprise_directory_users/profile_information",
+                 heading: "Directory Object Identifiers",
+                 fields: {
+                   "Persistent record ID" => @user.id,
+                   "Object GUID" => @user.ad_object_guid,
+                   "Object SID" => @user.object_sid,
+                   "Distinguished name" => @user.distinguished_name
+                 } %>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <%= render "enterprise_directory_users/profile_information",
+                 heading: "Directory Timestamps",
+                 fields: {
+                   "AD object created" => enterprise_directory_timestamp(@user.ad_created_at),
+                   "AD object modified" => enterprise_directory_timestamp(@user.ad_changed_at),
+                   "Replicated logon timestamp" => enterprise_directory_timestamp(@user.last_logon_timestamp),
+                   "Account expiration timestamp" => enterprise_directory_timestamp(@user.account_expires_at),
+                   "Password last set" => enterprise_directory_timestamp(@user.password_last_set_at),
+                   "Computed password expiration" => enterprise_directory_timestamp(@user.password_expires_at),
+                   "Recorded lockout timestamp" => enterprise_directory_timestamp(@user.lockout_at)
+                 } %>
+    </div>
+
+  </div>
+
+  <div class="alert alert-secondary small mb-4" role="note">
+    A missing timestamp does not establish that an event never occurred.
+    The replicated logon timestamp is not an exact last-logon audit record.
+    Expiration timestamps may be absent for non-expiring accounts.
+  </div>
+
+  <%= render "enterprise_directory_users/profile_provenance",
+             provenance: @discovery_provenance %>
+
+  <section class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-light py-3">
+      <h2 class="h5 mb-0">Security Group Membership</h2>
+    </div>
+
+    <div class="card-body">
+
+      <div class="alert alert-info mb-0">
+        <strong>Membership not collected.</strong>
+
+        <p class="mb-0 mt-2">
+          Direct, nested and effective group memberships are not
+          available in the persistent user inventory at this stage.
+          This does not indicate that the account has no memberships.
+        </p>
+      </div>
+
+    </div>
+
+  </section>
+
+  <div class="alert alert-secondary mb-4">
+    <strong>Authorised administrative review only.</strong>
+
+    <p class="mb-0 mt-2">
+      Directory inventory records are maintained independently of
+      HERGA Corporate Portal authentication accounts.
+      Inventory inclusion does not grant portal access.
+      Account type classification does not establish whether an
+      account belongs to a human user or a service.
+    </p>
+  </div>
+
+  <div class="small text-muted text-center">
+    HERGA Corporate Portal | Enterprise Directory Services
+    | &copy; <%= Date.current.year %> HERGA
+  </div>
+
+</div>
