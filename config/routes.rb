@@ -82,6 +82,36 @@ Rails.application.routes.draw do
             only: %i[index show],
             constraints: { id: /[1-9][0-9]*/ }
 
+  # Stage 5g WP4 - Persistent enterprise group inventory
+  # Stage 5g WP4B - Group discovery operations
+
+  get "enterprise_directory_groups/discovery_history",
+      to: "enterprise_directory_groups#discovery_history",
+      as: :enterprise_directory_group_discovery_history
+
+  get "enterprise_directory_groups/discovery_status/:id",
+      to: "enterprise_directory_groups#discovery_status",
+      as: :enterprise_directory_group_discovery_status,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  post "enterprise_directory_groups/start_discovery",
+       to: "enterprise_directory_groups#start_discovery",
+       as: :start_enterprise_directory_group_discovery
+
+  post "enterprise_directory_groups/cancel_discovery/:id",
+       to: "enterprise_directory_groups#cancel_discovery",
+       as: :cancel_enterprise_directory_group_discovery,
+       constraints: { id: /[1-9][0-9]*/ }
+
+  get "enterprise_directory_groups/:id/nested_memberships",
+      to: "enterprise_directory_groups#nested_memberships",
+      as: :enterprise_directory_group_nested_memberships,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  resources :enterprise_directory_groups,
+            only: %i[index show],
+            constraints: { id: /[1-9][0-9]*/ }
+
   resources :directory_groups,
             only: [:index, :show]
 

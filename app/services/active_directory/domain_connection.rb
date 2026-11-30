@@ -14,6 +14,10 @@ module ActiveDirectory
     DNS_TIMEOUT = 5
     OPERATION_TIMEOUT = 30
     MAX_ENDPOINTS = 12
+    ENDPOINT_FAILURE_COOLDOWN = 60
+    ENDPOINT_SUCCESS_TTL = 300
+    MAX_FAILOVER_PASSES = 2
+    FAILOVER_RETRY_DELAY = 1
 
     DNS_NAME_PATTERN =
       /\A(?=.{1,253}\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z/i
@@ -62,6 +66,9 @@ module ActiveDirectory
         .join(",")
 
       @resolver = resolver
+
+      @endpoint_health = {}
+      @preferred_endpoint = nil
 
       @ldap_factory =
         ldap_factory || ->(options) { Net::LDAP.new(options) }
@@ -142,6 +149,36 @@ module ActiveDirectory
     # READ-ONLY DIRECTORY SEARCH
     # --------------------------------------------------------
 
+
+    # --------------------------------------------------------
+    # CONTROLLED LDAP ATTRIBUTE VALIDATION
+    # --------------------------------------------------------
+    def valid_search_attribute?(attribute)
+      return false unless attribute.is_a?(String)
+
+      return true if attribute.match?(
+        /\A[a-zA-Z][a-zA-Z0-9-]*\z/
+      )
+
+      match = /\Amember;range=(0|[1-9][0-9]{0,9})-(\*|0|[1-9][0-9]{0,9})\z/i.match(
+        attribute
+      )
+
+      return false unless match
+
+      first = Integer(match[1], 10)
+
+      return false if first > 2_147_483_647
+
+      return true if match[2] == "*"
+
+      last = Integer(match[2], 10)
+
+      last >= first && last <= 2_147_483_647
+    end
+
+    private :valid_search_attribute?
+
     def search(
       filter:,
       attributes:,
@@ -157,15 +194,14 @@ module ActiveDirectory
       unless attributes.is_a?(Array) &&
              attributes.any? &&
              attributes.all? do |attribute|
-               attribute.is_a?(String) &&
-                 attribute.match?(/\A[a-zA-Z][a-zA-Z0-9-]*\z/)
+               valid_search_attribute?(attribute)
              end
 
         raise ConfigurationError,
               "Invalid LDAP search attributes"
       end
 
-      unless valid_search_base?(base)
+      unless valid_search_base?(base, scope: scope)
         raise ConfigurationError,
               "Search base is outside the registered domain"
       end
@@ -200,11 +236,63 @@ module ActiveDirectory
                result &&
                result.code == 0
 
+          code = result ? result.code.to_i : -1
+
           raise SearchError,
-                "Domain directory search unsuccessful"
+                "Domain directory search unsuccessful (LDAP code #{code})"
         end
 
         entries
+      end
+    end
+
+    # Execute a read-only sequence against one LDAP session.
+    # Failover restarts the entire sequence, never a partial range.
+    def consistent_search_sequence
+      raise ArgumentError, "A search block is required" unless block_given?
+
+      execute do |session, endpoint|
+        reader = lambda do |filter:, attributes:, base:,
+                            scope: Net::LDAP::SearchScope_BaseObject|
+
+          unless filter.is_a?(Net::LDAP::Filter)
+            raise ConfigurationError, "Invalid LDAP filter"
+          end
+
+          unless attributes.is_a?(Array) &&
+                 attributes.any? &&
+                 attributes.all? { |attribute| valid_search_attribute?(attribute) }
+            raise ConfigurationError, "Invalid LDAP attributes"
+          end
+
+          unless valid_search_base?(base, scope: scope)
+            raise ConfigurationError, "Invalid LDAP search boundary"
+          end
+
+          entries = session.search(
+            base: base,
+            filter: filter,
+            attributes: attributes,
+            scope: scope,
+            size: 0,
+            time: OPERATION_TIMEOUT
+          )
+
+          result = session.get_operation_result
+
+          unless entries.is_a?(Array) &&
+                 result &&
+                 result.code == 0
+            code = result ? result.code.to_i : -1
+
+            raise SearchError,
+                  "Domain directory search unsuccessful (LDAP code #{code})"
+          end
+
+          entries
+        end
+
+        yield reader, endpoint.hostname
       end
     end
 
@@ -396,71 +484,213 @@ module ActiveDirectory
 
       account = credentials
       candidates = endpoints
-      infrastructure_bind_failures = 0
 
-      candidates.each do |endpoint|
-        begin
-          return Timeout.timeout(OPERATION_TIMEOUT) do
-            ldap = @ldap_factory.call(
-              connection_options(endpoint, account)
+      prune_endpoint_health!(candidates)
+
+      failures = []
+      attempted = 0
+
+      MAX_FAILOVER_PASSES.times do |pass_index|
+        ordered = ordered_endpoints(candidates)
+
+        ordered.each do |endpoint|
+          attempted += 1
+
+          begin
+            operation_completed = false
+            operation_value = nil
+
+            Timeout.timeout(OPERATION_TIMEOUT) do
+              ldap = @ldap_factory.call(
+                connection_options(endpoint, account)
+              )
+
+              ldap.open do |session|
+                result = session.get_operation_result
+
+                unless result && result.code == 0
+                  validate_bind_failure!(result)
+                end
+
+                verify_naming_context!(session)
+
+                operation_value = yield session, endpoint
+                operation_completed = true
+              end
+            end
+
+            unless operation_completed
+              raise ConnectionError,
+                    "LDAP session did not complete"
+            end
+
+            record_endpoint_success!(endpoint)
+
+            return operation_value
+
+          rescue InfrastructureBindError => error
+            record_endpoint_failure!(endpoint)
+
+            failures << [
+              endpoint.hostname,
+              error.class.name,
+              "ldap_code=49",
+              "ad_subcode=51f"
+            ].join(" ")
+
+            log_endpoint_failure(
+              endpoint,
+              error,
+              pass_index + 1,
+              "ldap_code=49 ad_subcode=51f"
             )
 
-            ldap.open do |session|
-              result = session.get_operation_result
+          rescue BindError
+            # Invalid or unclassified credentials must not
+            # be retried against additional controllers.
+            raise
 
-              unless result && result.code == 0
-                validate_bind_failure!(result)
-              end
+          rescue ConfigurationError, ResolutionError
+            raise
 
-              verify_naming_context!(session)
+          rescue ConnectionError,
+                 Net::LDAP::Error,
+                 OpenSSL::SSL::SSLError,
+                 Timeout::Error,
+                 SocketError,
+                 IOError,
+                 SystemCallError => error
 
-              yield session, endpoint
-            end
+            record_endpoint_failure!(endpoint)
+
+            diagnostic = safe_endpoint_diagnostic(error)
+
+            failures << [
+              endpoint.hostname,
+              error.class.name,
+              diagnostic
+            ].compact.join(" ")
+
+            log_endpoint_failure(
+              endpoint,
+              error,
+              pass_index + 1,
+              diagnostic
+            )
           end
-
-        rescue InfrastructureBindError
-          Rails.logger.warn(
-            [
-              "Directory authentication infrastructure unavailable",
-              "domain=#{domain_name}",
-              "endpoint=#{endpoint.hostname}",
-              "ldap_code=49",
-              "ad_subcode=51f",
-              "action=failover"
-            ].join(" ")
-          )
-
-          infrastructure_bind_failures += 1
-
-          if infrastructure_bind_failures >= candidates.length
-            raise ConnectionError,
-                  "Directory authentication infrastructure failover limit reached"
-          end
-
-          next
-
-        rescue BindError
-          # Do not retry invalid or unclassified credentials.
-          raise
-
-        rescue NamingContextError,
-               SearchError,
-               Net::LDAP::Error,
-               OpenSSL::SSL::SSLError,
-               Timeout::Error,
-               SocketError,
-               IOError,
-               SystemCallError => error
-
-          Rails.logger.warn(
-            "Directory connection attempt failed: " \
-            "#{error.class.name}"
-          )
         end
+
+        break if pass_index + 1 >= MAX_FAILOVER_PASSES
+
+        # A second pass provides bounded recovery from
+        # transient connection or operation failures.
+        sleep FAILOVER_RETRY_DELAY
       end
 
       raise ConnectionError,
-            "No eligible domain controller completed the operation"
+            [
+              "No eligible domain controller completed the operation",
+              "domain=#{domain_name}",
+              "attempts=#{attempted}",
+              "failures=#{failures.join(' | ')}"
+            ].join("; ")
+    end
+
+    # --------------------------------------------------------
+    # INSTANCE-LEVEL DOMAIN CONTROLLER HEALTH
+    # --------------------------------------------------------
+
+    def monotonic_time
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
+    def prune_endpoint_health!(candidates)
+      eligible = candidates.map(&:hostname)
+
+      @endpoint_health.delete_if do |hostname, _state|
+        !eligible.include?(hostname)
+      end
+
+      unless eligible.include?(@preferred_endpoint)
+        @preferred_endpoint = nil
+      end
+    end
+
+    def ordered_endpoints(candidates)
+      now = monotonic_time
+
+      candidates.sort_by do |endpoint|
+        state = @endpoint_health.fetch(endpoint.hostname, {})
+
+        last_failure = state[:last_failure]
+        last_success = state[:last_success]
+
+        cooling_down =
+          last_failure &&
+          now - last_failure < ENDPOINT_FAILURE_COOLDOWN
+
+        preferred =
+          endpoint.hostname == @preferred_endpoint &&
+          last_success &&
+          now - last_success < ENDPOINT_SUCCESS_TTL
+
+        [
+          cooling_down ? 1 : 0,
+          preferred ? 0 : 1,
+          state.fetch(:consecutive_failures, 0),
+          endpoint.priority,
+          -endpoint.weight,
+          endpoint.hostname
+        ]
+      end
+    end
+
+    def record_endpoint_success!(endpoint)
+      @endpoint_health[endpoint.hostname] = {
+        last_success: monotonic_time,
+        consecutive_failures: 0
+      }
+
+      @preferred_endpoint = endpoint.hostname
+    end
+
+    def record_endpoint_failure!(endpoint)
+      state = @endpoint_health.fetch(endpoint.hostname, {})
+
+      @endpoint_health[endpoint.hostname] = {
+        last_success: state[:last_success],
+        last_failure: monotonic_time,
+        consecutive_failures:
+          state.fetch(:consecutive_failures, 0) + 1
+      }
+
+      if @preferred_endpoint == endpoint.hostname
+        @preferred_endpoint = nil
+      end
+    end
+
+    # Never include credentials, raw LDAP responses or
+    # distinguished names in connection diagnostics.
+    def safe_endpoint_diagnostic(error)
+      return nil unless error.is_a?(SearchError)
+
+      code = error.message[/\(LDAP code (-?\d+)\)/, 1]
+
+      code ? "ldap_code=#{code}" : nil
+    end
+
+    def log_endpoint_failure(endpoint, error, pass_number, diagnostic)
+      Rails.logger.warn(
+        [
+          "Directory connection attempt failed",
+          "domain=#{domain_name}",
+          "endpoint=#{endpoint.hostname}",
+          "pass=#{pass_number}",
+          "error=#{error.class.name}",
+          diagnostic,
+          "action=failover"
+        ].compact.join(" ")
+      )
     end
 
     # --------------------------------------------------------
@@ -527,16 +757,93 @@ module ActiveDirectory
     # SEARCH BOUNDARY VALIDATION
     # --------------------------------------------------------
 
-    def valid_search_base?(value)
-      # Initially restrict callers to the domain naming
-      # context itself. Subtree searches remain supported.
-      #
-      # Arbitrary distinguished-name search bases are
-      # deliberately excluded until DN parsing and
-      # configuration-partition access are implemented.
+    def valid_search_base?(value, scope:)
+      return false unless value.is_a?(String)
+      return false unless value.valid_encoding?
+      return false if value.empty?
+      return false if value.match?(/[\x00-\x1f\x7f]/)
 
-      value.is_a?(String) &&
-        value.casecmp?(base_dn)
+      # Preserve existing domain-root search behaviour.
+      return true if value.casecmp?(base_dn)
+
+      # Descendant searches are restricted to individual
+      # directory objects, not arbitrary subtree searches.
+      return false unless scope == Net::LDAP::SearchScope_BaseObject
+
+      components = split_search_dn(value)
+
+      return false unless components
+
+      domain_components = base_dn.split(",")
+
+      return false unless components.size > domain_components.size
+
+      suffix = components.last(domain_components.size)
+
+      return false unless suffix.zip(domain_components).all? do |actual, expected|
+        actual.casecmp?(expected)
+      end
+
+      relative_components =
+        components.first(components.size - domain_components.size)
+
+      # Only conventional AD CN and OU relative names are
+      # supported. Additional DC components, configuration
+      # naming contexts and ambiguous RDN forms are rejected.
+      return false unless relative_components.all? do |component|
+        valid_object_rdn?(component)
+      end
+
+      # The configuration naming context is not part of
+      # ordinary domain-object discovery.
+      return false if relative_components.last.casecmp?("CN=Configuration")
+
+      true
+    end
+
+    def split_search_dn(value)
+      components = []
+      current = +""
+      escaped = false
+
+      value.each_char do |character|
+        if escaped
+          current << character
+          escaped = false
+        elsif character == "\\"
+          current << character
+          escaped = true
+        elsif character == ","
+          return nil if current.empty?
+
+          components << current
+          current = +""
+        else
+          current << character
+        end
+      end
+
+      return nil if escaped || current.empty?
+
+      components << current
+      components
+    end
+
+    def valid_object_rdn?(component)
+      match = /\A(?:CN|OU)=(.+)\z/i.match(component)
+
+      return false unless match
+
+      value = match[1]
+
+      # Conservative single-valued RDN syntax.
+      # Hex escapes and multivalued RDNs are intentionally
+      # excluded from this initial implementation.
+      return false if value.start_with?(" ", "#")
+      return false if value.end_with?(" ") &&
+                      !value.end_with?("\\ ")
+
+      value.match?(/\A(?:\\[ ,+"\\<>;=#]|[^\\,+"<>;=\x00-\x1f\x7f])+\z/)
     end
   end
 end

@@ -7,11 +7,13 @@ module ActiveDirectory
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
     USER_DISCOVERY_TYPE = "Users".freeze
+    GROUP_DISCOVERY_TYPE = "Groups".freeze
 
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
       TRUST_DISCOVERY_TYPE,
-      USER_DISCOVERY_TYPE
+      USER_DISCOVERY_TYPE,
+      GROUP_DISCOVERY_TYPE
     ].freeze
 
     class CancellationError < StandardError; end

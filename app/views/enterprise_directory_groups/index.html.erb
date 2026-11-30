@@ -1,0 +1,128 @@
+<% content_for :title, "Enterprise Directory Groups" %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold">Enterprise Directory Groups</h2>
+      <p class="text-muted">HERGA.NET multi-domain group inventory</p>
+    </div>
+    <!-- Stage 5g WP4B - Discovery navigation -->
+    <div class="d-flex flex-wrap gap-2">
+      <%= link_to "Discovery operations",
+          enterprise_directory_group_discovery_history_path,
+          class: "btn btn-primary" %>
+
+      <%= link_to "Dashboard", root_path,
+          class: "btn btn-outline-secondary" %>
+    </div>
+  </div>
+
+  <div class="alert alert-info">
+    This inventory is derived from persisted directory discovery.
+    No live Active Directory query is performed by this page.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% @statistics.each do |label, value| %>
+      <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label.to_s.humanize %></div>
+            <h3 class="fw-bold"><%= number_with_delimiter(value) %></h3>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Inventory filters</div>
+    <div class="card-body">
+      <%= form_with url: enterprise_directory_groups_path, method: :get, local: true do %>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <%= label_tag :q, "Search groups", class: "form-label" %>
+            <%= text_field_tag :q, @query, class: "form-control", maxlength: 200 %>
+          </div>
+
+          <div class="col-md-3">
+            <%= label_tag :domain_id, "Domain", class: "form-label" %>
+            <%= select_tag :domain_id,
+                options_from_collection_for_select(@domains, :id, :dns_name, @domain_id),
+                include_blank: "All domains", class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= label_tag :group_scope, "Scope", class: "form-label" %>
+            <%= select_tag :group_scope,
+                options_for_select(EnterpriseDirectoryGroupsController::GROUP_SCOPES, @group_scope),
+                include_blank: "All scopes", class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= label_tag :group_category, "Category", class: "form-label" %>
+            <%= select_tag :group_category,
+                options_for_select(EnterpriseDirectoryGroupsController::GROUP_CATEGORIES, @group_category),
+                include_blank: "All categories", class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= label_tag :status, "Status", class: "form-label" %>
+            <%= select_tag :status,
+                options_for_select(EnterpriseDirectoryGroupsController::GROUP_STATUSES, @status),
+                include_blank: "All statuses", class: "form-select" %>
+          </div>
+
+          <div class="col-12">
+            <%= submit_tag "Apply filters", class: "btn btn-primary" %>
+            <%= link_to "Reset", enterprise_directory_groups_path, class: "btn btn-outline-secondary" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-bold">Registered groups</div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Group</th>
+            <th>Domain</th>
+            <th>Scope</th>
+            <th>Category</th>
+            <th>Direct members</th>
+            <th>Membership discovery</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @groups.each do |group| %>
+            <tr>
+              <td>
+                <%= link_to group.sam_account_name,
+                    enterprise_directory_group_path(group),
+                    class: "fw-semibold text-decoration-none" %>
+              </td>
+              <td><%= group.directory_domain.dns_name %></td>
+              <td><%= group.group_scope %></td>
+              <td><%= group.group_category %></td>
+              <td><%= group.direct_member_count || "Unknown" %></td>
+              <td><%= group.membership_discovery_status %></td>
+              <td><%= group.status %></td>
+            </tr>
+          <% end %>
+
+          <% if @groups.empty? %>
+            <tr><td colspan="7" class="text-center text-muted py-4">No matching groups.</td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer">
+      <%= will_paginate @groups %>
+    </div>
+  </div>
+</div>

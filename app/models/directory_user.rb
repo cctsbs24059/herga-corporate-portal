@@ -6,6 +6,16 @@
 # ============================================================
 
 class DirectoryUser < ApplicationRecord
+
+  # Enterprise group membership relationships.
+  has_many :directory_group_memberships,
+           foreign_key: :member_directory_user_id,
+           dependent: :restrict_with_error
+
+  has_many :directory_groups,
+           through: :directory_group_memberships,
+           source: :directory_group
+
   STATUSES = [
     "Active",
     "Missing",

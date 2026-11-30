@@ -30,6 +30,9 @@ class DirectoryForest < ApplicationRecord
   has_many :directory_users,
            through: :directory_domains
 
+  has_many :directory_groups,
+           through: :directory_domains
+
   # ==========================================================
   # ENTERPRISE DIRECTORY TOPOLOGY
   # ==========================================================

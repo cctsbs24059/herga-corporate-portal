@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_205005) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_152959) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -79,6 +79,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_205005) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "users_discovered", default: 0, null: false
+    t.bigint "groups_discovered", default: 0, null: false
+    t.bigint "direct_memberships_discovered", default: 0, null: false
+    t.bigint "primary_memberships_discovered", default: 0, null: false
+    t.bigint "memberships_created", default: 0, null: false
+    t.bigint "memberships_updated", default: 0, null: false
+    t.bigint "memberships_unchanged", default: 0, null: false
     t.index ["active_job_id"], name: "index_directory_discovery_runs_on_active_job_id"
     t.index ["completed_at"], name: "index_directory_discovery_runs_on_completed_at"
     t.index ["directory_domain_id"], name: "index_directory_discovery_runs_on_directory_domain_id"
@@ -93,8 +99,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_205005) do
     t.index ["status"], name: "index_directory_discovery_runs_on_status"
     t.index ["trigger_type"], name: "index_directory_discovery_runs_on_trigger_type"
     t.check_constraint "completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at", name: "chk_directory_runs_timestamps"
-    t.check_constraint "discovery_type::text = ANY (ARRAY['Full'::character varying, 'Forest'::character varying, 'Domains'::character varying, 'Domain Controllers'::character varying, 'Sites'::character varying, 'Trusts'::character varying, 'Subnets'::character varying, 'Infrastructure'::character varying, 'Users'::character varying]::text[])", name: "chk_directory_runs_type"
-    t.check_constraint "forests_discovered >= 0 AND domains_discovered >= 0 AND domain_controllers_discovered >= 0 AND sites_discovered >= 0 AND trusts_discovered >= 0 AND subnets_discovered >= 0 AND objects_created >= 0 AND objects_updated >= 0 AND objects_unchanged >= 0 AND objects_failed >= 0 AND warning_count >= 0 AND error_count >= 0 AND users_discovered >= 0", name: "chk_directory_runs_counters"
+    t.check_constraint "discovery_type::text = ANY (ARRAY['Full'::character varying, 'Forest'::character varying, 'Domains'::character varying, 'Domain Controllers'::character varying, 'Sites'::character varying, 'Trusts'::character varying, 'Subnets'::character varying, 'Infrastructure'::character varying, 'Users'::character varying, 'Groups'::character varying]::text[])", name: "chk_directory_runs_type"
+    t.check_constraint "forests_discovered >= 0 AND domains_discovered >= 0 AND domain_controllers_discovered >= 0 AND sites_discovered >= 0 AND trusts_discovered >= 0 AND subnets_discovered >= 0 AND users_discovered >= 0 AND objects_created >= 0 AND objects_updated >= 0 AND objects_unchanged >= 0 AND objects_failed >= 0 AND warning_count >= 0 AND error_count >= 0 AND groups_discovered >= 0 AND direct_memberships_discovered >= 0 AND primary_memberships_discovered >= 0 AND memberships_created >= 0 AND memberships_updated >= 0 AND memberships_unchanged >= 0", name: "chk_directory_runs_counters"
     t.check_constraint "status::text = 'Pending'::text AND started_at IS NULL AND completed_at IS NULL OR status::text = 'Running'::text AND started_at IS NOT NULL AND completed_at IS NULL OR (status::text = ANY (ARRAY['Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])) AND started_at IS NOT NULL AND completed_at IS NOT NULL OR status::text = 'Cancelled'::text AND completed_at IS NOT NULL", name: "chk_directory_runs_lifecycle"
     t.check_constraint "status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying, 'Cancelled'::character varying]::text[])", name: "chk_directory_runs_status"
     t.check_constraint "trigger_type::text = ANY (ARRAY['Manual'::character varying, 'Scheduled'::character varying, 'System'::character varying]::text[])", name: "chk_directory_runs_trigger"
@@ -211,6 +217,108 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_205005) do
     t.index ["status"], name: "index_directory_forests_on_status"
     t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_forests_discovery"
     t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Inactive'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_forests_status"
+  end
+
+  create_table "directory_group_memberships", force: :cascade do |t|
+    t.bigint "directory_group_id", null: false
+    t.bigint "member_directory_user_id"
+    t.bigint "member_directory_group_id"
+    t.bigint "member_directory_domain_id"
+    t.text "member_distinguished_name", null: false
+    t.uuid "member_object_guid"
+    t.string "member_object_sid", limit: 255
+    t.string "identity_key", limit: 64, null: false
+    t.string "membership_type", limit: 32, default: "Direct", null: false
+    t.string "member_type", limit: 32, default: "Unknown", null: false
+    t.string "resolution_status", limit: 32, default: "Unresolved", null: false
+    t.string "status", limit: 32, default: "Active", null: false
+    t.datetime "first_discovered_at", null: false
+    t.datetime "last_discovered_at", null: false
+    t.text "resolution_details"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "directory_discovery_run_id"
+    t.index ["directory_discovery_run_id"], name: "idx_dgm_discovery_run"
+    t.index ["directory_group_id", "membership_type", "identity_key"], name: "idx_dgm_unique_relationship", unique: true
+    t.index ["last_discovered_at"], name: "idx_dgm_last_discovered"
+    t.index ["member_directory_domain_id"], name: "idx_dgm_domain"
+    t.index ["member_directory_group_id"], name: "idx_dgm_nested_group"
+    t.index ["member_directory_user_id"], name: "idx_dgm_user"
+    t.index ["member_object_guid"], name: "idx_dgm_guid"
+    t.index ["member_object_sid"], name: "idx_dgm_sid"
+    t.index ["member_type"], name: "idx_dgm_member_type"
+    t.index ["membership_type"], name: "idx_dgm_relationship_type"
+    t.index ["resolution_status"], name: "idx_dgm_resolution"
+    t.index ["status"], name: "idx_dgm_status"
+    t.check_constraint "NOT (member_directory_user_id IS NOT NULL AND member_directory_group_id IS NOT NULL)", name: "chk_dgm_exclusive_member"
+    t.check_constraint "identity_key::text ~ '^[0-9a-f]{64}$'::text", name: "chk_dgm_identity_key"
+    t.check_constraint "last_discovered_at >= first_discovered_at", name: "chk_dgm_observation_order"
+    t.check_constraint "length(btrim(member_distinguished_name)) > 0", name: "chk_dgm_dn_present"
+    t.check_constraint "member_type::text = ANY (ARRAY['User'::character varying, 'Group'::character varying, 'Computer'::character varying, 'Foreign Security Principal'::character varying, 'Other'::character varying, 'Unknown'::character varying]::text[])", name: "chk_dgm_member_type"
+    t.check_constraint "membership_type::text = ANY (ARRAY['Direct'::character varying, 'Primary'::character varying]::text[])", name: "chk_dgm_membership_type"
+    t.check_constraint "resolution_status::text = 'Resolved'::text AND member_directory_domain_id IS NOT NULL AND (member_type::text = 'User'::text AND member_directory_user_id IS NOT NULL AND member_directory_group_id IS NULL OR member_type::text = 'Group'::text AND member_directory_group_id IS NOT NULL AND member_directory_user_id IS NULL) OR (resolution_status::text = ANY (ARRAY['Unresolved'::character varying, 'Ambiguous'::character varying]::text[])) AND member_directory_user_id IS NULL AND member_directory_group_id IS NULL", name: "chk_dgm_resolution_consistency"
+    t.check_constraint "resolution_status::text = ANY (ARRAY['Resolved'::character varying, 'Unresolved'::character varying, 'Ambiguous'::character varying]::text[])", name: "chk_dgm_resolution"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Missing'::character varying]::text[])", name: "chk_dgm_status"
+  end
+
+  create_table "directory_groups", force: :cascade do |t|
+    t.bigint "directory_domain_id", null: false
+    t.bigint "directory_discovery_run_id"
+    t.uuid "ad_object_guid", null: false
+    t.string "object_sid", limit: 255
+    t.string "sam_account_name", limit: 256, null: false
+    t.string "common_name", limit: 255
+    t.string "display_name", limit: 255
+    t.text "distinguished_name", null: false
+    t.bigint "group_type"
+    t.string "group_scope", limit: 32, default: "Unknown", null: false
+    t.string "group_category", limit: 32, default: "Unknown", null: false
+    t.boolean "security_enabled"
+    t.boolean "built_in"
+    t.integer "admin_count"
+    t.boolean "is_critical_system_object"
+    t.text "description"
+    t.text "managed_by_distinguished_name"
+    t.string "email", limit: 1024
+    t.text "notes"
+    t.bigint "direct_member_count"
+    t.string "membership_discovery_status", limit: 32, default: "Pending", null: false
+    t.datetime "last_membership_discovery_at"
+    t.datetime "ad_created_at"
+    t.datetime "ad_changed_at"
+    t.string "status", limit: 32, default: "Active", null: false
+    t.string "discovery_status", limit: 32, default: "Pending", null: false
+    t.datetime "first_discovered_at"
+    t.datetime "last_discovered_at"
+    t.datetime "last_successful_discovery_at"
+    t.text "last_discovery_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["built_in"], name: "idx_directory_groups_builtin"
+    t.index ["directory_discovery_run_id"], name: "idx_directory_groups_discovery_run"
+    t.index ["directory_domain_id", "ad_object_guid"], name: "idx_directory_groups_domain_guid", unique: true
+    t.index ["directory_domain_id", "sam_account_name"], name: "idx_directory_groups_domain_sam"
+    t.index ["directory_domain_id", "status"], name: "idx_directory_groups_domain_status"
+    t.index ["discovery_status"], name: "idx_directory_groups_discovery_status"
+    t.index ["display_name"], name: "idx_directory_groups_display_name"
+    t.index ["group_category"], name: "idx_directory_groups_category"
+    t.index ["group_scope"], name: "idx_directory_groups_scope"
+    t.index ["last_discovered_at"], name: "idx_directory_groups_last_discovered"
+    t.index ["last_membership_discovery_at"], name: "idx_directory_groups_last_membership"
+    t.index ["membership_discovery_status"], name: "idx_directory_groups_membership_status"
+    t.index ["object_sid"], name: "idx_directory_groups_sid"
+    t.index ["security_enabled"], name: "idx_directory_groups_security"
+    t.check_constraint "admin_count IS NULL OR admin_count >= 0", name: "chk_directory_groups_admin_count"
+    t.check_constraint "direct_member_count IS NULL OR direct_member_count >= 0", name: "chk_directory_groups_member_count"
+    t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Successful'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_groups_discovery_status"
+    t.check_constraint "first_discovered_at IS NULL OR last_discovered_at IS NULL OR last_discovered_at >= first_discovered_at", name: "chk_directory_groups_observation_order"
+    t.check_constraint "group_category::text = ANY (ARRAY['Security'::character varying, 'Distribution'::character varying, 'Unknown'::character varying]::text[])", name: "chk_directory_groups_category"
+    t.check_constraint "group_scope::text = ANY (ARRAY['Global'::character varying, 'Universal'::character varying, 'Domain Local'::character varying, 'Builtin Local'::character varying, 'Unknown'::character varying]::text[])", name: "chk_directory_groups_scope"
+    t.check_constraint "last_successful_discovery_at IS NULL OR last_discovered_at IS NULL OR last_successful_discovery_at <= last_discovered_at", name: "chk_directory_groups_success_order"
+    t.check_constraint "length(btrim(distinguished_name)) > 0", name: "chk_directory_groups_dn_present"
+    t.check_constraint "length(btrim(sam_account_name::text)) > 0", name: "chk_directory_groups_sam_present"
+    t.check_constraint "membership_discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_groups_membership_status"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Missing'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_groups_status"
   end
 
   create_table "directory_sites", force: :cascade do |t|
@@ -675,6 +783,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_205005) do
   add_foreign_key "directory_domain_controllers", "infrastructure_assets"
   add_foreign_key "directory_domains", "directory_domains", column: "parent_domain_id"
   add_foreign_key "directory_domains", "directory_forests"
+  add_foreign_key "directory_group_memberships", "directory_discovery_runs"
+  add_foreign_key "directory_group_memberships", "directory_domains", column: "member_directory_domain_id"
+  add_foreign_key "directory_group_memberships", "directory_groups"
+  add_foreign_key "directory_group_memberships", "directory_groups", column: "member_directory_group_id"
+  add_foreign_key "directory_group_memberships", "directory_users", column: "member_directory_user_id"
+  add_foreign_key "directory_groups", "directory_discovery_runs"
+  add_foreign_key "directory_groups", "directory_domains"
   add_foreign_key "directory_sites", "directory_forests"
   add_foreign_key "directory_subnets", "directory_forests"
   add_foreign_key "directory_subnets", "directory_sites"

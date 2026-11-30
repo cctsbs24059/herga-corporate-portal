@@ -6,11 +6,13 @@ module ActiveDirectory
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
     USER_DISCOVERY_TYPE = "Users".freeze
+    GROUP_DISCOVERY_TYPE = "Groups".freeze
 
     SUPPORTED_DISCOVERY_TYPES = [
       DISCOVERY_TYPE,
       TRUST_DISCOVERY_TYPE,
-      USER_DISCOVERY_TYPE
+      USER_DISCOVERY_TYPE,
+      GROUP_DISCOVERY_TYPE
     ].freeze
 
     UserExecutionResult = Struct.new(
@@ -51,6 +53,8 @@ module ActiveDirectory
 
       checkpoint!
 
+      return execute_groups! if @discovery_type == GROUP_DISCOVERY_TYPE
+
       service = discovery_service(@domain)
 
       discovery_result =
@@ -80,6 +84,173 @@ module ActiveDirectory
     # ========================================================
     # DISCOVERY TYPE DISPATCH
     # ========================================================
+
+    def execute_groups!
+      connection = DomainConnection.new(domain: @domain)
+
+      population = GroupDiscovery.new(
+        domain: @domain,
+        connection: connection
+      ).call
+
+      checkpoint!
+
+      with_execution_lock do |run, forest, domain|
+        verify_running!(run)
+        verify_eligibility!(forest, domain)
+
+        result = GroupReconciliation.new(
+          domain: domain,
+          entries: population.entries,
+          discovery_run: run,
+          discovered_at: population.discovered_at
+        ).call
+
+        accounted = result.created +
+                    result.updated +
+                    result.unchanged +
+                    result.retired_preserved
+
+        unless result.discovered == accounted
+          raise ExecutionError,
+                "Group counters do not balance"
+        end
+
+        run.update!(
+          groups_discovered: result.discovered,
+          objects_created: result.created,
+          objects_updated: result.updated,
+          objects_unchanged:
+            result.unchanged + result.retired_preserved
+        )
+
+        run.record_event!(
+          severity: "Information",
+          event_type: "Discovery",
+          message: "Group identity phase committed",
+          directory_domain: domain,
+          details: {
+            "discovered" => result.discovered,
+            "retired_preserved" => result.retired_preserved,
+            "population_completeness_verified" => false
+          }
+        )
+      end
+
+      checkpoint!
+
+      primary = PrimaryGroupDiscovery.new(
+        domain: @domain,
+        connection: connection
+      ).call
+
+      checkpoint!
+
+      by_group = primary.relationships.group_by do |row|
+        row.fetch(:directory_group_id)
+      end
+
+      groups = @domain.directory_groups.active.where(
+        directory_discovery_run_id: @run_id
+      ).order(:id).to_a
+
+      batches = groups.map do |group|
+        checkpoint!
+
+        direct = GroupMembershipDiscovery.new(
+          group: group,
+          connection: connection
+        ).call
+
+        checkpoint!
+
+        [group.id, direct]
+      end
+
+      with_execution_lock do |run, forest, domain|
+        verify_running!(run)
+        verify_eligibility!(forest, domain)
+
+        resolver = GroupMembershipResolution.new(
+          forest: forest
+        )
+
+        totals = {
+          direct: 0,
+          primary: 0,
+          created: 0,
+          updated: 0,
+          unchanged: 0
+        }
+
+        batches.each do |id, direct|
+          group = domain.directory_groups.find(id)
+
+          result = GroupMembershipReconciliation.new(
+            group: group,
+            direct_result: direct,
+            primary_relationships: by_group.fetch(id, []),
+            primary_discovered_at: primary.discovered_at,
+            resolver: resolver,
+            discovery_run: run
+          ).call
+
+          totals.each_key do |key|
+            totals[key] += result.public_send(key)
+          end
+        end
+
+        observed = totals[:direct] + totals[:primary]
+
+        accounted = totals[:created] +
+                    totals[:updated] +
+                    totals[:unchanged]
+
+        unless observed == accounted
+          raise ExecutionError,
+                "Membership counters do not balance"
+        end
+
+        run.update!(
+          direct_memberships_discovered: totals[:direct],
+          primary_memberships_discovered: totals[:primary],
+          memberships_created: totals[:created],
+          memberships_updated: totals[:updated],
+          memberships_unchanged: totals[:unchanged]
+        )
+
+        omitted = primary.count - totals[:primary]
+
+        gaps = primary.unmatched_users +
+               primary.unmatched_groups +
+               primary.missing_primary_group +
+               omitted
+
+        run.record_event!(
+          severity: "Information",
+          event_type: "Discovery",
+          message: "Membership phase committed",
+          directory_domain: domain,
+          details: totals.stringify_keys.merge(
+            "primary_gaps" => gaps,
+            "population_completeness_verified" => false,
+            "missing_classification_performed" => false
+          )
+        )
+
+        if gaps.positive?
+          run.partial!(
+            summary: "Group discovery completed with unmatched primary observations"
+          )
+        else
+          run.succeed!(
+            summary: "Group and membership discovery completed"
+          )
+        end
+
+        run
+      end
+    end
 
     def trust_discovery?
       @discovery_type == TRUST_DISCOVERY_TYPE
@@ -196,6 +367,8 @@ module ActiveDirectory
 
     def discovery_label
       case @discovery_type
+      when GROUP_DISCOVERY_TYPE
+        "Group"
       when USER_DISCOVERY_TYPE
         "User"
       when TRUST_DISCOVERY_TYPE
@@ -465,10 +638,16 @@ module ActiveDirectory
             directory_domain: domain
           )
 
-          run.fail!(
-            error_message:
-              "#{discovery_label} discovery execution failed"
-          )
+          if @discovery_type == GROUP_DISCOVERY_TYPE &&
+             run.groups_discovered.positive?
+            run.partial!(
+              summary: "Group identity phase committed; membership phase failed"
+            )
+          else
+            run.fail!(
+              error_message: "#{discovery_label} discovery execution failed"
+            )
+          end
 
           synchronise_discovery_status!(run.directory_forest)
         end

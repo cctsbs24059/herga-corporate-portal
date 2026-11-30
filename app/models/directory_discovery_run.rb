@@ -33,7 +33,8 @@ class DirectoryDiscoveryRun < ApplicationRecord
     "Trusts",
     "Subnets",
     "Infrastructure",
-    "Users"
+    "Users",
+    "Groups"
   ].freeze
 
   TRIGGER_TYPES = [
@@ -50,6 +51,12 @@ class DirectoryDiscoveryRun < ApplicationRecord
     trusts_discovered
     subnets_discovered
     users_discovered
+    groups_discovered
+    direct_memberships_discovered
+    primary_memberships_discovered
+    memberships_created
+    memberships_updated
+    memberships_unchanged
     objects_created
     objects_updated
     objects_unchanged
@@ -78,6 +85,13 @@ class DirectoryDiscoveryRun < ApplicationRecord
            dependent: :restrict_with_error
 
   has_many :directory_users,
+           inverse_of: :directory_discovery_run,
+           dependent: :restrict_with_error
+
+  has_many :directory_group_memberships,
+           dependent: :restrict_with_error
+
+  has_many :directory_groups,
            inverse_of: :directory_discovery_run,
            dependent: :restrict_with_error
 
@@ -354,7 +368,7 @@ class DirectoryDiscoveryRun < ApplicationRecord
       sites_discovered +
       trusts_discovered +
       subnets_discovered +
-      users_discovered
+      users_discovered + groups_discovered
   end
 
   def total_processed

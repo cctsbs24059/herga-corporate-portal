@@ -30,6 +30,10 @@ class DirectoryDomain < ApplicationRecord
            inverse_of: :directory_domain,
            dependent: :restrict_with_error
 
+  has_many :directory_groups,
+           inverse_of: :directory_domain,
+           dependent: :restrict_with_error
+
   belongs_to :parent_domain,
              class_name: "DirectoryDomain",
              optional: true,

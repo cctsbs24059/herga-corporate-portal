@@ -98,7 +98,14 @@ class EnterpriseDirectoryUsersController < ApplicationController
 
     @discovery_provenance = query.discovery_provenance(@user)
 
-    @group_membership_collected = false
+    # Stage 5g WP4 - Persisted user membership observations
+    @enterprise_group_memberships = DirectoryGroupMembership.active.resolved
+      .where(member_directory_user_id: @user.id)
+      .includes(directory_group: :directory_domain)
+      .order(:membership_type, :id)
+      .paginate(page: bounded_page(:group_page), per_page: 25)
+
+    @group_membership_collected = @enterprise_group_memberships.any?
   end
 
   def discovery_history

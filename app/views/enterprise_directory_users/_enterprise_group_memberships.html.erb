@@ -1,0 +1,40 @@
+<div class="card shadow-sm my-4">
+  <div class="card-header fw-bold">Enterprise group memberships</div>
+  <div class="card-body">
+    <p class="text-muted">
+      Persisted direct and primary membership observations.
+      These relationships do not establish effective access.
+    </p>
+
+    <% if @enterprise_group_memberships.any? %>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Group</th>
+              <th>Domain</th>
+              <th>Relationship</th>
+              <th>Category</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @enterprise_group_memberships.each do |membership| %>
+              <tr>
+                <td>
+                  <%= link_to membership.directory_group.sam_account_name,
+                      enterprise_directory_group_path(membership.directory_group) %>
+                </td>
+                <td><%= membership.directory_group.directory_domain.dns_name %></td>
+                <td><%= membership.membership_type %></td>
+                <td><%= membership.directory_group.group_category %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= will_paginate @enterprise_group_memberships, param_name: :group_page %>
+    <% else %>
+      <p class="text-muted">No resolved membership observations available.</p>
+    <% end %>
+  </div>
+</div>

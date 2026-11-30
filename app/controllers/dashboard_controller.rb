@@ -51,6 +51,16 @@ class DashboardController < ApplicationController
       @can_read_directory && portal_admin?
 
     if @can_read_directory_users
+      # Stage 5g WP4 - Group dashboard statistics
+      @enterprise_group_statistics = {
+        groups: DirectoryGroup.count,
+        security_groups: DirectoryGroup.where(group_category: "Security").count,
+        memberships: DirectoryGroupMembership.active.count,
+        unresolved: DirectoryGroupMembership.active.where(
+          resolution_status: "Unresolved"
+        ).count
+      }
+
       directory_statistics =
         DirectoryUsers::DashboardStatistics.new
 
