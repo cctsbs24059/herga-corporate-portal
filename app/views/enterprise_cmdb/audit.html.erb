@@ -1,0 +1,73 @@
+<% provide(:title, "CMDB Governance Audit") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4>Governance Audit Centre</h4>
+
+  <%= form_with url: enterprise_cmdb_audit_path,
+      method: :get, local: true, class: "row g-2 my-3" do %>
+
+    <div class="col-md-5">
+      <%= select_tag :subject_type,
+          options_for_select(
+            CmdbGovernanceEvent::SUBJECT_TYPES, @subject_type
+          ), include_blank: "All governance subjects",
+          class: "form-select" %>
+    </div>
+
+    <div class="col-auto">
+      <%= submit_tag "Filter", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <% if @events.empty? %>
+    <div class="alert alert-secondary">
+      No governance audit events match the current selection.
+    </div>
+  <% end %>
+
+  <% @events.each do |event| %>
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <strong><%= event.action %></strong>
+        <span class="small"><%= event.occurred_at %></span>
+      </div>
+
+      <div class="card-body">
+        <dl class="row">
+          <dt class="col-md-3">Authenticated Actor</dt>
+          <dd class="col-md-9"><%= event.actor.username %></dd>
+
+          <dt class="col-md-3">Subject</dt>
+          <dd class="col-md-9">
+            <%= event.subject_type %> #<%= event.subject_id %>
+          </dd>
+
+          <dt class="col-md-3">Rationale</dt>
+          <dd class="col-md-9"><%= event.rationale %></dd>
+        </dl>
+
+        <details>
+          <summary>Previous and new values</summary>
+
+          <div class="row mt-3">
+            <% [
+              ["Previous Values", event.previous_values],
+              ["New Values", event.new_values]
+            ].each do |label, values| %>
+              <div class="col-md-6">
+                <h6><%= label %></h6>
+                <pre class="bg-light border rounded p-3 text-wrap"><%= JSON.pretty_generate(
+                  InfrastructureServices::PropertySanitizer.call(values)
+                ) %></pre>
+              </div>
+            <% end %>
+          </div>
+        </details>
+      </div>
+    </div>
+  <% end %>
+
+  <%= render "pagination" %>
+</div>

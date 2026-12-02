@@ -1,0 +1,58 @@
+<% provide(:title, "CMDB Relationships") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4>Enterprise Relationship Register</h4>
+
+  <%= form_with url: enterprise_cmdb_relationships_path,
+      method: :get, local: true, class: "row g-2 my-3" do %>
+    <div class="col-md-5">
+      <%= select_tag :relationship_type,
+          options_for_select(
+            @relationship_types.map { |type| [type.name, type.code] },
+            @relationship_type
+          ), include_blank: "All relationship types",
+          class: "form-select" %>
+    </div>
+
+    <div class="col-auto">
+      <%= submit_tag "Filter", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Source CI</th>
+            <th>Relationship</th>
+            <th>Target CI</th>
+            <th>Status</th>
+            <th>Evidence Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @relationships.each do |relationship| %>
+            <tr>
+              <td>
+                <%= link_to relationship.source_ci.name,
+                    enterprise_cmdb_item_path(relationship.source_ci) %>
+              </td>
+              <td><%= relationship.cmdb_relationship_type.name %></td>
+              <td>
+                <%= link_to relationship.target_ci.name,
+                    enterprise_cmdb_item_path(relationship.target_ci) %>
+              </td>
+              <td><%= cmdb_status_badge(relationship.status) %></td>
+              <td><%= relationship.source_system %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <%= render "pagination" %>
+</div>

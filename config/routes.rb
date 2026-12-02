@@ -8,6 +8,98 @@
 Rails.application.routes.draw do
 
   # ==========================================================
+  # STAGE 6 - ENTERPRISE CONFIGURATION MANAGEMENT
+  # ==========================================================
+
+  get "enterprise_cmdb",
+      to: "enterprise_cmdb#index",
+      as: :enterprise_cmdb
+
+  get "enterprise_cmdb/items",
+      to: "enterprise_cmdb#items",
+      as: :enterprise_cmdb_items
+
+  get "enterprise_cmdb/register",
+      to: "enterprise_cmdb#register",
+      as: :enterprise_cmdb_register
+
+  get "enterprise_cmdb/items/:id",
+      to: "enterprise_cmdb#item",
+      as: :enterprise_cmdb_item,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  get "enterprise_cmdb/items/:id/graph",
+      to: "enterprise_cmdb#graph",
+      as: :enterprise_cmdb_graph,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  get "enterprise_cmdb/items/:id/impact",
+      to: "enterprise_cmdb#impact",
+      as: :enterprise_cmdb_impact,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  get "enterprise_cmdb/services",
+      to: "enterprise_cmdb#services",
+      as: :enterprise_cmdb_services
+
+  get "enterprise_cmdb/services/:id",
+      to: "enterprise_cmdb#service",
+      as: :enterprise_cmdb_service,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  get "enterprise_cmdb/relationships",
+      to: "enterprise_cmdb#relationships",
+      as: :enterprise_cmdb_relationships
+
+  get "enterprise_cmdb/reconciliation",
+      to: "enterprise_cmdb#reconciliation",
+      as: :enterprise_cmdb_reconciliation
+
+  get "enterprise_cmdb/audit",
+      to: "enterprise_cmdb#audit",
+      as: :enterprise_cmdb_audit
+
+  post "enterprise_cmdb/governance/register",
+       to: "cmdb_governance#register",
+       as: :cmdb_governance_register
+
+  patch "enterprise_cmdb/governance/items/:id",
+        to: "cmdb_governance#update_item",
+        as: :cmdb_governance_update_item,
+        constraints: { id: /[1-9][0-9]*/ }
+
+  patch "enterprise_cmdb/governance/items/:id/lifecycle",
+        to: "cmdb_governance#transition_item",
+        as: :cmdb_governance_transition_item,
+        constraints: { id: /[1-9][0-9]*/ }
+
+  patch "enterprise_cmdb/governance/items/:id/classification",
+        to: "cmdb_governance#reclassify_item",
+        as: :cmdb_governance_reclassify_item,
+        constraints: { id: /[1-9][0-9]*/ }
+
+  patch "enterprise_cmdb/governance/services/:id",
+        to: "cmdb_governance#update_service",
+        as: :cmdb_governance_update_service,
+        constraints: { id: /[1-9][0-9]*/ }
+
+  patch "enterprise_cmdb/governance/services/:id/lifecycle",
+        to: "cmdb_governance#transition_service",
+        as: :cmdb_governance_transition_service,
+        constraints: { id: /[1-9][0-9]*/ }
+
+  patch "enterprise_cmdb/governance/dependencies/:id",
+        to: "cmdb_governance#decide_dependency",
+        as: :cmdb_governance_decide_dependency,
+        constraints: { id: /[1-9][0-9]*/ }
+
+  post "enterprise_cmdb/governance/reconcile",
+       to: "cmdb_governance#reconcile",
+       as: :cmdb_governance_reconcile
+
+
+
+  # ==========================================================
   # 1. AUTHENTICATION - DEVISE / ACTIVE DIRECTORY
   # ==========================================================
 

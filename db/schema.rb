@@ -10,9 +10,213 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_212108) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_181726) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "cmdb_business_services", force: :cascade do |t|
+    t.string "service_identifier", null: false
+    t.string "name", null: false
+    t.string "status", default: "Active", null: false
+    t.string "criticality", default: "Unknown", null: false
+    t.string "business_owner"
+    t.string "technical_owner"
+    t.string "support_group"
+    t.text "description"
+    t.integer "recovery_time_minutes"
+    t.integer "recovery_point_minutes"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["service_identifier"], name: "index_cmdb_business_services_on_service_identifier", unique: true
+    t.check_constraint "(recovery_time_minutes IS NULL OR recovery_time_minutes >= 0) AND (recovery_point_minutes IS NULL OR recovery_point_minutes >= 0)", name: "cmdb_service_valid_recovery_objectives"
+  end
+
+  create_table "cmdb_ci_types", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "category", null: false
+    t.text "description"
+    t.boolean "active", default: true, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category", "active"], name: "index_cmdb_ci_types_on_category_and_active"
+    t.index ["code"], name: "index_cmdb_ci_types_on_code", unique: true
+  end
+
+  create_table "cmdb_configuration_items", force: :cascade do |t|
+    t.bigint "cmdb_ci_type_id", null: false
+    t.string "ci_identifier", null: false
+    t.string "name", null: false
+    t.string "canonical_key", null: false
+    t.string "status", default: "Active", null: false
+    t.string "environment", default: "Unknown", null: false
+    t.string "criticality", default: "Unknown", null: false
+    t.string "management_source", default: "Manual", null: false
+    t.string "fqdn"
+    t.string "location"
+    t.string "owner"
+    t.string "support_group"
+    t.text "description"
+    t.datetime "first_discovered_at"
+    t.datetime "last_discovered_at"
+    t.datetime "retired_at"
+    t.jsonb "properties", default: {}, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["canonical_key"], name: "index_cmdb_configuration_items_on_canonical_key", unique: true
+    t.index ["ci_identifier"], name: "index_cmdb_configuration_items_on_ci_identifier", unique: true
+    t.index ["cmdb_ci_type_id"], name: "index_cmdb_configuration_items_on_cmdb_ci_type_id"
+    t.index ["criticality"], name: "index_cmdb_configuration_items_on_criticality"
+    t.index ["fqdn"], name: "index_cmdb_configuration_items_on_fqdn"
+    t.index ["name"], name: "index_cmdb_configuration_items_on_name"
+    t.index ["status"], name: "index_cmdb_configuration_items_on_status"
+    t.check_constraint "status::text = ANY (ARRAY['Planned'::character varying, 'Active'::character varying, 'Inactive'::character varying, 'Retired'::character varying, 'Unknown'::character varying]::text[])", name: "cmdb_ci_valid_status"
+  end
+
+  create_table "cmdb_governance_events", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.string "subject_type", null: false
+    t.bigint "subject_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["action"], name: "index_cmdb_governance_events_on_action"
+    t.index ["actor_id"], name: "index_cmdb_governance_events_on_actor_id"
+    t.index ["occurred_at"], name: "index_cmdb_governance_events_on_occurred_at"
+    t.index ["subject_type", "subject_id"], name: "idx_cmdb_governance_subject"
+    t.check_constraint "subject_id > 0", name: "chk_cmdb_governance_subject_id"
+    t.check_constraint "subject_type::text = ANY (ARRAY['CmdbConfigurationItem'::character varying, 'CmdbBusinessService'::character varying, 'CmdbServiceDependency'::character varying]::text[])", name: "chk_cmdb_governance_subject_type"
+  end
+
+  create_table "cmdb_lifecycle_events", force: :cascade do |t|
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "actor_id"
+    t.string "event_type", null: false
+    t.string "previous_status"
+    t.string "new_status"
+    t.datetime "occurred_at", null: false
+    t.text "description"
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_cmdb_lifecycle_events_on_actor_id"
+    t.index ["cmdb_configuration_item_id", "occurred_at"], name: "idx_cmdb_lifecycle_chronology"
+    t.index ["cmdb_configuration_item_id"], name: "index_cmdb_lifecycle_events_on_cmdb_configuration_item_id"
+  end
+
+  create_table "cmdb_reconciliation_events", force: :cascade do |t|
+    t.bigint "cmdb_reconciliation_run_id", null: false
+    t.bigint "cmdb_configuration_item_id"
+    t.string "severity", default: "Information", null: false
+    t.string "event_type", null: false
+    t.string "source_record_type"
+    t.bigint "source_record_id"
+    t.text "message", null: false
+    t.datetime "occurred_at", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "index_cmdb_reconciliation_events_on_cmdb_configuration_item_id"
+    t.index ["cmdb_reconciliation_run_id", "occurred_at"], name: "idx_cmdb_reconciliation_chronology"
+    t.index ["cmdb_reconciliation_run_id"], name: "index_cmdb_reconciliation_events_on_cmdb_reconciliation_run_id"
+  end
+
+  create_table "cmdb_reconciliation_runs", force: :cascade do |t|
+    t.string "execution_identifier", null: false
+    t.string "source_system", null: false
+    t.string "status", default: "Pending", null: false
+    t.string "trigger_type", default: "Manual", null: false
+    t.bigint "initiated_by_id"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.integer "records_examined", default: 0, null: false
+    t.integer "records_created", default: 0, null: false
+    t.integer "records_updated", default: 0, null: false
+    t.integer "records_unchanged", default: 0, null: false
+    t.integer "records_skipped", default: 0, null: false
+    t.integer "records_failed", default: 0, null: false
+    t.text "summary"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["execution_identifier"], name: "index_cmdb_reconciliation_runs_on_execution_identifier", unique: true
+    t.index ["initiated_by_id"], name: "index_cmdb_reconciliation_runs_on_initiated_by_id"
+    t.index ["source_system", "status"], name: "index_cmdb_reconciliation_runs_on_source_system_and_status"
+    t.check_constraint "records_examined >= 0 AND records_created >= 0 AND records_updated >= 0 AND records_unchanged >= 0 AND records_skipped >= 0 AND records_failed >= 0", name: "cmdb_run_nonnegative_counters"
+    t.check_constraint "status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying, 'Cancelled'::character varying]::text[])", name: "cmdb_run_valid_status"
+  end
+
+  create_table "cmdb_relationship_types", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "inverse_name", null: false
+    t.text "description"
+    t.boolean "active", default: true, null: false
+    t.boolean "directional", default: true, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_cmdb_relationship_types_on_code", unique: true
+  end
+
+  create_table "cmdb_relationships", force: :cascade do |t|
+    t.bigint "cmdb_relationship_type_id", null: false
+    t.bigint "source_ci_id", null: false
+    t.bigint "target_ci_id", null: false
+    t.string "status", default: "Active", null: false
+    t.string "source_system", default: "Manual", null: false
+    t.datetime "first_observed_at"
+    t.datetime "last_observed_at"
+    t.text "description"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_relationship_type_id"], name: "index_cmdb_relationships_on_cmdb_relationship_type_id"
+    t.index ["source_ci_id", "target_ci_id", "cmdb_relationship_type_id"], name: "idx_cmdb_relationship_identity", unique: true
+    t.index ["source_ci_id"], name: "index_cmdb_relationships_on_source_ci_id"
+    t.index ["target_ci_id"], name: "index_cmdb_relationships_on_target_ci_id"
+    t.check_constraint "source_ci_id <> target_ci_id", name: "cmdb_relationship_no_self_reference"
+  end
+
+  create_table "cmdb_service_dependencies", force: :cascade do |t|
+    t.bigint "cmdb_business_service_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.string "dependency_type", default: "Required", null: false
+    t.string "status", default: "Active", null: false
+    t.text "description"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_business_service_id", "cmdb_configuration_item_id"], name: "idx_cmdb_service_dependency_identity", unique: true
+    t.index ["cmdb_business_service_id"], name: "index_cmdb_service_dependencies_on_cmdb_business_service_id"
+    t.index ["cmdb_configuration_item_id"], name: "index_cmdb_service_dependencies_on_cmdb_configuration_item_id"
+  end
+
+  create_table "cmdb_source_references", force: :cascade do |t|
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.string "source_system", null: false
+    t.string "source_record_type", null: false
+    t.bigint "source_record_id", null: false
+    t.string "external_identifier"
+    t.string "status", default: "Active", null: false
+    t.datetime "first_seen_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.bigint "last_reconciliation_run_id"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "index_cmdb_source_references_on_cmdb_configuration_item_id"
+    t.index ["last_reconciliation_run_id"], name: "index_cmdb_source_references_on_last_reconciliation_run_id"
+    t.index ["source_system", "source_record_type", "source_record_id"], name: "idx_cmdb_source_identity", unique: true
+    t.check_constraint "source_record_id > 0", name: "cmdb_source_positive_id"
+  end
 
   create_table "directory_configuration_audits", force: :cascade do |t|
     t.bigint "directory_forest_id", null: false
@@ -997,6 +1201,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_212108) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "cmdb_configuration_items", "cmdb_ci_types"
+  add_foreign_key "cmdb_governance_events", "users", column: "actor_id"
+  add_foreign_key "cmdb_lifecycle_events", "cmdb_configuration_items"
+  add_foreign_key "cmdb_lifecycle_events", "users", column: "actor_id"
+  add_foreign_key "cmdb_reconciliation_events", "cmdb_configuration_items"
+  add_foreign_key "cmdb_reconciliation_events", "cmdb_reconciliation_runs"
+  add_foreign_key "cmdb_reconciliation_runs", "users", column: "initiated_by_id"
+  add_foreign_key "cmdb_relationships", "cmdb_configuration_items", column: "source_ci_id"
+  add_foreign_key "cmdb_relationships", "cmdb_configuration_items", column: "target_ci_id"
+  add_foreign_key "cmdb_relationships", "cmdb_relationship_types"
+  add_foreign_key "cmdb_service_dependencies", "cmdb_business_services"
+  add_foreign_key "cmdb_service_dependencies", "cmdb_configuration_items"
+  add_foreign_key "cmdb_source_references", "cmdb_configuration_items"
+  add_foreign_key "cmdb_source_references", "cmdb_reconciliation_runs", column: "last_reconciliation_run_id"
   add_foreign_key "directory_configuration_audits", "directory_domains"
   add_foreign_key "directory_configuration_audits", "directory_forests"
   add_foreign_key "directory_discovery_events", "directory_discovery_runs"

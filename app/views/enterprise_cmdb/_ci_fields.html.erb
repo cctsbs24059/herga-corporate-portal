@@ -1,0 +1,33 @@
+<div class="row g-3 mb-3">
+  <% %i[owner support_group location].each do |field| %>
+    <div class="col-md-4">
+      <%= label_tag field, field.to_s.humanize, class: "form-label" %>
+      <%= text_field_tag field, item&.public_send(field),
+          class: "form-control", maxlength: 255 %>
+    </div>
+  <% end %>
+
+  <div class="col-md-6">
+    <%= label_tag :criticality, "Criticality", class: "form-label" %>
+    <%= select_tag :criticality,
+        options_for_select(
+          %w[Unknown Critical High Medium Low],
+          item&.criticality || "Unknown"
+        ), class: "form-select" %>
+  </div>
+
+  <div class="col-md-6">
+    <%= label_tag :environment, "Environment", class: "form-label" %>
+    <%= select_tag :environment,
+        options_for_select(
+          %w[Unknown Production Development Test Staging DisasterRecovery Lab],
+          item&.environment || "Unknown"
+        ), class: "form-select" %>
+  </div>
+
+  <div class="col-12">
+    <%= label_tag :description, "Description", class: "form-label" %>
+    <%= text_area_tag :description, item&.description,
+        class: "form-control", rows: 3 %>
+  </div>
+</div>

@@ -1,0 +1,20 @@
+<div class="d-flex justify-content-between align-items-center mt-3">
+  <span class="small text-muted">
+    <%= number_with_delimiter(@total_records) %> records |
+    Page <%= @page %> of <%= @total_pages %>
+  </span>
+
+  <div class="btn-group">
+    <% if @page > 1 %>
+      <%= link_to "Previous",
+          url_for(request.query_parameters.merge(page: @page - 1)),
+          class: "btn btn-sm btn-outline-secondary" %>
+    <% end %>
+
+    <% if @page < @total_pages %>
+      <%= link_to "Next",
+          url_for(request.query_parameters.merge(page: @page + 1)),
+          class: "btn btn-sm btn-outline-secondary" %>
+    <% end %>
+  </div>
+</div>

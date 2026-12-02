@@ -1,0 +1,88 @@
+<% provide(:title, "Dependency Explorer") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4>Dependency Explorer</h4>
+  <p>Root CI: <%= link_to @item.name, enterprise_cmdb_item_path(@item) %></p>
+
+  <%= form_with url: enterprise_cmdb_graph_path(@item),
+      method: :get, local: true, class: "row g-3 mb-4" do %>
+
+    <div class="col-md-4">
+      <%= select_tag :direction,
+          options_for_select(
+            [["Supporting dependencies", "downstream"],
+             ["Potentially dependent CIs", "upstream"]],
+            @direction
+          ), class: "form-select" %>
+    </div>
+
+    <div class="col-md-2">
+      <%= number_field_tag :depth, @depth,
+          min: 1, max: 10, class: "form-control" %>
+    </div>
+
+    <div class="col-md-4 form-check">
+      <%= check_box_tag :all_relationships, "1",
+          @all_relationships, class: "form-check-input" %>
+      <%= label_tag :all_relationships, "Include structural relationships",
+          class: "form-check-label" %>
+    </div>
+
+    <div class="col-auto">
+      <%= submit_tag "Explore", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <div class="alert alert-secondary">
+    <%= @graph[:reached_count] %> reachable configuration items.
+    Maximum traversal depth: <%= @depth %>.
+    <% if @graph[:truncated] %>
+      Node limit reached; results are incomplete.
+    <% end %>
+  </div>
+
+  <div class="card">
+    <div class="card-header fw-semibold">Relationship Traversal</div>
+    <div class="card-body">
+      <div class="border border-primary rounded p-3 mb-3">
+        <strong>Root:</strong> <%= @item.name %>
+      </div>
+
+      <% @graph[:nodes].group_by { |node| node[:depth] }.sort.each do |depth, nodes| %>
+        <div class="border-start border-3 ps-3 mb-4">
+          <h6 class="text-muted">Level <%= depth %> — <%= nodes.size %> CIs</h6>
+
+          <% nodes.each do |node| %>
+            <% item = @graph_items[node[:ci_id]] %>
+            <% parent = @graph_items[node[:reached_from_ci_id]] %>
+
+            <% if item %>
+              <div class="card mb-2">
+                <div class="card-body py-2">
+                  <div class="small text-muted">
+                    <%= parent&.name %> |
+                    <%= node[:relationship_type].to_s.humanize %>
+                  </div>
+
+                  <%= link_to item.name, enterprise_cmdb_item_path(item),
+                      class: "fw-semibold" %>
+
+                  <span class="small text-muted">
+                    — <%= item.cmdb_ci_type.name %>
+                  </span>
+                </div>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <p class="small text-muted mt-3">
+    This explorer presents a bounded traversal, not an exhaustive
+    enumeration of every possible dependency path.
+  </p>
+</div>

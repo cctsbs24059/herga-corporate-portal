@@ -1,0 +1,222 @@
+<% provide(:title, @item.name) %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h3><%= @item.name %></h3>
+      <div class="text-muted text-break mb-3">
+        <%= @item.ci_identifier %>
+      </div>
+
+      <%= cmdb_status_badge(@item.status) %>
+      <%= cmdb_status_badge(@item.criticality) %>
+
+      <div class="row mt-4">
+        <% {
+          "Classification" => @item.cmdb_ci_type.name,
+          "Canonical Identity" => @item.canonical_key,
+          "FQDN" => @item.fqdn,
+          "Environment" => @item.environment,
+          "Owner" => @item.owner,
+          "Support Group" => @item.support_group,
+          "Location" => @item.location,
+          "Management Source" => @item.management_source,
+          "First Discovered" => @item.first_discovered_at,
+          "Last Reconciled" => @item.last_discovered_at
+        }.each do |label, value| %>
+          <div class="col-md-6 col-xl-4 mb-3">
+            <div class="small text-muted"><%= label %></div>
+            <div class="text-break"><%= cmdb_value(value) %></div>
+          </div>
+        <% end %>
+      </div>
+
+      <p><%= @item.description %></p>
+
+      <div class="d-flex flex-wrap gap-2">
+        <%= link_to "Dependencies",
+            enterprise_cmdb_graph_path(@item, direction: "downstream"),
+            class: "btn btn-outline-primary" %>
+
+        <%= link_to "Dependent Configuration Items",
+            enterprise_cmdb_graph_path(@item, direction: "upstream"),
+            class: "btn btn-outline-primary" %>
+
+        <%= link_to "Impact Analysis",
+            enterprise_cmdb_impact_path(@item),
+            class: "btn btn-outline-danger" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Source Evidence</div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Source System</th>
+            <th>Source Model</th>
+            <th>Record ID</th>
+            <th>Status</th>
+            <th>Last Seen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @references.each do |reference| %>
+            <tr>
+              <td><%= reference.source_system %></td>
+              <td><%= reference.source_record_type %></td>
+              <td><%= reference.source_record_id %></td>
+              <td><%= cmdb_status_badge(reference.status) %></td>
+              <td><%= reference.last_seen_at %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <% [
+    ["Outgoing Relationships", @outgoing, :target_ci],
+    ["Incoming Relationships", @incoming, :source_ci]
+  ].each do |heading, relationships, endpoint| %>
+    <div class="card mb-4">
+      <div class="card-header fw-semibold"><%= heading %></div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Related CI</th>
+              <th>Relationship</th>
+              <th>Status</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% relationships.each do |relationship| %>
+              <% related = relationship.public_send(endpoint) %>
+              <tr>
+                <td><%= link_to related.name, enterprise_cmdb_item_path(related) %></td>
+                <td><%= relationship.cmdb_relationship_type.name %></td>
+                <td><%= cmdb_status_badge(relationship.status) %></td>
+                <td><%= relationship.source_system %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer small text-muted">First 100 relationships.</div>
+    </div>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Business Service Associations</div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Dependency</th>
+            <th>Status</th>
+            <th>Review State</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @dependencies.each do |dependency| %>
+            <tr>
+              <td>
+                <%= link_to dependency.cmdb_business_service.name,
+                    enterprise_cmdb_service_path(dependency.cmdb_business_service) %>
+              </td>
+              <td><%= dependency.dependency_type %></td>
+              <td><%= cmdb_status_badge(dependency.status) %></td>
+              <td><%= dependency.metadata["review_state"] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <% if portal_can?(:infrastructure_manage) %>
+    <% unless @item.retired? %>
+      <div class="card mb-4">
+        <div class="card-header fw-semibold">Ownership and Governance</div>
+        <div class="card-body">
+          <%= form_with url: cmdb_governance_update_item_path(@item),
+              method: :patch, local: true do %>
+            <%= render "ci_fields", item: @item %>
+            <%= render "rationale" %>
+            <%= submit_tag "Save Governance Decision", class: "btn btn-primary" %>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header fw-semibold">Classification Management</div>
+        <div class="card-body">
+          <%= form_with url: cmdb_governance_reclassify_item_path(@item),
+              method: :patch, local: true do %>
+            <div class="mb-3">
+              <%= select_tag :classification,
+                  options_for_select(
+                    @types.map { |t| ["#{t.category} — #{t.name}", t.code] },
+                    @item.cmdb_ci_type.code
+                  ), class: "form-select" %>
+            </div>
+            <%= render "rationale" %>
+            <%= submit_tag "Apply Classification", class: "btn btn-primary" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <div class="card mb-4">
+      <div class="card-header fw-semibold">Lifecycle Management</div>
+      <div class="card-body">
+        <%= form_with url: cmdb_governance_transition_item_path(@item),
+            method: :patch, local: true do %>
+          <div class="mb-3">
+            <%= select_tag :status,
+                options_for_select(
+                  %w[Planned Active Inactive Retired Unknown], @item.status
+                ), class: "form-select" %>
+          </div>
+          <%= render "rationale" %>
+          <%= submit_tag "Apply Lifecycle Decision", class: "btn btn-outline-danger" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card">
+    <div class="card-header fw-semibold">Lifecycle History</div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Occurred</th>
+            <th>Event</th>
+            <th>Previous</th>
+            <th>New</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @lifecycle_events.each do |event| %>
+            <tr>
+              <td><%= event.occurred_at %></td>
+              <td><%= event.event_type %></td>
+              <td><%= event.previous_status %></td>
+              <td><%= event.new_status %></td>
+              <td><%= event.description %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,10 @@
 # HERGA Corporate Portal - Recurring Background Jobs
 # Assessment job is registered but disabled by default via its environment flag.
 development:
+  cmdb_enterprise_reconciliation:
+    class: CmdbReconciliationJob
+    queue: default
+    schedule: every 30 minutes
   infrastructure_connectivity_monitoring:
     class: Infrastructure::ScheduledConnectivityJob
     schedule: every 15 minutes

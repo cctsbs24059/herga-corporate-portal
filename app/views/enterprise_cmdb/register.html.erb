@@ -1,0 +1,35 @@
+<% provide(:title, "Register Configuration Item") %>
+
+<div class="container py-4">
+  <%= render "navigation" %>
+
+  <div class="card">
+    <div class="card-header fw-semibold">Manual CI Registration</div>
+    <div class="card-body">
+      <%= form_with url: cmdb_governance_register_path,
+          method: :post, local: true do %>
+
+        <div class="mb-3">
+          <%= label_tag :name, "Configuration item name", class: "form-label" %>
+          <%= text_field_tag :name, nil,
+              class: "form-control", required: true, maxlength: 255 %>
+        </div>
+
+        <div class="mb-3">
+          <%= label_tag :classification, "Classification", class: "form-label" %>
+          <%= select_tag :classification,
+              options_for_select(
+                @types.map { |t| ["#{t.category} — #{t.name}", t.code] }
+              ), include_blank: "Select classification",
+              required: true, class: "form-select" %>
+        </div>
+
+        <%= render "ci_fields", item: nil %>
+        <%= render "rationale" %>
+
+        <%= submit_tag "Register Planned Configuration Item",
+            class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+</div>
