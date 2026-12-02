@@ -823,3 +823,20 @@
   </div>
 
 </div>
+
+<% if portal_can?(:infrastructure_read) %>
+  <div class="container-fluid px-3 px-lg-4 pb-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="fw-bold">Discovered Infrastructure Resources</h5>
+        <p class="text-muted">
+          Review enterprise services, virtualisation resources
+          and configuration observations associated with this asset.
+        </p>
+        <%= link_to "Open Infrastructure Resource Profile",
+            enterprise_infrastructure_asset_path(id: @asset.id),
+            class: "btn btn-outline-primary" %>
+      </div>
+    </div>
+  </div>
+<% end %>

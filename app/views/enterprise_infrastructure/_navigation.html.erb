@@ -1,0 +1,26 @@
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <%= link_to "Management Centre",
+      enterprise_infrastructure_path,
+      class: "btn btn-outline-primary btn-sm" %>
+
+  <%= link_to "Infrastructure Assets",
+      infrastructure_assets_path,
+      class: "btn btn-outline-secondary btn-sm" %>
+
+  <%= link_to "Service Inventory",
+      enterprise_infrastructure_inventory_path(dataset: "services"),
+      class: "btn btn-outline-primary btn-sm" %>
+
+  <%= link_to "Virtualisation",
+      enterprise_infrastructure_inventory_path(dataset: "topology"),
+      class: "btn btn-outline-primary btn-sm" %>
+
+  <%= link_to "Service Configurations",
+      enterprise_infrastructure_inventory_path(dataset: "configurations"),
+      class: "btn btn-outline-primary btn-sm" %>
+
+  <%= link_to "Discovery History",
+      enterprise_infrastructure_discovery_path,
+      class: "btn btn-outline-secondary btn-sm" %>
+</div>

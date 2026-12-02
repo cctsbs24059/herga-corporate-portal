@@ -162,6 +162,33 @@ Rails.application.routes.draw do
   # 5. INFRASTRUCTURE ASSET MANAGEMENT
   # ==========================================================
 
+  # Stage 5i WP5 - Enterprise Infrastructure Management
+  get "enterprise_infrastructure",
+      to: "enterprise_infrastructure#index",
+      as: :enterprise_infrastructure
+
+  get "enterprise_infrastructure/discovery",
+      to: "enterprise_infrastructure#discovery",
+      as: :enterprise_infrastructure_discovery
+
+  get "enterprise_infrastructure/assets/:id",
+      to: "enterprise_infrastructure#asset",
+      as: :enterprise_infrastructure_asset,
+      constraints: { id: /[1-9][0-9]*/ }
+
+  get "enterprise_infrastructure/inventory/:dataset",
+      to: "enterprise_infrastructure#inventory",
+      as: :enterprise_infrastructure_inventory,
+      constraints: { dataset: /services|topology|configurations/ }
+
+  get "enterprise_infrastructure/inventory/:dataset/:id",
+      to: "enterprise_infrastructure#show",
+      as: :enterprise_infrastructure_record,
+      constraints: {
+        dataset: /services|topology|configurations/,
+        id: /[1-9][0-9]*/
+      }
+
   resources :infrastructure_discovery_runs,
             only: %i[index show create] do
     post :cancel, on: :member

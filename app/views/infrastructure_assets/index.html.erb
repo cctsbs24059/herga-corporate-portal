@@ -33,6 +33,19 @@
     </div>
   </div>
 
+  <% if portal_can?(:infrastructure_read) %>
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="fw-bold">Enterprise Infrastructure Management Centre</h5>
+        <p class="text-muted">
+          Explore discovered enterprise services, Hyper-V topology
+          and infrastructure configuration records.
+        </p>
+        <%= render "enterprise_infrastructure/navigation" %>
+      </div>
+    </div>
+  <% end %>
+
   <%= render "enterprise_directory" %>
 
   <!-- Asset Summary -->

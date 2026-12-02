@@ -1,0 +1,120 @@
+
+<% content_for :title, @title %>
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+  <h2 class="fw-bold"><%= @title %></h2>
+  <p class="text-muted">Search and review retained infrastructure observations.</p>
+
+  <%= render "navigation" %>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <%= form_with url: enterprise_infrastructure_inventory_path(dataset: @dataset),
+          method: :get, local: true do %>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-lg-5">
+            <%= label_tag :q, "Resource or hostname", class: "form-label" %>
+            <%= text_field_tag :q, @query,
+                class: "form-control", maxlength: 100 %>
+          </div>
+
+          <div class="col-lg-4">
+            <% if @dataset == "services" %>
+              <%= label_tag :service_code, "Service type", class: "form-label" %>
+              <%= select_tag :service_code,
+                  options_for_select(
+                    [["All services", ""]] +
+                    @service_types.map { |type| [type.name, type.code] },
+                    @service_code
+                  ), class: "form-select" %>
+            <% else %>
+              <%= label_tag :resource_type, "Resource type", class: "form-label" %>
+              <%= select_tag :resource_type,
+                  options_for_select(
+                    [["All resource types", ""]] +
+                    @resource_types.map { |type| [type.underscore.humanize, type] },
+                    @resource_type
+                  ), class: "form-select" %>
+            <% end %>
+          </div>
+
+          <%= hidden_field_tag :asset_id, @asset_id %>
+
+          <div class="col-lg-3 d-flex gap-2">
+            <%= submit_tag "Search", class: "btn btn-primary" %>
+            <%= link_to "Reset",
+                enterprise_infrastructure_inventory_path(dataset: @dataset),
+                class: "btn btn-outline-secondary" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @asset_id.present? %>
+    <div class="alert alert-secondary">
+      Inventory filtered by infrastructure asset ID <%= @asset_id %>.
+    </div>
+  <% end %>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+      <strong><%= number_with_delimiter(@records.total_entries) %> records</strong>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Resource</th>
+            <th>Infrastructure Asset</th>
+            <th>Type</th>
+            <th>Last Observed</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @records.each do |record| %>
+            <tr>
+              <td class="fw-semibold"><%= record.name %></td>
+              <td>
+                <%= link_to record.infrastructure_asset.hostname,
+                    enterprise_infrastructure_asset_path(
+                      id: record.infrastructure_asset_id
+                    ) %>
+              </td>
+              <td>
+                <% if @dataset == "services" %>
+                  <%= record.infrastructure_service_type.name %>
+                  <span class="badge bg-secondary"><%= record.status %></span>
+                <% else %>
+                  <%= record.resource_type.underscore.humanize %>
+                <% end %>
+              </td>
+              <td class="small"><%= record.last_observed_at %></td>
+              <td class="text-end">
+                <%= link_to "Details",
+                    enterprise_infrastructure_record_path(
+                      dataset: @dataset, id: record.id
+                    ), class: "btn btn-sm btn-outline-primary" %>
+              </td>
+            </tr>
+          <% end %>
+
+          <% if @records.empty? %>
+            <tr>
+              <td colspan="5" class="text-center text-muted py-5">
+                No matching infrastructure records.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer bg-white">
+      <%= will_paginate @records %>
+    </div>
+  </div>
+</div>

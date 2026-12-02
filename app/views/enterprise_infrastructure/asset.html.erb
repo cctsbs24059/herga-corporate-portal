@@ -1,0 +1,125 @@
+
+<% content_for :title, "#{@asset.hostname} - Infrastructure Profile" %>
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+  <h2 class="fw-bold"><%= @asset.hostname %></h2>
+  <p class="text-muted">Enterprise Infrastructure Resource Profile</p>
+
+  <%= render "navigation" %>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <div class="row g-3">
+        <% [
+          ["FQDN", @asset.fqdn],
+          ["Asset Type", @asset.asset_type],
+          ["Operating System", @asset.operating_system],
+          ["Lifecycle Status", @asset.status]
+        ].each do |label, value| %>
+          <div class="col-md-3">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fw-semibold"><%= value.presence || "Not recorded" %></div>
+          </div>
+        <% end %>
+      </div>
+
+      <%= link_to "Open Existing Asset Record",
+          infrastructure_asset_path(@asset),
+          class: "btn btn-outline-primary btn-sm mt-3" %>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Service Instances", @service_counts.values.sum, "services"],
+      ["Topology Resources", @topology_counts.values.sum, "topology"],
+      ["Configuration Records", @configuration_counts.values.sum, "configurations"]
+    ].each do |label, count, dataset| %>
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <div class="fs-2 fw-bold"><%= count %></div>
+
+            <%= link_to "View Inventory",
+                enterprise_infrastructure_inventory_path(
+                  dataset: dataset, asset_id: @asset.id
+                ), class: "btn btn-sm btn-outline-primary mt-2" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white">
+      <h5 class="fw-bold mb-0">Discovered Services</h5>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr><th>Service</th><th>Category</th><th>Instances</th></tr>
+        </thead>
+        <tbody>
+          <% @service_types.each do |type| %>
+            <tr>
+              <td>
+                <%= link_to type.name,
+                    enterprise_infrastructure_inventory_path(
+                      dataset: "services",
+                      asset_id: @asset.id,
+                      service_code: type.code
+                    ) %>
+              </td>
+              <td><%= type.category %></td>
+              <td><%= @service_counts.fetch(type.id, 0) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @service_types.empty? %>
+      <div class="card-body text-muted">No service observations recorded.</div>
+    <% end %>
+  </div>
+
+  <% [
+    ["Virtualisation Resources", @topology_counts, "topology"],
+    ["Service Configuration Resources", @configuration_counts, "configurations"]
+  ].each do |heading, counts, dataset| %>
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white">
+        <h5 class="fw-bold mb-0"><%= heading %></h5>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Resource Type</th><th>Records</th></tr>
+          </thead>
+          <tbody>
+            <% counts.sort.each do |type, count| %>
+              <tr>
+                <td>
+                  <%= link_to type.underscore.humanize,
+                      enterprise_infrastructure_inventory_path(
+                        dataset: dataset,
+                        asset_id: @asset.id,
+                        resource_type: type
+                      ) %>
+                </td>
+                <td><%= count %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if counts.empty? %>
+        <div class="card-body text-muted">No observations recorded.</div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

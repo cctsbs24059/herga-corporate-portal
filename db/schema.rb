@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_192743) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_212108) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -591,6 +591,64 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_192743) do
     t.index ["period_end", "assessment_status"], name: "index_infra_availability_assessments_reporting"
   end
 
+  create_table "infrastructure_configuration_observations", force: :cascade do |t|
+    t.bigint "infrastructure_configuration_run_id", null: false
+    t.bigint "infrastructure_asset_id"
+    t.string "target_hostname", null: false
+    t.string "reported_fqdn"
+    t.string "status", null: false
+    t.string "identity_status", null: false
+    t.datetime "observed_at", null: false
+    t.jsonb "resources", default: [], null: false
+    t.jsonb "component_checks", default: [], null: false
+    t.jsonb "diagnostics", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["infrastructure_asset_id"], name: "idx_ic_obs_asset"
+    t.index ["infrastructure_configuration_run_id", "target_hostname"], name: "idx_ic_obs_run_target", unique: true
+    t.index ["infrastructure_configuration_run_id"], name: "idx_ic_obs_run"
+  end
+
+  create_table "infrastructure_configuration_resources", force: :cascade do |t|
+    t.bigint "infrastructure_asset_id", null: false
+    t.bigint "last_discovery_run_id", null: false
+    t.string "resource_type", null: false
+    t.string "external_id", null: false
+    t.string "name", null: false
+    t.jsonb "properties", default: {}, null: false
+    t.datetime "first_observed_at", null: false
+    t.datetime "last_observed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["infrastructure_asset_id", "resource_type", "external_id"], name: "idx_ic_res_identity", unique: true
+    t.index ["infrastructure_asset_id"], name: "idx_ic_res_asset"
+    t.index ["last_discovery_run_id"], name: "idx_ic_res_last_run"
+    t.index ["resource_type"], name: "idx_ic_res_type"
+  end
+
+  create_table "infrastructure_configuration_runs", force: :cascade do |t|
+    t.bigint "infrastructure_discovery_collector_id", null: false
+    t.string "execution_identifier", null: false
+    t.string "source_digest", null: false
+    t.string "status", null: false
+    t.datetime "started_at", null: false
+    t.datetime "completed_at", null: false
+    t.integer "targets_total", default: 0, null: false
+    t.integer "targets_successful", default: 0, null: false
+    t.integer "targets_partial", default: 0, null: false
+    t.integer "targets_failed", default: 0, null: false
+    t.integer "targets_quarantined", default: 0, null: false
+    t.integer "resources_observed", default: 0, null: false
+    t.integer "resources_reconciled", default: 0, null: false
+    t.integer "resources_quarantined", default: 0, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["execution_identifier"], name: "idx_ic_runs_execution", unique: true
+    t.index ["infrastructure_discovery_collector_id"], name: "idx_ic_runs_collector"
+    t.index ["source_digest"], name: "idx_ic_runs_digest", unique: true
+  end
+
   create_table "infrastructure_connectivity_results", force: :cascade do |t|
     t.bigint "infrastructure_asset_id", null: false
     t.bigint "infrastructure_monitoring_run_id"
@@ -605,6 +663,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_192743) do
     t.index ["infrastructure_asset_id", "checked_at"], name: "index_connectivity_results_on_asset_and_checked_at"
     t.index ["infrastructure_asset_id"], name: "idx_on_infrastructure_asset_id_a336a50ee8"
     t.index ["infrastructure_monitoring_run_id"], name: "idx_on_infrastructure_monitoring_run_id_881504039e"
+  end
+
+  create_table "infrastructure_discovery_collectors", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "collector_type", null: false
+    t.string "status", default: "Active", null: false
+    t.datetime "last_seen_at"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_infrastructure_discovery_collectors_on_name", unique: true
+  end
+
+  create_table "infrastructure_discovery_targets", force: :cascade do |t|
+    t.bigint "infrastructure_asset_id"
+    t.string "hostname", null: false
+    t.string "protocol", null: false
+    t.integer "port", null: false
+    t.string "target_type", null: false
+    t.string "status", default: "Active", null: false
+    t.boolean "discovery_enabled", default: false, null: false
+    t.string "credential_reference"
+    t.string "expected_machine_identity"
+    t.datetime "last_discovered_at"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hostname", "protocol", "port"], name: "idx_infrastructure_discovery_target_identity", unique: true
+    t.index ["infrastructure_asset_id"], name: "idx_on_infrastructure_asset_id_1ab4467401"
+    t.index ["status", "discovery_enabled"], name: "idx_infrastructure_discovery_target_readiness"
+    t.check_constraint "port >= 1 AND port <= 65535", name: "chk_discovery_target_port"
   end
 
   create_table "infrastructure_incident_events", force: :cascade do |t|
@@ -766,6 +855,125 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_192743) do
     t.index ["status", "next_attempt_at"], name: "idx_infrastructure_notifications_delivery"
   end
 
+  create_table "infrastructure_service_discovery_runs", force: :cascade do |t|
+    t.bigint "infrastructure_discovery_collector_id", null: false
+    t.string "execution_identifier", null: false
+    t.string "source_digest", null: false
+    t.string "status", default: "Pending", null: false
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.integer "targets_total", default: 0, null: false
+    t.integer "targets_successful", default: 0, null: false
+    t.integer "targets_partial", default: 0, null: false
+    t.integer "targets_failed", default: 0, null: false
+    t.integer "targets_unmatched", default: 0, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["execution_identifier"], name: "idx_isdr_execution", unique: true
+    t.index ["infrastructure_discovery_collector_id"], name: "idx_isdr_collector"
+    t.index ["source_digest"], name: "idx_isdr_digest", unique: true
+  end
+
+  create_table "infrastructure_service_instances", force: :cascade do |t|
+    t.bigint "infrastructure_asset_id", null: false
+    t.bigint "infrastructure_service_type_id", null: false
+    t.bigint "last_discovery_run_id"
+    t.string "instance_key", null: false
+    t.string "name", null: false
+    t.string "status", default: "Unknown", null: false
+    t.string "source", null: false
+    t.datetime "first_observed_at"
+    t.datetime "last_observed_at"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["infrastructure_asset_id", "infrastructure_service_type_id", "instance_key"], name: "idx_isi_unique_identity", unique: true
+    t.index ["infrastructure_asset_id"], name: "idx_isi_asset"
+    t.index ["infrastructure_service_type_id"], name: "idx_isi_type"
+    t.index ["last_discovery_run_id"], name: "idx_isi_last_run"
+  end
+
+  create_table "infrastructure_service_observations", force: :cascade do |t|
+    t.bigint "infrastructure_service_discovery_run_id", null: false
+    t.bigint "infrastructure_asset_id"
+    t.string "target_hostname", null: false
+    t.string "status", null: false
+    t.datetime "observed_at", null: false
+    t.jsonb "hardware", default: {}, null: false
+    t.jsonb "operating_system", default: {}, null: false
+    t.jsonb "installed_features", default: [], null: false
+    t.jsonb "windows_services", default: [], null: false
+    t.jsonb "diagnostics", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["infrastructure_asset_id"], name: "idx_iso_asset"
+    t.index ["infrastructure_service_discovery_run_id", "target_hostname"], name: "idx_iso_run_target", unique: true
+    t.index ["infrastructure_service_discovery_run_id"], name: "idx_iso_run"
+  end
+
+  create_table "infrastructure_service_types", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "category", null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_infrastructure_service_types_on_code", unique: true
+  end
+
+  create_table "infrastructure_topology_observations", force: :cascade do |t|
+    t.bigint "infrastructure_topology_run_id", null: false
+    t.bigint "infrastructure_asset_id"
+    t.string "target_hostname", null: false
+    t.string "status", null: false
+    t.datetime "observed_at", null: false
+    t.jsonb "resources", default: [], null: false
+    t.jsonb "diagnostics", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["infrastructure_asset_id"], name: "idx_ito_asset"
+    t.index ["infrastructure_topology_run_id", "target_hostname"], name: "idx_ito_target", unique: true
+    t.index ["infrastructure_topology_run_id"], name: "idx_ito_run"
+  end
+
+  create_table "infrastructure_topology_resources", force: :cascade do |t|
+    t.bigint "infrastructure_asset_id", null: false
+    t.bigint "last_discovery_run_id", null: false
+    t.string "resource_type", null: false
+    t.string "resource_key", null: false
+    t.string "name", null: false
+    t.string "parent_key"
+    t.jsonb "properties", default: {}, null: false
+    t.datetime "first_observed_at", null: false
+    t.datetime "last_observed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["infrastructure_asset_id", "resource_type", "resource_key"], name: "idx_itres_identity", unique: true
+    t.index ["infrastructure_asset_id"], name: "idx_itres_asset"
+    t.index ["last_discovery_run_id"], name: "idx_itres_run"
+    t.index ["resource_type"], name: "idx_itres_type"
+  end
+
+  create_table "infrastructure_topology_runs", force: :cascade do |t|
+    t.bigint "infrastructure_discovery_collector_id", null: false
+    t.string "execution_identifier", null: false
+    t.string "source_digest", null: false
+    t.string "status", null: false
+    t.integer "targets_total", default: 0, null: false
+    t.integer "targets_successful", default: 0, null: false
+    t.integer "targets_partial", default: 0, null: false
+    t.integer "targets_failed", default: 0, null: false
+    t.integer "targets_unmatched", default: 0, null: false
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["execution_identifier"], name: "idx_itr_execution", unique: true
+    t.index ["infrastructure_discovery_collector_id"], name: "idx_itr_collector"
+    t.index ["source_digest"], name: "idx_itr_digest", unique: true
+  end
+
   create_table "portal_applications", force: :cascade do |t|
     t.string "name"
     t.text "description"
@@ -822,8 +1030,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_192743) do
   add_foreign_key "infrastructure_availability_alerts", "infrastructure_assets"
   add_foreign_key "infrastructure_availability_alerts", "users", column: "acknowledged_by_id"
   add_foreign_key "infrastructure_availability_assessments", "infrastructure_assets"
+  add_foreign_key "infrastructure_configuration_observations", "infrastructure_assets"
+  add_foreign_key "infrastructure_configuration_observations", "infrastructure_configuration_runs"
+  add_foreign_key "infrastructure_configuration_resources", "infrastructure_assets"
+  add_foreign_key "infrastructure_configuration_resources", "infrastructure_configuration_runs", column: "last_discovery_run_id"
+  add_foreign_key "infrastructure_configuration_runs", "infrastructure_discovery_collectors"
   add_foreign_key "infrastructure_connectivity_results", "infrastructure_assets"
   add_foreign_key "infrastructure_connectivity_results", "infrastructure_monitoring_runs"
+  add_foreign_key "infrastructure_discovery_targets", "infrastructure_assets"
   add_foreign_key "infrastructure_incident_events", "infrastructure_incidents"
   add_foreign_key "infrastructure_incident_events", "users"
   add_foreign_key "infrastructure_incidents", "infrastructure_assets"
@@ -834,4 +1048,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_192743) do
   add_foreign_key "infrastructure_notification_legal_hold_events", "infrastructure_notification_legal_holds", column: "notification_legal_hold_id"
   add_foreign_key "infrastructure_notification_legal_holds", "infrastructure_notifications"
   add_foreign_key "infrastructure_notification_retention_events", "infrastructure_notification_retention_policies", column: "notification_retention_policy_id"
+  add_foreign_key "infrastructure_service_discovery_runs", "infrastructure_discovery_collectors"
+  add_foreign_key "infrastructure_service_instances", "infrastructure_assets"
+  add_foreign_key "infrastructure_service_instances", "infrastructure_service_discovery_runs", column: "last_discovery_run_id"
+  add_foreign_key "infrastructure_service_instances", "infrastructure_service_types"
+  add_foreign_key "infrastructure_service_observations", "infrastructure_assets"
+  add_foreign_key "infrastructure_service_observations", "infrastructure_service_discovery_runs"
+  add_foreign_key "infrastructure_topology_observations", "infrastructure_assets"
+  add_foreign_key "infrastructure_topology_observations", "infrastructure_topology_runs"
+  add_foreign_key "infrastructure_topology_resources", "infrastructure_assets"
+  add_foreign_key "infrastructure_topology_resources", "infrastructure_topology_runs", column: "last_discovery_run_id"
+  add_foreign_key "infrastructure_topology_runs", "infrastructure_discovery_collectors"
 end

@@ -1,0 +1,161 @@
+
+<% content_for :title, "Enterprise Infrastructure Management" %>
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+  <div class="mb-4">
+    <h2 class="fw-bold mb-1">Enterprise Infrastructure Management</h2>
+    <p class="text-muted">
+      HERGA.NET service inventory, virtualisation and configuration intelligence
+    </p>
+  </div>
+
+  <%= render "navigation" %>
+
+  <div class="alert alert-info">
+    This centre presents the latest retained discovery observations.
+    Recorded service states and configurations are not real-time
+    availability measurements.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Infrastructure Assets", :assets, "hdd-network"],
+      ["Service Catalogue Types", :service_types, "collection"],
+      ["Service Instances", :service_instances, "gear"],
+      ["Hyper-V Hosts", :hyperv_hosts, "server"],
+      ["VM Host Records", :virtual_machines, "pc-display"],
+      ["Virtual Switches", :virtual_switches, "diagram-3"],
+      ["Topology Resources", :topology_resources, "boxes"],
+      ["Configuration Records", :configuration_resources, "database"]
+    ].each do |label, key, icon| %>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="small text-muted mb-2">
+              <i class="bi bi-<%= icon %> me-1"></i>
+              <%= label %>
+            </div>
+            <div class="fs-2 fw-bold text-primary">
+              <%= number_with_delimiter(@summary.fetch(key)) %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <%= render "operational_navigation" %>
+
+  <%= render "discovery_coverage" %>
+
+  <div class="row g-4 mb-4">
+    <div class="col-xl-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white py-3">
+          <h5 class="fw-bold mb-0">Enterprise Service Catalogue</h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Category</th>
+                <th>Service</th>
+                <th class="text-end">Instances</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @summary[:service_breakdown].each do |service| %>
+                <tr>
+                  <td><%= service[:category] %></td>
+                  <td>
+                    <%= link_to service[:name],
+                        enterprise_infrastructure_inventory_path(
+                          dataset: "services",
+                          service_code: service[:code]
+                        ) %>
+                  </td>
+                  <td class="text-end">
+                    <%= service[:count] %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-5">
+      <% [
+        ["Virtualisation Topology", :topology_breakdown, "topology"],
+        ["Service Configurations", :configuration_breakdown, "configurations"]
+      ].each do |heading, key, dataset| %>
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0"><%= heading %></h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr><th>Resource Type</th><th class="text-end">Records</th></tr>
+              </thead>
+              <tbody>
+                <% @summary[key].each do |type, count| %>
+                  <tr>
+                    <td>
+                      <%= link_to type.underscore.humanize,
+                          enterprise_infrastructure_inventory_path(
+                            dataset: dataset, resource_type: type
+                          ) %>
+                    </td>
+                    <td class="text-end"><%= count %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h5 class="fw-bold mb-0">Discovery Execution Overview</h5>
+    </div>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Discovery Component</th>
+            <th>Executions</th>
+            <th>Latest Status</th>
+            <th>Latest Completion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @summary[:discovery_history].each do |item| %>
+            <tr>
+              <td><%= item[:label] %></td>
+              <td><%= item[:total] %></td>
+              <td>
+                <% status = item[:latest]&.status || "Not Executed" %>
+                <span class="badge bg-<%= status == "Successful" ? "success" : "secondary" %>">
+                  <%= status %>
+                </span>
+              </td>
+              <td><%= item[:latest]&.completed_at || "Not available" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="small text-muted">
+    Virtual machines are counted as host-scoped observations.
+    Historical records are retained and are not automatically removed
+    when absent from subsequent discovery executions.
+    Linux and SNMPv3 discovery are outside the current development scope.
+  </p>
+</div>
