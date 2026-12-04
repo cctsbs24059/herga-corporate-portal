@@ -1,0 +1,61 @@
+<% content_for :title, "Known Error Database" %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+  <h2 class="fw-bold">Enterprise Known Error Database</h2>
+  <p class="text-muted">Documented root causes and operational workarounds</p>
+
+  <%= render "navigation" %>
+
+  <%= form_with url: enterprise_known_errors_path,
+      method: :get, class: "input-group mb-4" do |f| %>
+    <%= f.text_field :q, value: @query,
+        placeholder: "Search known errors and workarounds",
+        class: "form-control" %>
+    <%= f.submit "Search", class: "btn btn-primary" %>
+  <% end %>
+
+  <% @known_errors.each do |error| %>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h5 class="fw-bold"><%= error.title %></h5>
+        <span class="badge bg-secondary"><%= error.status %></span>
+
+        <p class="mt-3">
+          Problem:
+          <%= link_to error.itsm_problem.itsm_ticket.ticket_number,
+              enterprise_problem_path(error.itsm_problem.itsm_ticket) %>
+        </p>
+
+        <h6>Description</h6>
+        <%= simple_format(error.description) %>
+
+        <h6>Operational workaround</h6>
+        <%= simple_format(error.workaround) %>
+
+        <% if error.published_at %>
+          <p class="text-muted">Published: <%= error.published_at %></p>
+        <% end %>
+
+        <% if portal_can?(:itsm_manage) && error.status != "Retired" %>
+          <%= form_with url: enterprise_known_error_operation_path(error),
+              scope: :operation do |f| %>
+            <div class="mb-3">
+              <%= f.select :status,
+                  error.status == "Draft" ? %w[Published Retired] : %w[Retired],
+                  {}, class: "form-select" %>
+            </div>
+            <%= render "rationale", f: f %>
+            <%= f.submit "Update Publication Status",
+                class: "btn btn-outline-primary" %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @known_errors.empty? %>
+    <div class="alert alert-secondary">No known errors found.</div>
+  <% end %>
+
+  <%= render "pagination", destination: enterprise_known_errors_path %>
+</div>

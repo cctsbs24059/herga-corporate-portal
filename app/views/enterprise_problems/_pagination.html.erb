@@ -1,0 +1,17 @@
+<div class="d-flex justify-content-between align-items-center mt-3">
+  <span class="text-muted">
+    Records: <%= @total %> | Page <%= @page %>
+  </span>
+  <div class="btn-group">
+    <% if @page > 1 %>
+      <%= link_to "Previous",
+          "#{destination}?#{request.query_parameters.merge(page: @page - 1).to_query}",
+          class: "btn btn-outline-secondary" %>
+    <% end %>
+    <% if @page * 25 < @total && @page < 10000 %>
+      <%= link_to "Next",
+          "#{destination}?#{request.query_parameters.merge(page: @page + 1).to_query}",
+          class: "btn btn-outline-secondary" %>
+    <% end %>
+  </div>
+</div>

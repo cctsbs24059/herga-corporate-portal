@@ -1,0 +1,31 @@
+<% content_for :title, "Enterprise Service Requests" %>
+<div class="container-fluid py-4">
+  <h2 class="fw-bold">Enterprise Service Request Register</h2>
+  <%= render "navigation" %>
+
+  <div class="row g-3 mb-4">
+    <% %i[total outstanding pending_approval assigned
+          in_fulfilment fulfilled closed cancelled].each do |key| %>
+      <div class="col-6 col-md-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <small class="text-muted"><%= key.to_s.humanize %></small>
+            <div class="fs-2 fw-bold"><%= @summary.fetch(key) %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <%= link_to "Pending Approval Queue",
+      enterprise_service_requests_path(approval: "Pending"),
+      class: "btn btn-outline-warning mb-3" %>
+
+  <% if params[:approval] == "Pending" %>
+    <div class="alert alert-warning">Showing requests awaiting approval.</div>
+  <% end %>
+
+  <%= render "register",
+      destination: enterprise_service_requests_path,
+      management: true %>
+</div>

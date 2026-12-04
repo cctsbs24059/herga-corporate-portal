@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_181726) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_184938) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1178,6 +1178,270 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_181726) do
     t.index ["source_digest"], name: "idx_itr_digest", unique: true
   end
 
+  create_table "itsm_administration_events", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.string "subject_type", null: false
+    t.bigint "subject_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_itsm_administration_events_on_actor_id"
+    t.index ["occurred_at"], name: "index_itsm_administration_events_on_occurred_at"
+    t.index ["subject_type", "subject_id"], name: "idx_itsm_admin_subject"
+    t.check_constraint "subject_id > 0", name: "chk_itsm_admin_subject_id"
+    t.check_constraint "subject_type::text = ANY (ARRAY['ItsmAssignmentGroup'::character varying, 'ItsmGroupMembership'::character varying, 'ItsmSlaPolicy'::character varying]::text[])", name: "chk_itsm_admin_subject_type"
+  end
+
+  create_table "itsm_assignment_groups", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.bigint "manager_id"
+    t.boolean "active", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_itsm_assignment_groups_on_code", unique: true
+    t.index ["manager_id"], name: "index_itsm_assignment_groups_on_manager_id"
+  end
+
+  create_table "itsm_categories", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "ticket_type", null: false
+    t.bigint "parent_id"
+    t.text "description"
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_itsm_categories_on_code", unique: true
+    t.index ["parent_id"], name: "index_itsm_categories_on_parent_id"
+  end
+
+  create_table "itsm_group_memberships", force: :cascade do |t|
+    t.bigint "itsm_assignment_group_id", null: false
+    t.bigint "user_id", null: false
+    t.string "membership_role", default: "Member", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itsm_assignment_group_id", "user_id"], name: "idx_itsm_group_member", unique: true
+    t.index ["itsm_assignment_group_id"], name: "index_itsm_group_memberships_on_itsm_assignment_group_id"
+    t.index ["user_id"], name: "index_itsm_group_memberships_on_user_id"
+  end
+
+  create_table "itsm_incidents", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.datetime "detected_at"
+    t.datetime "service_restored_at"
+    t.boolean "major_incident", default: false, null: false
+    t.text "symptoms"
+    t.text "workaround"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itsm_ticket_id"], name: "index_itsm_incidents_on_itsm_ticket_id", unique: true
+  end
+
+  create_table "itsm_known_errors", force: :cascade do |t|
+    t.bigint "itsm_problem_id", null: false
+    t.string "title", null: false
+    t.text "description", null: false
+    t.text "workaround", null: false
+    t.string "status", default: "Draft", null: false
+    t.bigint "published_by_id"
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itsm_problem_id"], name: "index_itsm_known_errors_on_itsm_problem_id"
+    t.index ["published_by_id"], name: "index_itsm_known_errors_on_published_by_id"
+  end
+
+  create_table "itsm_problems", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.text "root_cause"
+    t.text "workaround"
+    t.text "permanent_resolution"
+    t.datetime "root_cause_identified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itsm_ticket_id"], name: "index_itsm_problems_on_itsm_ticket_id", unique: true
+  end
+
+  create_table "itsm_service_catalogue_items", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.text "description", null: false
+    t.string "status", default: "Draft", null: false
+    t.boolean "approval_required", default: true, null: false
+    t.bigint "cmdb_business_service_id"
+    t.bigint "itsm_assignment_group_id"
+    t.jsonb "request_schema", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_business_service_id"], name: "index_itsm_service_catalogue_items_on_cmdb_business_service_id"
+    t.index ["code"], name: "index_itsm_service_catalogue_items_on_code", unique: true
+    t.index ["itsm_assignment_group_id"], name: "index_itsm_service_catalogue_items_on_itsm_assignment_group_id"
+  end
+
+  create_table "itsm_service_requests", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.bigint "itsm_service_catalogue_item_id"
+    t.string "approval_status", default: "NotRequested", null: false
+    t.jsonb "request_parameters", default: {}, null: false
+    t.text "fulfilment_summary"
+    t.datetime "fulfilled_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itsm_service_catalogue_item_id"], name: "index_itsm_service_requests_on_itsm_service_catalogue_item_id"
+    t.index ["itsm_ticket_id"], name: "index_itsm_service_requests_on_itsm_ticket_id", unique: true
+  end
+
+  create_table "itsm_sla_measurements", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.bigint "itsm_sla_policy_id", null: false
+    t.string "metric", null: false
+    t.string "status", default: "Running", null: false
+    t.datetime "started_at", null: false
+    t.datetime "due_at", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itsm_sla_policy_id"], name: "index_itsm_sla_measurements_on_itsm_sla_policy_id"
+    t.index ["itsm_ticket_id", "itsm_sla_policy_id", "metric"], name: "idx_itsm_sla_measurement", unique: true
+    t.index ["itsm_ticket_id"], name: "index_itsm_sla_measurements_on_itsm_ticket_id"
+    t.check_constraint "due_at >= started_at", name: "chk_itsm_sla_due"
+  end
+
+  create_table "itsm_sla_policies", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "ticket_type", null: false
+    t.string "priority", null: false
+    t.integer "response_minutes", null: false
+    t.integer "resolution_minutes", null: false
+    t.boolean "active", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_itsm_sla_policies_on_code", unique: true
+    t.index ["ticket_type", "priority"], name: "idx_itsm_unique_active_sla", unique: true, where: "(active = true)"
+    t.check_constraint "response_minutes > 0 AND resolution_minutes >= response_minutes", name: "chk_itsm_sla_targets"
+  end
+
+  create_table "itsm_ticket_assignments", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.bigint "itsm_assignment_group_id", null: false
+    t.bigint "assigned_to_id"
+    t.bigint "assigned_by_id", null: false
+    t.datetime "assigned_at", null: false
+    t.datetime "ended_at"
+    t.text "reason", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assigned_by_id"], name: "index_itsm_ticket_assignments_on_assigned_by_id"
+    t.index ["assigned_to_id"], name: "index_itsm_ticket_assignments_on_assigned_to_id"
+    t.index ["itsm_assignment_group_id"], name: "index_itsm_ticket_assignments_on_itsm_assignment_group_id"
+    t.index ["itsm_ticket_id"], name: "idx_itsm_current_assignment", unique: true, where: "(ended_at IS NULL)"
+    t.index ["itsm_ticket_id"], name: "index_itsm_ticket_assignments_on_itsm_ticket_id"
+    t.check_constraint "ended_at IS NULL OR ended_at >= assigned_at", name: "chk_itsm_assignment_period"
+  end
+
+  create_table "itsm_ticket_cis", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.string "relationship_type", default: "Related", null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "index_itsm_ticket_cis_on_cmdb_configuration_item_id"
+    t.index ["itsm_ticket_id", "cmdb_configuration_item_id"], name: "idx_itsm_ticket_ci", unique: true
+    t.index ["itsm_ticket_id"], name: "index_itsm_ticket_cis_on_itsm_ticket_id"
+  end
+
+  create_table "itsm_ticket_comments", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.bigint "author_id", null: false
+    t.text "body", null: false
+    t.string "visibility", default: "Internal", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_itsm_ticket_comments_on_author_id"
+    t.index ["itsm_ticket_id"], name: "index_itsm_ticket_comments_on_itsm_ticket_id"
+    t.check_constraint "visibility::text = ANY (ARRAY['Public'::character varying, 'Internal'::character varying]::text[])", name: "chk_itsm_comment_visibility"
+  end
+
+  create_table "itsm_ticket_events", force: :cascade do |t|
+    t.bigint "itsm_ticket_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "event_type", null: false
+    t.text "description", null: false
+    t.datetime "occurred_at", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_itsm_ticket_events_on_actor_id"
+    t.index ["itsm_ticket_id"], name: "index_itsm_ticket_events_on_itsm_ticket_id"
+    t.index ["occurred_at"], name: "index_itsm_ticket_events_on_occurred_at"
+  end
+
+  create_table "itsm_ticket_relationships", force: :cascade do |t|
+    t.bigint "source_ticket_id", null: false
+    t.bigint "target_ticket_id", null: false
+    t.bigint "created_by_id", null: false
+    t.string "relationship_type", null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_itsm_ticket_relationships_on_created_by_id"
+    t.index ["source_ticket_id", "target_ticket_id", "relationship_type"], name: "idx_itsm_ticket_relationship", unique: true
+    t.index ["source_ticket_id"], name: "index_itsm_ticket_relationships_on_source_ticket_id"
+    t.index ["target_ticket_id"], name: "index_itsm_ticket_relationships_on_target_ticket_id"
+    t.check_constraint "source_ticket_id <> target_ticket_id", name: "chk_itsm_relationship_not_self"
+  end
+
+  create_table "itsm_tickets", force: :cascade do |t|
+    t.string "ticket_number", null: false
+    t.string "ticket_type", null: false
+    t.string "short_description", limit: 200, null: false
+    t.text "description", null: false
+    t.string "status", default: "New", null: false
+    t.string "impact", default: "Medium", null: false
+    t.string "urgency", default: "Medium", null: false
+    t.string "priority", default: "P3", null: false
+    t.bigint "requested_by_id", null: false
+    t.bigint "opened_by_id", null: false
+    t.bigint "assigned_to_id"
+    t.bigint "itsm_category_id"
+    t.bigint "itsm_assignment_group_id"
+    t.bigint "cmdb_business_service_id"
+    t.datetime "opened_at", null: false
+    t.datetime "first_response_at"
+    t.datetime "resolved_at"
+    t.datetime "closed_at"
+    t.text "resolution_summary"
+    t.integer "lock_version", default: 0, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assigned_to_id"], name: "index_itsm_tickets_on_assigned_to_id"
+    t.index ["cmdb_business_service_id"], name: "index_itsm_tickets_on_cmdb_business_service_id"
+    t.index ["itsm_assignment_group_id"], name: "index_itsm_tickets_on_itsm_assignment_group_id"
+    t.index ["itsm_category_id"], name: "index_itsm_tickets_on_itsm_category_id"
+    t.index ["opened_at"], name: "index_itsm_tickets_on_opened_at"
+    t.index ["opened_by_id"], name: "index_itsm_tickets_on_opened_by_id"
+    t.index ["requested_by_id"], name: "index_itsm_tickets_on_requested_by_id"
+    t.index ["status", "priority"], name: "index_itsm_tickets_on_status_and_priority"
+    t.index ["ticket_number"], name: "index_itsm_tickets_on_ticket_number", unique: true
+    t.index ["ticket_type", "status"], name: "index_itsm_tickets_on_ticket_type_and_status"
+    t.check_constraint "(impact::text = ANY (ARRAY['High'::character varying, 'Medium'::character varying, 'Low'::character varying]::text[])) AND (urgency::text = ANY (ARRAY['High'::character varying, 'Medium'::character varying, 'Low'::character varying]::text[]))", name: "chk_itsm_ticket_severity"
+    t.check_constraint "priority::text = ANY (ARRAY['P1'::character varying, 'P2'::character varying, 'P3'::character varying, 'P4'::character varying, 'P5'::character varying]::text[])", name: "chk_itsm_ticket_priority"
+    t.check_constraint "status::text = ANY (ARRAY['New'::character varying, 'Assigned'::character varying, 'InProgress'::character varying, 'Pending'::character varying, 'Resolved'::character varying, 'Closed'::character varying, 'Cancelled'::character varying]::text[])", name: "chk_itsm_ticket_status"
+    t.check_constraint "ticket_type::text = ANY (ARRAY['Incident'::character varying, 'ServiceRequest'::character varying, 'Problem'::character varying]::text[])", name: "chk_itsm_ticket_type"
+  end
+
   create_table "portal_applications", force: :cascade do |t|
     t.string "name"
     t.text "description"
@@ -1277,4 +1541,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_181726) do
   add_foreign_key "infrastructure_topology_resources", "infrastructure_assets"
   add_foreign_key "infrastructure_topology_resources", "infrastructure_topology_runs", column: "last_discovery_run_id"
   add_foreign_key "infrastructure_topology_runs", "infrastructure_discovery_collectors"
+  add_foreign_key "itsm_administration_events", "users", column: "actor_id"
+  add_foreign_key "itsm_assignment_groups", "users", column: "manager_id"
+  add_foreign_key "itsm_categories", "itsm_categories", column: "parent_id"
+  add_foreign_key "itsm_group_memberships", "itsm_assignment_groups"
+  add_foreign_key "itsm_group_memberships", "users"
+  add_foreign_key "itsm_incidents", "itsm_tickets"
+  add_foreign_key "itsm_known_errors", "itsm_problems"
+  add_foreign_key "itsm_known_errors", "users", column: "published_by_id"
+  add_foreign_key "itsm_problems", "itsm_tickets"
+  add_foreign_key "itsm_service_catalogue_items", "cmdb_business_services"
+  add_foreign_key "itsm_service_catalogue_items", "itsm_assignment_groups"
+  add_foreign_key "itsm_service_requests", "itsm_service_catalogue_items"
+  add_foreign_key "itsm_service_requests", "itsm_tickets"
+  add_foreign_key "itsm_sla_measurements", "itsm_sla_policies"
+  add_foreign_key "itsm_sla_measurements", "itsm_tickets"
+  add_foreign_key "itsm_ticket_assignments", "itsm_assignment_groups"
+  add_foreign_key "itsm_ticket_assignments", "itsm_tickets"
+  add_foreign_key "itsm_ticket_assignments", "users", column: "assigned_by_id"
+  add_foreign_key "itsm_ticket_assignments", "users", column: "assigned_to_id"
+  add_foreign_key "itsm_ticket_cis", "cmdb_configuration_items"
+  add_foreign_key "itsm_ticket_cis", "itsm_tickets"
+  add_foreign_key "itsm_ticket_comments", "itsm_tickets"
+  add_foreign_key "itsm_ticket_comments", "users", column: "author_id"
+  add_foreign_key "itsm_ticket_events", "itsm_tickets"
+  add_foreign_key "itsm_ticket_events", "users", column: "actor_id"
+  add_foreign_key "itsm_ticket_relationships", "itsm_tickets", column: "source_ticket_id"
+  add_foreign_key "itsm_ticket_relationships", "itsm_tickets", column: "target_ticket_id"
+  add_foreign_key "itsm_ticket_relationships", "users", column: "created_by_id"
+  add_foreign_key "itsm_tickets", "cmdb_business_services"
+  add_foreign_key "itsm_tickets", "itsm_assignment_groups"
+  add_foreign_key "itsm_tickets", "itsm_categories"
+  add_foreign_key "itsm_tickets", "users", column: "assigned_to_id"
+  add_foreign_key "itsm_tickets", "users", column: "opened_by_id"
+  add_foreign_key "itsm_tickets", "users", column: "requested_by_id"
 end

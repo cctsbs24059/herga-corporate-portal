@@ -1,0 +1,52 @@
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold">
+    Incident Communications and Work Notes
+  </div>
+
+  <div class="card-body">
+
+    <% if portal_can?(:itsm_manage) && @mutable %>
+      <%= form_with scope: :operation,
+          url: enterprise_itsm_incident_comment_path(@ticket.id),
+          local: true do |f| %>
+
+        <%= f.label :visibility, class: "form-label" %>
+        <%= f.select :visibility,
+            [["Internal work note", "Internal"], ["Public comment", "Public"]],
+            {}, class: "form-select mb-3" %>
+
+        <%= f.label :body, "Communication", class: "form-label" %>
+        <%= f.text_area :body,
+            required: true, maxlength: 20000,
+            rows: 4, class: "form-control mb-3" %>
+
+        <%= f.submit "Record Communication", class: "btn btn-primary" %>
+      <% end %>
+
+      <p class="small text-muted mt-2">
+        Public comments are classified for future requester access.
+        No external notification is sent.
+      </p>
+
+      <hr>
+    <% end %>
+
+    <% @comments.each do |comment| %>
+      <div class="border-bottom py-3">
+        <strong><%= comment.author.username %></strong>
+        <span class="badge bg-secondary"><%= comment.visibility %></span>
+
+        <div class="small text-muted">
+          <%= itsm_time(comment.created_at) %>
+        </div>
+
+        <div class="mt-2"><%= simple_format(comment.body) %></div>
+      </div>
+    <% end %>
+
+    <% if @comments.empty? %>
+      <p class="text-muted mb-0">No communications recorded.</p>
+    <% end %>
+
+  </div>
+</div>

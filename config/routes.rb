@@ -7,6 +7,193 @@
 
 Rails.application.routes.draw do
 
+  get "/enterprise_itsm/reporting",
+      to: "enterprise_itsm_reporting#index",
+      as: :enterprise_itsm_reporting
+
+  get "/enterprise_itsm/reporting/exposures",
+      to: "enterprise_itsm_reporting#exposures",
+      as: :enterprise_itsm_exposures
+
+  get "/enterprise_itsm/reporting/tickets/:id/impact",
+      to: "enterprise_itsm_reporting#ticket_impact",
+      as: :enterprise_itsm_ticket_impact
+
+  get "/enterprise_itsm/reporting/configuration_items/:id/history",
+      to: "enterprise_itsm_reporting#configuration_history",
+      as: :enterprise_itsm_ci_history
+
+
+
+  get "/enterprise_itsm/service_desk",
+      to: "enterprise_service_desk#index",
+      as: :enterprise_service_desk
+
+  get "/enterprise_itsm/service_desk/queues",
+      to: "enterprise_service_desk#queues",
+      as: :service_desk_queues
+
+  get "/enterprise_itsm/service_desk/groups",
+      to: "enterprise_service_desk#groups",
+      as: :service_desk_groups
+
+  get "/enterprise_itsm/service_desk/policies",
+      to: "enterprise_service_desk#policies",
+      as: :service_desk_policies
+
+  get "/enterprise_itsm/service_desk/escalations",
+      to: "enterprise_service_desk#escalations",
+      as: :service_desk_escalations
+
+  get "/enterprise_itsm/service_desk/audit",
+      to: "enterprise_service_desk#audit",
+      as: :service_desk_audit
+
+  post "/enterprise_itsm/service_desk/groups/:id/status",
+       to: "enterprise_service_desk#group_operation",
+       as: :service_desk_group_operation
+
+  post "/enterprise_itsm/service_desk/groups/:id/membership",
+       to: "enterprise_service_desk#membership_operation",
+       as: :service_desk_membership_operation
+
+  post "/enterprise_itsm/service_desk/policies",
+       to: "enterprise_service_desk#register_policy",
+       as: :service_desk_register_policy
+
+  post "/enterprise_itsm/service_desk/policies/:id/status",
+       to: "enterprise_service_desk#policy_operation",
+       as: :service_desk_policy_operation
+
+
+
+  get "enterprise_itsm/problems",
+      to: "enterprise_problems#index",
+      as: :enterprise_problems
+
+  get "enterprise_itsm/problems/new",
+      to: "enterprise_problems#new",
+      as: :new_enterprise_problem
+
+  get "enterprise_itsm/problems/recurring",
+      to: "enterprise_problems#recurring",
+      as: :recurring_enterprise_problems
+
+  post "enterprise_itsm/problems",
+       to: "enterprise_problems#create"
+
+  get "enterprise_itsm/problems/:id",
+      to: "enterprise_problems#show",
+      as: :enterprise_problem
+
+  post "enterprise_itsm/problems/:id/:action_name",
+       to: "enterprise_problems#operate",
+       constraints: {
+         action_name: /assign|transition|investigate|correlate|unlink_incident|link_ci|unlink_ci|comment|register_error/
+       },
+       as: :enterprise_problem_operation
+
+  get "enterprise_itsm/known_errors",
+      to: "enterprise_problems#known_errors",
+      as: :enterprise_known_errors
+
+  post "enterprise_itsm/known_errors/:id/transition",
+       to: "enterprise_problems#known_error_operation",
+       as: :enterprise_known_error_operation
+
+
+
+
+  # Stage 7 WP3B - Enterprise Service Request Management
+  get "service_portal", to: "service_requests#index",
+      as: :service_portal
+
+  get "service_portal/catalogue", to: "service_requests#catalogue",
+      as: :service_catalogue
+
+  get "service_portal/catalogue/:id/request",
+      to: "service_requests#new_request",
+      as: :new_service_request
+
+  post "service_portal/requests",
+       to: "service_requests#create",
+       as: :submit_service_request
+
+  get "service_portal/requests",
+      to: "service_requests#mine",
+      as: :my_service_requests
+
+  get "service_portal/requests/:id",
+      to: "service_requests#show",
+      as: :my_service_request
+
+  post "service_portal/requests/:id/comment",
+       to: "service_requests#communicate",
+       as: :communicate_service_request
+
+  post "service_portal/requests/:id/withdraw",
+       to: "service_requests#withdraw",
+       as: :withdraw_service_request
+
+  get "enterprise_itsm/requests",
+      to: "service_requests#register",
+      as: :enterprise_service_requests
+
+  get "enterprise_itsm/requests/:id",
+      to: "service_requests#workspace",
+      as: :enterprise_service_request
+
+  post "enterprise_itsm/requests/:id/:operation",
+       to: "service_requests#operate",
+       constraints: {
+         operation: /approve|assign|transition|comment|link_ci/
+       },
+       as: :enterprise_service_request_operation
+
+  get "enterprise_itsm/catalogue",
+      to: "service_requests#catalogue_admin",
+      as: :service_catalogue_admin
+
+  post "enterprise_itsm/catalogue/register",
+       to: "service_requests#catalogue_operation",
+       defaults: { operation: "register" },
+       as: :register_catalogue_item
+
+  post "enterprise_itsm/catalogue/:id/:operation",
+       to: "service_requests#catalogue_operation",
+       constraints: { operation: /update|transition/ },
+       as: :catalogue_item_operation
+
+  # Stage 7 WP2B - Enterprise IT Service Management
+  get "enterprise_itsm",
+      to: "enterprise_itsm#index",
+      as: :enterprise_itsm
+
+  get "enterprise_itsm/incidents",
+      to: "enterprise_itsm#incidents",
+      as: :enterprise_itsm_incidents
+
+  get "enterprise_itsm/incidents/new",
+      to: "enterprise_itsm#new_incident",
+      as: :new_enterprise_itsm_incident
+
+  post "enterprise_itsm/incidents",
+       to: "itsm_incident_operations#create"
+
+  get "enterprise_itsm/incidents/:id",
+      to: "enterprise_itsm#incident",
+      as: :enterprise_itsm_incident
+
+  %w[
+    transition priority major assign comment link_ci unlink_ci
+  ].each do |operation|
+    post "enterprise_itsm/incidents/:id/#{operation}",
+         to: "itsm_incident_operations##{operation}",
+         as: :"enterprise_itsm_incident_#{operation}"
+  end
+
+
+
   # ==========================================================
   # STAGE 6 - ENTERPRISE CONFIGURATION MANAGEMENT
   # ==========================================================

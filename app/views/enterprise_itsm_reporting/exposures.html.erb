@@ -1,0 +1,103 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4>Enterprise Business Service Exposure Register</h4>
+
+  <div class="alert alert-info">
+    Potential service exposures are derived from outstanding ITSM
+    tickets and CMDB dependency relationships. Approved dependencies
+    and unapproved candidates are reported separately.
+  </div>
+
+  <div class="d-flex gap-2 mb-3">
+    <% (1..3).each do |depth| %>
+      <%= link_to "Depth #{depth}",
+                  enterprise_itsm_exposures_path(depth: depth),
+                  class: "btn btn-outline-primary btn-sm" %>
+    <% end %>
+  </div>
+
+  <% if @exposure[:truncated] %>
+    <div class="alert alert-warning">
+      Assessment limits reached. Results may be incomplete.
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-4">
+    <%= render "metric",
+               label: "Eligible outstanding tickets",
+               value: @exposure[:eligible_tickets] %>
+
+    <%= render "metric",
+               label: "Tickets assessed",
+               value: @exposure[:assessed_tickets] %>
+
+    <%= render "metric",
+               label: "Approved service exposures",
+               value: @exposure[:confirmed_services].size %>
+
+    <%= render "metric",
+               label: "Candidate service exposures",
+               value: @exposure[:candidate_services].size %>
+  </div>
+
+  <% {
+    "Approved dependency exposures" => :confirmed_services,
+    "Unapproved dependency candidates" => :candidate_services
+  }.each do |heading, key| %>
+    <div class="card mb-4">
+      <div class="card-header bg-dark text-white">
+        <%= heading %>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Business service</th>
+              <th>Status</th>
+              <th>Criticality</th>
+              <th>Outstanding tickets</th>
+              <th>Critical tickets</th>
+              <th>Ticket references</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <% @exposure.fetch(key).each do |service| %>
+              <tr>
+                <td>
+                  <%= link_to service[:name],
+                              enterprise_cmdb_service_path(
+                                service[:service_id]
+                              ) %>
+                </td>
+                <td><%= service[:status] %></td>
+                <td><%= service[:criticality] %></td>
+                <td><%= service[:ticket_ids].size %></td>
+                <td><%= service[:critical_ticket_ids].size %></td>
+                <td>
+                  <% service[:ticket_ids].zip(
+                       service[:ticket_numbers]
+                     ).each do |id, number| %>
+                    <%= link_to number,
+                                enterprise_itsm_ticket_impact_path(id),
+                                class: "d-block" %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+
+            <% if @exposure.fetch(key).empty? %>
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">
+                  No exposures identified.
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+</div>

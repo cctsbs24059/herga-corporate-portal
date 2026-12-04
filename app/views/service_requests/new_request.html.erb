@@ -1,0 +1,22 @@
+<% content_for :title, "Submit Service Request" %>
+<div class="container py-4">
+  <h2 class="fw-bold">Submit Service Request</h2>
+  <%= render "navigation" %>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-bold"><%= @item.name %></div>
+    <div class="card-body">
+      <p><%= @item.description %></p>
+      <%= form_with url: submit_service_request_path,
+          scope: :request do |f| %>
+        <%= f.hidden_field :catalogue_item_id, value: @item.id %>
+        <%= f.label :description, "Business requirements",
+            class: "form-label" %>
+        <%= f.text_area :description, rows: 7,
+            required: true, minlength: 10, maxlength: 20000,
+            class: "form-control mb-3" %>
+        <%= f.submit "Submit Request", class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+</div>

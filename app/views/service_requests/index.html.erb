@@ -1,0 +1,38 @@
+<% content_for :title, "Employee Service Portal" %>
+<div class="container-fluid py-4">
+  <div class="bg-primary text-white rounded p-4 mb-4">
+    <h2 class="fw-bold">HERGA Employee Service Portal</h2>
+    <p class="mb-0">Enterprise technology services and request management</p>
+  </div>
+
+  <%= render "navigation" %>
+
+  <div class="row g-3">
+    <% [
+      ["Available Services", @catalogue_count, service_catalogue_path],
+      ["My Requests", @request_count, my_service_requests_path],
+      ["Outstanding Requests", @open_count, my_service_requests_path]
+    ].each do |label, count, destination| %>
+      <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <h6 class="text-muted"><%= label %></h6>
+            <div class="display-5 fw-bold"><%= count %></div>
+            <%= link_to "Open", destination,
+                class: "btn btn-primary mt-3" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card mt-4">
+    <div class="card-body">
+      <h5>Requesting enterprise services</h5>
+      <p class="mb-0">
+        Select an available service, describe your requirements,
+        and track approval and fulfilment through My Requests.
+      </p>
+    </div>
+  </div>
+</div>

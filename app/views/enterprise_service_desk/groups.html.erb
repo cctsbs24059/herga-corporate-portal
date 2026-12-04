@@ -1,0 +1,85 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+  <h4>Assignment Group Administration</h4>
+
+  <% @groups.each do |group| %>
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <strong><%= group.name %></strong>
+        <%= service_desk_badge(group.active? ? "Active" : "Inactive") %>
+      </div>
+
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <h6>Support personnel</h6>
+
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% @memberships.select { |m| m.itsm_assignment_group_id == group.id }.each do |membership| %>
+                  <tr>
+                    <td><%= membership.user.username %></td>
+                    <td><%= membership.membership_role %></td>
+                    <td><%= membership.active? ? "Active" : "Inactive" %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+
+            <% if portal_can?(:itsm_manage) %>
+              <%= form_with url: service_desk_group_operation_path(group),
+                            scope: :operation,
+                            local: true do |f| %>
+                <%= f.hidden_field :active, value: (!group.active?).to_s %>
+                <%= render "rationale", form: f %>
+                <%= f.submit group.active? ? "Deactivate group" : "Activate group",
+                             class: "btn btn-outline-primary btn-sm" %>
+              <% end %>
+            <% end %>
+          </div>
+
+          <% if portal_can?(:itsm_manage) %>
+            <div class="col-lg-6 border-start">
+              <h6>Configure support membership</h6>
+
+              <%= form_with url: service_desk_membership_operation_path(group),
+                            scope: :operation,
+                            local: true do |f| %>
+                <div class="mb-2">
+                  <%= f.label :user_id, "Application user", class: "form-label" %>
+                  <%= f.collection_select :user_id, @users, :id, :username,
+                                          { include_blank: true },
+                                          required: true,
+                                          class: "form-select" %>
+                </div>
+
+                <div class="mb-2">
+                  <%= f.label :membership_role, class: "form-label" %>
+                  <%= f.select :membership_role, ItsmGroupMembership::ROLES,
+                               {}, class: "form-select" %>
+                </div>
+
+                <div class="mb-2">
+                  <%= f.label :active, "Membership status", class: "form-label" %>
+                  <%= f.select :active,
+                               [["Active", "true"], ["Inactive", "false"]],
+                               {}, class: "form-select" %>
+                </div>
+
+                <%= render "rationale", form: f %>
+                <%= f.submit "Save membership", class: "btn btn-primary btn-sm" %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

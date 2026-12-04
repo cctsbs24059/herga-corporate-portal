@@ -1,0 +1,44 @@
+<div class="card mb-3">
+  <div class="card-header fw-bold">Communications</div>
+  <div class="card-body">
+    <% @comments.each do |comment| %>
+      <div class="border-bottom pb-3 mb-3">
+        <div class="small text-muted">
+          <%= comment.created_at %>
+          <span class="badge text-bg-secondary">
+            <%= comment.visibility %>
+          </span>
+        </div>
+        <%= simple_format(comment.body) %>
+      </div>
+    <% end %>
+
+    <% if @comments.empty? %>
+      <p class="text-muted">No communications recorded.</p>
+    <% end %>
+
+    <% unless %w[Closed Cancelled].include?(@ticket.status) %>
+      <% if !@management || portal_can?(:itsm_manage) %>
+        <%= form_with url: (
+            @management ?
+              enterprise_service_request_operation_path(
+                @ticket.id, "comment"
+              ) :
+              communicate_service_request_path(@ticket.id)
+          ), scope: :request do |f| %>
+
+          <% if @management %>
+            <%= f.select :visibility, %w[Public Internal],
+                {}, class: "form-select mb-2" %>
+          <% end %>
+
+          <%= f.text_area :body, required: true,
+              rows: 3, maxlength: 20000,
+              class: "form-control mb-2" %>
+          <%= f.submit "Add Communication",
+              class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

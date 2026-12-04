@@ -1,0 +1,202 @@
+<% if portal_can?(:itsm_read) %>
+  <div class="container-fluid pt-3">
+    <div class="card border-primary">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h5>Enterprise ITSM Intelligence</h5>
+          <p class="text-muted mb-0">
+            Management reporting, SLA performance and business service exposure.
+          </p>
+        </div>
+
+        <%= link_to "Management Reporting",
+                    enterprise_itsm_reporting_path,
+                    class: "btn btn-primary" %>
+
+        <%= link_to "Business Service Exposure",
+                    enterprise_itsm_exposures_path,
+                    class: "btn btn-outline-primary" %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<% if portal_can?(:itsm_read) %>
+  <div class="container-fluid pt-3">
+    <div class="card border-primary">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h5 class="mb-1">Enterprise Service Desk</h5>
+          <p class="text-muted mb-0">
+            Unified work queues, assignment governance, SLA management and escalations.
+          </p>
+        </div>
+
+        <%= link_to "Open Service Desk",
+                    enterprise_service_desk_path,
+                    class: "btn btn-primary" %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<% content_for :title, "Enterprise ITSM" %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+
+  <% if portal_can?(:itsm_read) %>
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="fw-bold">Enterprise Problem Management</h5>
+        <p class="text-muted">
+          Root cause investigation, incident correlation and known errors.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <%= link_to "Problem Register", enterprise_problems_path,
+              class: "btn btn-primary" %>
+          <%= link_to "Known Error Database", enterprise_known_errors_path,
+              class: "btn btn-outline-primary" %>
+          <%= link_to "Recurring Incident Candidates",
+              recurring_enterprise_problems_path,
+              class: "btn btn-outline-primary" %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Enterprise IT Service Management</h2>
+      <p class="text-muted mb-0">
+        HERGA.NET Enterprise Service Operations
+      </p>
+    </div>
+
+    <%= link_to "Corporate Dashboard", root_path,
+        class: "btn btn-outline-secondary" %>
+  </div>
+
+  <div class="card bg-primary text-white border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h4 class="fw-bold">Enterprise Service Management Centre</h4>
+      <p class="mb-0">
+        Centralised incident management, operational coordination
+        and configuration-aware service restoration.
+      </p>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Total incidents", :total, "primary"],
+      ["Outstanding incidents", :outstanding, "warning"],
+      ["Critical incidents", :critical, "danger"],
+      ["Major incidents", :major_incidents, "danger"],
+      ["In progress", :in_progress, "info"],
+      ["Unassigned", :unassigned, "secondary"],
+      ["Resolved", :resolved, "success"],
+      ["Closed", :closed, "dark"]
+    ].each do |label, key, colour| %>
+
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted small"><%= label %></div>
+            <h2 class="fw-bold text-<%= colour %> mb-0">
+              <%= @summary.fetch(key, 0) %>
+            </h2>
+          </div>
+        </div>
+      </div>
+
+    <% end %>
+  </div>
+
+  <% if @active_groups.zero? %>
+    <div class="alert alert-warning">
+      No active assignment groups are configured.
+      Incidents can be registered and investigated, but assignment
+      requires an active support group.
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body p-4">
+          <h5 class="fw-bold">Incident Management</h5>
+          <p class="text-muted">
+            Register, investigate, prioritise and resolve incidents.
+          </p>
+
+          <div class="d-flex flex-wrap gap-2">
+            <%= link_to "Incident Register",
+                enterprise_itsm_incidents_path,
+                class: "btn btn-primary" %>
+
+            <% if portal_can?(:itsm_manage) %>
+              <%= link_to "Register Incident",
+                  new_enterprise_itsm_incident_path,
+                  class: "btn btn-outline-primary" %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <% [
+      ["Service Requests", "#{@draft_catalogue} draft catalogue items"],
+      ["Problem Management", "Root cause and known error management"],
+      ["Service Desk and SLA", "#{@active_groups} active assignment groups"]
+    ].each do |name, description| %>
+
+      <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body p-4">
+            <h5 class="fw-bold"><%= name %></h5>
+            <p class="text-muted"><%= description %></p>
+            <span class="badge bg-secondary">Planned</span>
+          </div>
+        </div>
+      </div>
+
+    <% end %>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-bold">Recent Incidents</div>
+    <div class="card-body">
+      <%= render "incident_table", incidents: @recent_incidents %>
+    </div>
+  </div>
+
+</div>
+
+
+<%# WP3B Service Request Management %>
+<div class="container-fluid my-4">
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h4 class="fw-bold">Enterprise Service Request Management</h4>
+      <p class="text-muted">
+        Service catalogue, independent approvals,
+        operational assignment and request fulfilment.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <%= link_to "Enterprise Request Register",
+            enterprise_service_requests_path,
+            class: "btn btn-primary" %>
+        <%= link_to "Pending Approvals",
+            enterprise_service_requests_path(approval: "Pending"),
+            class: "btn btn-outline-warning" %>
+        <% if portal_can?(:itsm_manage) %>
+          <%= link_to "Catalogue Administration",
+              service_catalogue_admin_path,
+              class: "btn btn-outline-primary" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

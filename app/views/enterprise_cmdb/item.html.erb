@@ -1,3 +1,11 @@
+<% if portal_can?(:itsm_read) %>
+  <div class="container-fluid pt-3">
+    <%= link_to "ITSM Service History",
+                enterprise_itsm_ci_history_path(params[:id]),
+                class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
 <% provide(:title, @item.name) %>
 
 <div class="container-fluid py-4">

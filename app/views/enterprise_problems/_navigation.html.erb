@@ -1,0 +1,14 @@
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <%= link_to "Enterprise ITSM", enterprise_itsm_path,
+      class: "btn btn-outline-secondary" %>
+  <%= link_to "Problem Register", enterprise_problems_path,
+      class: "btn btn-outline-primary" %>
+  <%= link_to "Known Error Database", enterprise_known_errors_path,
+      class: "btn btn-outline-primary" %>
+  <%= link_to "Recurring Incidents", recurring_enterprise_problems_path,
+      class: "btn btn-outline-primary" %>
+  <% if portal_can?(:itsm_manage) %>
+    <%= link_to "Register Problem", new_enterprise_problem_path,
+        class: "btn btn-primary" %>
+  <% end %>
+</div>

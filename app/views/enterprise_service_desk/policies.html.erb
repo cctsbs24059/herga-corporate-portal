@@ -1,0 +1,96 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+  <h4>SLA Policy Management</h4>
+
+  <div class="alert alert-info">
+    Objectives use continuous elapsed time. New policies are registered
+    inactive and require explicit activation.
+  </div>
+
+  <% if portal_can?(:itsm_manage) %>
+    <div class="card mb-4">
+      <div class="card-header bg-dark text-white">
+        Register SLA policy
+      </div>
+      <div class="card-body">
+        <%= form_with url: service_desk_register_policy_path,
+                      scope: :policy,
+                      local: true do |f| %>
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <%= f.label :code, class: "form-label" %>
+              <%= f.text_field :code, required: true, class: "form-control" %>
+            </div>
+
+            <div class="col-md-5">
+              <%= f.label :name, class: "form-label" %>
+              <%= f.text_field :name, required: true, class: "form-control" %>
+            </div>
+
+            <div class="col-md-2">
+              <%= f.label :ticket_type, class: "form-label" %>
+              <%= f.select :ticket_type, %w[Incident ServiceRequest Problem],
+                           {}, class: "form-select" %>
+            </div>
+
+            <div class="col-md-2">
+              <%= f.label :priority, class: "form-label" %>
+              <%= f.select :priority, %w[P1 P2 P3 P4],
+                           {}, class: "form-select" %>
+            </div>
+
+            <div class="col-md-6">
+              <%= f.label :response_minutes, "Response target (minutes)", class: "form-label" %>
+              <%= f.number_field :response_minutes, min: 1, max: 525600,
+                                 required: true, class: "form-control" %>
+            </div>
+
+            <div class="col-md-6">
+              <%= f.label :resolution_minutes, "Resolution target (minutes)", class: "form-label" %>
+              <%= f.number_field :resolution_minutes, min: 1, max: 525600,
+                                 required: true, class: "form-control" %>
+            </div>
+          </div>
+
+          <%= render "rationale", form: f %>
+          <%= f.submit "Register inactive policy", class: "btn btn-primary" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% @policies.each do |policy| %>
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <strong><%= policy.code %> — <%= policy.name %></strong>
+        <%= service_desk_badge(policy.active? ? "Active" : "Inactive") %>
+      </div>
+
+      <div class="card-body">
+        <dl class="row">
+          <dt class="col-md-3">Classification</dt>
+          <dd class="col-md-9"><%= policy.ticket_type %> / <%= policy.priority %></dd>
+          <dt class="col-md-3">Response target</dt>
+          <dd class="col-md-9"><%= policy.response_minutes %> minutes</dd>
+          <dt class="col-md-3">Resolution target</dt>
+          <dd class="col-md-9"><%= policy.resolution_minutes %> minutes</dd>
+        </dl>
+
+        <% if portal_can?(:itsm_manage) %>
+          <%= form_with url: service_desk_policy_operation_path(policy),
+                        scope: :operation,
+                        local: true do |f| %>
+            <%= f.hidden_field :active, value: (!policy.active?).to_s %>
+            <%= render "rationale", form: f %>
+            <%= f.submit policy.active? ? "Deactivate policy" : "Activate policy",
+                         class: "btn btn-outline-primary btn-sm" %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @policies.empty? %>
+    <p class="text-muted">No SLA policies have been registered.</p>
+  <% end %>
+</div>

@@ -1,0 +1,111 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4>Ticket Impact Assessment — <%= @ticket.ticket_number %></h4>
+
+  <p><%= @ticket.short_description %></p>
+
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <%= link_to "Return to ticket",
+                reporting_ticket_path(@ticket),
+                class: "btn btn-outline-secondary btn-sm" %>
+
+    <% (1..5).each do |depth| %>
+      <%= link_to "Depth #{depth}",
+                  enterprise_itsm_ticket_impact_path(
+                    @ticket,
+                    depth: depth
+                  ),
+                  class: "btn btn-outline-primary btn-sm" %>
+    <% end %>
+  </div>
+
+  <div class="alert alert-info">
+    This assessment identifies potential dependency exposure.
+    It does not establish an actual service outage.
+    Current traversal depth: <%= @impact[:depth] %>.
+  </div>
+
+  <% if @impact[:truncated] %>
+    <div class="alert alert-warning">
+      Analysis limits were reached. Results may be incomplete.
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-4">
+    <%= render "metric",
+               label: "Direct CI associations",
+               value: @impact[:linked_ci_count] %>
+
+    <%= render "metric",
+               label: "Potentially affected CIs",
+               value: @impact[:potentially_affected_cis] %>
+
+    <%= render "metric",
+               label: "Approved service exposures",
+               value: @impact[:confirmed_services].size %>
+
+    <%= render "metric",
+               label: "Candidate service exposures",
+               value: @impact[:candidate_services].size %>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Direct configuration item associations
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Configuration item</th>
+            <th>Relationship</th>
+            <th>Potential CI population</th>
+            <th>Service history</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @impact[:direct_items].each do |item| %>
+            <tr>
+              <td>
+                <%= link_to item[:name],
+                            enterprise_cmdb_item_path(item[:ci_id]) %>
+              </td>
+              <td><%= item[:relationship_type] %></td>
+              <td><%= item[:potential_ci_count] %></td>
+              <td>
+                <%= link_to "Ticket history",
+                            enterprise_itsm_ci_history_path(item[:ci_id]),
+                            class: "btn btn-outline-primary btn-sm" %>
+              </td>
+            </tr>
+          <% end %>
+
+          <% if @impact[:direct_items].empty? %>
+            <tr>
+              <td colspan="4" class="text-center text-muted py-3">
+                No eligible configuration item associations.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <% @impact[:excluded_items].each do |item| %>
+    <div class="alert alert-secondary">
+      Excluded: <%= item[:name] %> — <%= item[:reason] %>
+    </div>
+  <% end %>
+
+  <%= render "service_exposures",
+             heading: "Approved business service dependency exposures",
+             services: @impact[:confirmed_services] %>
+
+  <%= render "service_exposures",
+             heading: "Unapproved dependency candidates",
+             services: @impact[:candidate_services] %>
+</div>

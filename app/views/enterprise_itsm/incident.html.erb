@@ -1,0 +1,91 @@
+<% content_for :title, @ticket.ticket_number %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-start gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold"><%= @ticket.short_description %></h2>
+      <p class="text-muted small text-break">
+        <%= @ticket.ticket_number %>
+      </p>
+
+      <%= itsm_priority_badge(@ticket.priority) %>
+      <%= itsm_status_badge(@ticket.status) %>
+
+      <% if @incident.major_incident? %>
+        <span class="badge bg-danger">Major Incident</span>
+      <% end %>
+    </div>
+
+    <%= link_to "Incident Register",
+        enterprise_itsm_incidents_path,
+        class: "btn btn-outline-secondary" %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white fw-bold">Incident Description</div>
+        <div class="card-body">
+          <%= simple_format(@ticket.description) %>
+
+          <h6 class="fw-bold mt-4">Symptoms</h6>
+          <%= simple_format(@incident.symptoms.presence || "Not recorded") %>
+
+          <% if @ticket.resolution_summary.present? %>
+            <h6 class="fw-bold mt-4">Resolution Summary</h6>
+            <%= simple_format(@ticket.resolution_summary) %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white fw-bold">Incident Information</div>
+        <div class="card-body">
+          <dl class="mb-0">
+            <% {
+              "Impact" => @ticket.impact,
+              "Urgency" => @ticket.urgency,
+              "Category" => @ticket.itsm_category&.name,
+              "Business service" => @ticket.cmdb_business_service&.name,
+              "Reported by" => @ticket.requested_by.username,
+              "Opened by" => @ticket.opened_by.username,
+              "Assignment group" => @ticket.itsm_assignment_group&.name,
+              "Assigned technician" => @ticket.assigned_to&.username,
+              "Opened" => itsm_time(@ticket.opened_at),
+              "Detected" => itsm_time(@incident.detected_at),
+              "First response" => itsm_time(@ticket.first_response_at),
+              "Service restored" => itsm_time(@incident.service_restored_at),
+              "Closed" => itsm_time(@ticket.closed_at)
+            }.each do |label, value| %>
+              <dt class="small text-muted"><%= label %></dt>
+              <dd><%= value.presence || "Not assigned" %></dd>
+            <% end %>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% if portal_can?(:itsm_manage) && @mutable %>
+    <%= render "incident_controls" %>
+  <% end %>
+
+  <%= render "configuration_items" %>
+  <%= render "communications" %>
+  <%= render "assignment_history" %>
+  <%= render "audit_history" %>
+
+</div>
+
+
+<% if portal_can?(:itsm_manage) %>
+  <div class="container-fluid px-4 py-3">
+    <%= link_to "Register Related Problem",
+        new_enterprise_problem_path(incident_id: @ticket.id),
+        class: "btn btn-outline-primary" %>
+  </div>
+<% end %>

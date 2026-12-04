@@ -1,0 +1,43 @@
+<% content_for :title, "Enterprise Service Catalogue" %>
+<div class="container-fluid py-4">
+  <h2 class="fw-bold">Enterprise Service Catalogue</h2>
+  <%= render "navigation" %>
+
+  <%= form_with url: service_catalogue_path,
+      method: :get, class: "d-flex gap-2 mb-4" do |f| %>
+    <%= f.search_field :q, value: params[:q],
+        placeholder: "Search available services",
+        class: "form-control" %>
+    <%= f.submit "Search", class: "btn btn-primary" %>
+  <% end %>
+
+  <div class="row g-3">
+    <% @items.each do |item| %>
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <small class="text-muted"><%= item.code %></small>
+            <h5 class="fw-bold mt-2"><%= item.name %></h5>
+            <p><%= item.description %></p>
+            <p class="small text-muted">
+              <%= item.approval_required? ?
+                  "Approval required" : "Standard fulfilment" %>
+            </p>
+            <%= link_to "Request Service",
+                new_service_request_path(item.id),
+                class: "btn btn-primary" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @items.empty? %>
+    <div class="alert alert-info">
+      No matching services are currently available.
+      Services must be published and supported by an active assignment group.
+    </div>
+  <% end %>
+
+  <%= render "pagination" %>
+</div>

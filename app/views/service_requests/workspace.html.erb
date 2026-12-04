@@ -1,0 +1,60 @@
+<% content_for :title, "Service Request Workspace" %>
+<div class="container-fluid py-4">
+  <h2 class="fw-bold">Enterprise Service Request Workspace</h2>
+  <%= render "navigation" %>
+
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <%= render "details" %>
+
+      <div class="card mb-3">
+        <div class="card-header fw-bold">Operational ownership</div>
+        <div class="card-body">
+          <p>Requester: <%= @ticket.requested_by.username %></p>
+          <p>Assignment group:
+            <%= @ticket.itsm_assignment_group&.name || "Unassigned" %>
+          </p>
+          <p class="mb-0">Assigned to:
+            <%= @ticket.assigned_to&.username || "Unassigned" %>
+          </p>
+        </div>
+      </div>
+
+      <%= render "communications" %>
+
+      <div class="card mb-3">
+        <div class="card-header fw-bold">Configuration items</div>
+        <div class="card-body">
+          <% @links.each do |link| %>
+            <div class="border-bottom py-2">
+              <%= link.cmdb_configuration_item.name %>
+              <span class="text-muted">
+                CI ID: <%= link.cmdb_configuration_item_id %>
+              </span>
+            </div>
+          <% end %>
+          <% if @links.empty? %>
+            <p class="text-muted mb-0">No associated configuration items.</p>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header fw-bold">Request audit history</div>
+        <div class="card-body">
+          <% @events.each do |event| %>
+            <div class="border-bottom py-2">
+              <strong><%= event.event_type %></strong>
+              <div class="small text-muted"><%= event.occurred_at %></div>
+              <p class="mb-0"><%= event.description %></p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <%= render "controls" %>
+    </div>
+  </div>
+</div>

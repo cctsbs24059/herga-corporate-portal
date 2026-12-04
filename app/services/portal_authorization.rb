@@ -19,8 +19,8 @@ class PortalAuthorization
   ROLE_PERMISSIONS = {
     portal_admin: %i[
       portal_read
-      infrastructure_read
-      infrastructure_manage
+      infrastructure_read itsm_read
+      infrastructure_manage itsm_manage
       governance_read
       governance_manage
       governance_evidence_read
@@ -33,8 +33,8 @@ class PortalAuthorization
 
     infrastructure_admin: %i[
       portal_read
-      infrastructure_read
-      infrastructure_manage
+      infrastructure_read itsm_read
+      infrastructure_manage itsm_manage
       directory_read
       directory_manage
       directory_discover
@@ -43,7 +43,7 @@ class PortalAuthorization
 
     security_admin: %i[
       portal_read
-      infrastructure_read
+      infrastructure_read itsm_read
       governance_read
       governance_manage
       governance_evidence_read
@@ -53,7 +53,7 @@ class PortalAuthorization
 
     auditor: %i[
       portal_read
-      infrastructure_read
+      infrastructure_read itsm_read
       governance_read
       governance_evidence_read
       directory_read

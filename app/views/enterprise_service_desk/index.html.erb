@@ -1,0 +1,104 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <div class="row g-3 mb-4">
+    <% {
+      "Outstanding tickets" => :outstanding,
+      "Unassigned tickets" => :unassigned,
+      "Critical tickets" => :critical,
+      "Approaching breach" => :approaching_breach,
+      "Open SLA breaches" => :open_breaches,
+      "Active support groups" => :active_groups,
+      "Active support memberships" => :active_memberships,
+      "Active SLA policies" => :active_policies
+    }.each do |label, key| %>
+      <div class="col-md-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="text-muted small"><%= label %></div>
+            <div class="display-6"><%= @summary.fetch(key) %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-dark text-white">
+          Operational workload
+        </div>
+        <div class="card-body">
+          <% {
+            "Incidents" => :incidents,
+            "Service requests" => :requests,
+            "Problems" => :problems
+          }.each do |label, key| %>
+            <div class="d-flex justify-content-between border-bottom py-3">
+              <span><%= label %></span>
+              <strong><%= @summary.fetch(key) %></strong>
+            </div>
+          <% end %>
+          <%= link_to "Open work queues", service_desk_queues_path,
+                      class: "btn btn-primary mt-3" %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-dark text-white">
+          SLA performance
+        </div>
+        <div class="card-body">
+          <% {
+            "Running objectives" => :running,
+            "Met objectives" => :met,
+            "Breached objectives" => :breached
+          }.each do |label, key| %>
+            <div class="d-flex justify-content-between border-bottom py-3">
+              <span><%= label %></span>
+              <strong><%= @summary.fetch(key) %></strong>
+            </div>
+          <% end %>
+          <%= link_to "Open escalation register",
+                      service_desk_escalations_path,
+                      class: "btn btn-primary mt-3" %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-dark text-white">
+      Assignment group workload
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Assignment group</th>
+            <th>Status</th>
+            <th>Outstanding workload</th>
+            <th>Queue</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @groups.each do |group| %>
+            <tr>
+              <td><%= group.name %></td>
+              <td><%= service_desk_badge(group.active? ? "Active" : "Inactive") %></td>
+              <td><%= @summary[:group_workload].fetch(group.id, 0) %></td>
+              <td>
+                <%= link_to "View queue",
+                            service_desk_queues_path(queue: "group", group_id: group.id),
+                            class: "btn btn-outline-primary btn-sm" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,110 @@
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold">
+    Configuration Item Associations
+  </div>
+
+  <div class="card-body">
+
+    <% if @ci_links.empty? %>
+      <p class="text-muted">No configuration items associated.</p>
+    <% end %>
+
+    <% @ci_links.each do |link| %>
+      <% ci = link.cmdb_configuration_item %>
+
+      <div class="border rounded p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <strong><%= ci.name %></strong>
+            <span class="badge bg-secondary">
+              <%= link.relationship_type %>
+            </span>
+            <div class="small text-muted text-break">
+              <%= ci.ci_identifier %>
+            </div>
+          </div>
+
+          <% if portal_can?(:infrastructure_read) %>
+            <%= link_to "Open CI",
+                enterprise_cmdb_item_path(ci.id),
+                class: "btn btn-sm btn-outline-primary" %>
+          <% end %>
+        </div>
+
+        <p class="small mt-2"><%= link.description %></p>
+
+        <% if portal_can?(:itsm_manage) && @mutable %>
+          <%= form_with scope: :operation,
+              url: enterprise_itsm_incident_unlink_ci_path(@ticket.id),
+              local: true do |f| %>
+
+            <%= f.hidden_field :ci_id, value: ci.id %>
+            <%= f.label :rationale, "Removal rationale", class: "form-label" %>
+            <%= f.text_field :rationale,
+                required: true, minlength: 10, maxlength: 2000,
+                class: "form-control mb-2" %>
+
+            <%= f.submit "Remove Association",
+                class: "btn btn-sm btn-outline-danger" %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if portal_can?(:itsm_manage) && @mutable %>
+
+      <h6 class="fw-bold mt-4">Find Configuration Items</h6>
+
+      <%= form_with url: enterprise_itsm_incident_path(@ticket.id),
+          method: :get, local: true do %>
+
+        <div class="input-group mb-3">
+          <%= text_field_tag :ci_q, @ci_query,
+              class: "form-control",
+              minlength: 2, maxlength: 200,
+              placeholder: "Hostname, CI name or identifier" %>
+          <%= submit_tag "Search CMDB", class: "btn btn-outline-primary" %>
+        </div>
+      <% end %>
+
+      <% if @ci_query.length >= 2 %>
+
+        <% if @ci_candidates.empty? %>
+          <p class="text-muted">No eligible matching CIs found.</p>
+        <% else %>
+
+          <%= form_with scope: :operation,
+              url: enterprise_itsm_incident_link_ci_path(@ticket.id),
+              local: true do |f| %>
+
+            <%= f.label :ci_id, "Configuration item", class: "form-label" %>
+            <%= f.select :ci_id,
+                @ci_candidates.map { |ci|
+                  ["#{ci.name} | #{ci.ci_identifier}", ci.id]
+                },
+                {}, class: "form-select mb-3" %>
+
+            <%= f.label :relationship_type, class: "form-label" %>
+            <%= f.select :relationship_type,
+                ItsmTicketCi::RELATIONSHIPS,
+                {}, class: "form-select mb-3" %>
+
+            <%= f.label :rationale, class: "form-label" %>
+            <%= f.text_area :rationale,
+                required: true, minlength: 10, maxlength: 2000,
+                class: "form-control mb-3" %>
+
+            <%= f.submit "Associate Configuration Item",
+                class: "btn btn-primary" %>
+          <% end %>
+
+          <p class="small text-muted mt-2">
+            Maximum 50 results. Refine the search where necessary.
+          </p>
+
+        <% end %>
+      <% end %>
+    <% end %>
+
+  </div>
+</div>

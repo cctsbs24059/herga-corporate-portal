@@ -1,0 +1,106 @@
+<% content_for :title, "Register Enterprise Incident" %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold">Register Enterprise Incident</h2>
+      <p class="text-muted mb-0">
+        Record a service disruption or operational degradation.
+      </p>
+    </div>
+
+    <%= link_to "Incident Register",
+        enterprise_itsm_incidents_path,
+        class: "btn btn-outline-secondary" %>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+      <%= form_with scope: :incident,
+          url: enterprise_itsm_incidents_path,
+          method: :post, local: true do |f| %>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <%= f.label :short_description,
+                class: "form-label fw-semibold" %>
+            <%= f.text_field :short_description,
+                class: "form-control", required: true,
+                maxlength: 200 %>
+          </div>
+
+          <div class="col-12">
+            <%= f.label :description, class: "form-label" %>
+            <%= f.text_area :description,
+                class: "form-control", rows: 5, required: true %>
+          </div>
+
+          <div class="col-md-6">
+            <%= f.label :category_id, "Incident category",
+                class: "form-label" %>
+            <%= f.collection_select :category_id,
+                @categories, :id, :name,
+                { include_blank: "Not classified" },
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-6">
+            <%= f.label :business_service_id, "Business service",
+                class: "form-label" %>
+            <%= f.select :business_service_id,
+                @business_services.map { |s|
+                  ["#{s.name} (#{s.status})", s.id]
+                },
+                { include_blank: "Not identified" },
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-6">
+            <%= f.label :requested_by_id, "Reported by",
+                class: "form-label" %>
+            <%= f.collection_select :requested_by_id,
+                @requesters, :id, :username,
+                { selected: current_user.id },
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-6">
+            <%= f.label :detected_at, "Detected at (portal time zone)",
+                class: "form-label" %>
+            <%= f.datetime_local_field :detected_at,
+                class: "form-control" %>
+          </div>
+
+          <% [:impact, :urgency].each do |field| %>
+            <div class="col-md-6">
+              <%= f.label field, class: "form-label" %>
+              <%= f.select field, ItsmTicket::LEVELS,
+                  { selected: "Medium" },
+                  class: "form-select" %>
+            </div>
+          <% end %>
+
+          <div class="col-12">
+            <div class="alert alert-info mb-0">
+              Priority is calculated automatically from impact and urgency.
+            </div>
+          </div>
+
+          <div class="col-12">
+            <%= f.label :symptoms, class: "form-label" %>
+            <%= f.text_area :symptoms,
+                class: "form-control", rows: 3 %>
+          </div>
+
+          <div class="col-12">
+            <%= f.submit "Register Incident", class: "btn btn-primary" %>
+          </div>
+        </div>
+
+      <% end %>
+
+    </div>
+  </div>
+</div>

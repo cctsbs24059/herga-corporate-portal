@@ -1,0 +1,40 @@
+<% content_for :title, "Recurring Incident Candidates" %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+  <h2 class="fw-bold">Proactive Problem Management</h2>
+  <%= render "navigation" %>
+
+  <div class="alert alert-info">
+    Candidates represent two or more incidents sharing a category and
+    business service within the previous 90 days. Correlation is not
+    proof of a common root cause.
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body table-responsive">
+      <table class="table align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Incident category</th>
+            <th>Business service</th>
+            <th>Incident count</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @candidates.each do |candidate| %>
+            <tr>
+              <td><%= candidate[:category].name %></td>
+              <td><%= candidate[:service].name %></td>
+              <td><%= candidate[:incident_count] %></td>
+            </tr>
+          <% end %>
+          <% if @candidates.empty? %>
+            <tr><td colspan="3" class="text-muted text-center py-4">
+              No recurring incident candidates identified.
+            </td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,132 @@
+<% content_for :title, @ticket.ticket_number %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+  <h2 class="fw-bold"><%= @ticket.short_description %></h2>
+  <p class="text-muted"><%= @ticket.ticket_number %> | Record ID: <%= @ticket.id %></p>
+
+  <%= render "navigation" %>
+
+  <div class="card bg-primary text-white border-0 mb-4">
+    <div class="card-body">
+      <h5><%= @ticket.status %> | <%= @ticket.priority %></h5>
+      <p><%= @ticket.description %></p>
+      <p class="mb-0">
+        Assignment: <%= @ticket.itsm_assignment_group&.name || "Unassigned" %>
+        | Service: <%= @ticket.cmdb_business_service&.name || "Not specified" %>
+      </p>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h5 class="fw-bold">Root Cause Analysis</h5>
+          <% [
+            ["Root cause", @problem.root_cause],
+            ["Workaround", @problem.workaround],
+            ["Permanent resolution", @problem.permanent_resolution]
+          ].each do |label, value| %>
+            <h6 class="text-muted mt-3"><%= label %></h6>
+            <%= simple_format(value.presence || "Not documented") %>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h5 class="fw-bold">Correlated Incidents</h5>
+          <% @relationships.each do |relationship| %>
+            <p>
+              <%= link_to relationship.source_ticket.ticket_number,
+                  enterprise_itsm_incident_path(relationship.source_ticket) %>
+              — <%= relationship.source_ticket.short_description %>
+            </p>
+          <% end %>
+          <% if @relationships.empty? %>
+            <p class="text-muted">No correlated incidents.</p>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h5 class="fw-bold">Affected Configuration Items</h5>
+          <% @cis.each do |link| %>
+            <p>
+              <%= link_to link.cmdb_configuration_item.name,
+                  enterprise_cmdb_item_path(link.cmdb_configuration_item) %>
+              | ID: <%= link.cmdb_configuration_item_id %>
+            </p>
+          <% end %>
+          <% if @cis.empty? %>
+            <p class="text-muted">No associated configuration items.</p>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h5 class="fw-bold">Known Errors</h5>
+          <% @known_errors.each do |error| %>
+            <div class="border-bottom py-2">
+              <strong><%= error.title %></strong>
+              <span class="badge bg-secondary"><%= error.status %></span>
+              <%= simple_format(error.workaround) %>
+            </div>
+          <% end %>
+          <% if @known_errors.empty? %>
+            <p class="text-muted">No known errors registered.</p>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h5 class="fw-bold">Investigation Notes</h5>
+          <% @comments.each do |comment| %>
+            <div class="border-bottom py-2">
+              <small class="text-muted"><%= comment.created_at %></small>
+              <%= simple_format(comment.body) %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h5 class="fw-bold">Assignment History</h5>
+          <% @assignments.each do |assignment| %>
+            <p class="border-bottom pb-2">
+              <strong><%= assignment.itsm_assignment_group.name %></strong>
+              | <%= assignment.assigned_at %>
+              | <%= assignment.ended_at || "Current" %>
+              <br><%= assignment.reason %>
+            </p>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h5 class="fw-bold">Operational Audit History</h5>
+          <% @events.each do |event| %>
+            <div class="border-bottom py-2">
+              <strong><%= event.event_type %></strong>
+              <small class="text-muted"><%= event.occurred_at %></small>
+              <p class="mb-0"><%= event.description %></p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <% if portal_can?(:itsm_manage) %>
+        <%= render "controls" %>
+      <% else %>
+        <div class="alert alert-info">Read-only problem management access.</div>
+      <% end %>
+    </div>
+  </div>
+</div>

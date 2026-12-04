@@ -1,0 +1,68 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+  <h4>SLA Compliance and Escalation Register</h4>
+
+  <p class="text-muted">
+    Approaching-breach threshold: 80% of target duration.
+    Overdue indicates a deadline exceeded before the next persisted assessment.
+  </p>
+
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <% {
+      "Open objectives" => "open",
+      "Approaching breach" => "warning",
+      "Breached" => "breached",
+      "Met" => "met",
+      "All measurements" => "all"
+    }.each do |label, value| %>
+      <%= link_to label, service_desk_escalations_path(filter: value),
+                  class: "btn btn-outline-primary btn-sm" %>
+    <% end %>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Ticket</th>
+          <th>Objective</th>
+          <th>Policy</th>
+          <th>Started</th>
+          <th>Deadline</th>
+          <th>Completed</th>
+          <th>Assessment</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @measurements.each do |measurement| %>
+          <tr>
+            <td>
+              <%= link_to measurement.itsm_ticket.ticket_number,
+                          service_desk_ticket_path(measurement.itsm_ticket) %>
+            </td>
+            <td><%= measurement.metric %></td>
+            <td><%= measurement.itsm_sla_policy.code %></td>
+            <td><%= measurement.started_at %></td>
+            <td><%= measurement.due_at %></td>
+            <td><%= measurement.completed_at || "Outstanding" %></td>
+            <td>
+              <%= service_desk_badge(
+                    service_desk_sla_state(measurement, now: @now)
+                  ) %>
+            </td>
+          </tr>
+        <% end %>
+
+        <% if @measurements.empty? %>
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              No SLA measurements match the selected filter.
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <%= render "pagination" %>
+</div>

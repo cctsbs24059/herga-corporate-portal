@@ -1,0 +1,25 @@
+<% content_for :title, "My Request Details" %>
+<div class="container-fluid py-4">
+  <h2 class="fw-bold">My Request Details</h2>
+  <%= render "navigation" %>
+  <%= render "details" %>
+  <%= render "communications" %>
+
+  <% if %w[New Pending].include?(@ticket.status) %>
+    <div class="card border-warning">
+      <div class="card-header">Withdraw request</div>
+      <div class="card-body">
+        <%= form_with url: withdraw_service_request_path(@ticket.id),
+            scope: :request do |f| %>
+          <%= f.text_area :rationale,
+              required: true, minlength: 10,
+              maxlength: 2000,
+              placeholder: "Reason for withdrawal",
+              class: "form-control mb-2" %>
+          <%= f.submit "Withdraw Request",
+              class: "btn btn-outline-danger" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

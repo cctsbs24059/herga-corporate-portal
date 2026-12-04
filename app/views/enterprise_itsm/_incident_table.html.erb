@@ -1,0 +1,41 @@
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>Incident</th>
+        <th>Description</th>
+        <th>Priority</th>
+        <th>Status</th>
+        <th>Opened</th>
+        <th></th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <% incidents.each do |ticket| %>
+        <tr>
+          <td class="small text-break">
+            <%= ticket.ticket_number %>
+          </td>
+          <td><%= ticket.short_description %></td>
+          <td><%= itsm_priority_badge(ticket.priority) %></td>
+          <td><%= itsm_status_badge(ticket.status) %></td>
+          <td class="small"><%= itsm_time(ticket.opened_at) %></td>
+          <td>
+            <%= link_to "Open",
+                enterprise_itsm_incident_path(ticket.id),
+                class: "btn btn-sm btn-outline-primary" %>
+          </td>
+        </tr>
+      <% end %>
+
+      <% if incidents.empty? %>
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4">
+            No incidents found.
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

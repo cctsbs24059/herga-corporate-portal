@@ -1,6 +1,11 @@
 # HERGA Corporate Portal - Recurring Background Jobs
 # Assessment job is registered but disabled by default via its environment flag.
 development:
+
+  itsm_sla_assessment:
+    class: ItsmSlaAssessmentJob
+    queue: default
+    schedule: every 5 minutes
   cmdb_enterprise_reconciliation:
     class: CmdbReconciliationJob
     queue: default
@@ -35,5 +40,3 @@ production:
   infrastructure_notification_reconciliation:
     class: Infrastructure::NotificationReconciliationJob
     schedule: every 5 minutes
-
-

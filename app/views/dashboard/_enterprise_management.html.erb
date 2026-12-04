@@ -1,0 +1,52 @@
+<% if portal_can?(:infrastructure_read) || portal_can?(:itsm_read) %>
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h5 class="fw-bold mb-1">Enterprise Management Services</h5>
+      <p class="small text-muted mb-0">
+        Configuration governance and enterprise IT service management.
+      </p>
+    </div>
+
+    <div class="card-body p-4">
+      <div class="row g-3">
+
+        <% if portal_can?(:infrastructure_read) %>
+          <div class="col-12 col-lg-6">
+            <div class="card h-100">
+              <div class="card-body">
+                <i class="bi bi-database fs-2 text-primary"></i>
+                <h5 class="fw-bold mt-3">Enterprise CMDB</h5>
+                <p class="text-muted">
+                  Configuration items, business services,
+                  relationships and dependency governance.
+                </p>
+                <%= link_to "Open Enterprise CMDB",
+                    enterprise_cmdb_path,
+                    class: "btn btn-primary" %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+        <% if portal_can?(:itsm_read) %>
+          <div class="col-12 col-lg-6">
+            <div class="card h-100">
+              <div class="card-body">
+                <i class="bi bi-headset fs-2 text-primary"></i>
+                <h5 class="fw-bold mt-3">Enterprise ITSM</h5>
+                <p class="text-muted">
+                  Incident registration, investigation,
+                  assignment and service restoration.
+                </p>
+                <%= link_to "Open Enterprise ITSM",
+                    enterprise_itsm_path,
+                    class: "btn btn-primary" %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+      </div>
+    </div>
+  </div>
+<% end %>
