@@ -1,0 +1,152 @@
+<% assessment = @change.change_risk_assessment %>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Change Risk Assessment</div>
+
+  <div class="card-body">
+    <% if assessment %>
+      <div class="row g-3 mb-3">
+        <% {
+          "Likelihood" => assessment.likelihood,
+          "Impact" => assessment.impact,
+          "Risk score" => assessment.score,
+          "Classification" => assessment.risk_level,
+          "Required approvals" => assessment.required_approvals
+        }.each do |label, value| %>
+          <div class="col-6 col-lg">
+            <div class="border rounded p-3 h-100">
+              <div class="small text-muted"><%= label %></div>
+              <h4 class="mb-0"><%= value %></h4>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <p>
+        <strong>Assessed by:</strong>
+        <%= assessment.assessed_by.username %>
+        — <%= assessment.assessed_at %>
+      </p>
+
+      <h6>Assessment rationale</h6>
+      <%= simple_format(assessment.rationale) %>
+
+      <h6>Risk mitigation</h6>
+      <%= simple_format(assessment.mitigation) %>
+
+      <% evidence = assessment.impact_evidence %>
+
+      <h5 class="mt-4">CMDB Dependency Exposure</h5>
+
+      <p>
+        Potentially affected configuration items:
+        <strong><%= evidence.fetch("affected_ci_count", 0) %></strong>
+      </p>
+
+      <% if evidence["truncated"] %>
+        <div class="alert alert-warning">
+          Dependency assessment was truncated.
+          The evidence does not represent complete coverage.
+        </div>
+      <% end %>
+
+      <% {
+        "Confirmed dependencies" => "confirmed_services",
+        "Candidate dependencies" => "candidate_services"
+      }.each do |heading, key| %>
+        <h6><%= heading %></h6>
+
+        <% evidence.fetch(key, []).each do |service| %>
+          <div class="border-bottom py-2">
+            <%= service["name"] %>
+            <span class="badge bg-secondary">
+              <%= service["criticality"] %>
+            </span>
+          </div>
+        <% end %>
+
+        <% if evidence.fetch(key, []).empty? %>
+          <p class="text-muted">No exposure identified.</p>
+        <% end %>
+      <% end %>
+
+      <p class="small text-muted mt-3">
+        Potential dependency exposure is not evidence of an actual outage.
+      </p>
+    <% else %>
+      <div class="alert alert-warning">
+        A current risk assessment is required before submission.
+      </div>
+    <% end %>
+
+    <% if @change.status == "Draft" && portal_can?(:change_manage) %>
+      <hr>
+
+      <%= form_with url: assess_enterprise_change_risk_path(@change),
+          method: :post do |f| %>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <%= f.label :likelihood, class: "form-label" %>
+            <%= f.select :likelihood, (1..5).to_a,
+                { selected: assessment&.likelihood || 3 },
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-6">
+            <%= f.label :impact, class: "form-label" %>
+            <%= f.select :impact, (1..5).to_a,
+                { selected: assessment&.impact || 3 },
+                class: "form-select" %>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <%= f.label :mitigation, class: "form-label" %>
+          <%= f.text_area :mitigation,
+              value: assessment&.mitigation,
+              required: true, minlength: 10,
+              maxlength: 2000, rows: 4,
+              class: "form-control" %>
+        </div>
+
+        <%= render "rationale", f: f %>
+
+        <%= f.submit "Assess Change Risk",
+            class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">CAB Approval Decisions</div>
+
+  <div class="card-body">
+    <% decisions = @change.change_approval_decisions
+         .includes(:decided_by).order(:decided_at) %>
+
+    <p>
+      Recorded approvals:
+      <strong><%= decisions.count { |d| d.decision == "Approve" } %></strong>
+      / <%= assessment&.required_approvals || "Not assessed" %>
+    </p>
+
+    <% decisions.each do |decision| %>
+      <div class="border-bottom py-3">
+        <strong><%= decision.decided_by.username %></strong>
+        <span class="badge bg-secondary"><%= decision.decision %></span>
+        <div><%= decision.rationale %></div>
+        <small class="text-muted"><%= decision.decided_at %></small>
+      </div>
+    <% end %>
+
+    <% if decisions.empty? %>
+      <p class="text-muted">No CAB decisions recorded.</p>
+    <% end %>
+
+    <%= link_to "Open CAB Workspace",
+        enterprise_change_governance_path,
+        class: "btn btn-outline-primary mt-3" %>
+  </div>
+</div>

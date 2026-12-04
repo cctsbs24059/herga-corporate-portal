@@ -1,0 +1,146 @@
+<div class="card mb-4">
+  <div class="card-header bg-dark text-white">
+    Change Scheduling and Implementation
+  </div>
+  <div class="card-body">
+    <%= link_to "Forward Schedule of Change",
+      enterprise_change_scheduling_path,
+      class: "btn btn-outline-primary mb-3" %>
+
+    <% if change.planned_start_at.present? %>
+      <dl class="row">
+        <dt class="col-md-4">Planned start UTC</dt>
+        <dd class="col-md-8"><%= change.planned_start_at.utc %></dd>
+        <dt class="col-md-4">Planned end UTC</dt>
+        <dd class="col-md-8"><%= change.planned_end_at&.utc %></dd>
+        <dt class="col-md-4">Maintenance window</dt>
+        <dd class="col-md-8">
+          <%= change.change_maintenance_window&.name %>
+        </dd>
+      </dl>
+    <% end %>
+
+    <% if portal_can?(:change_manage) %>
+      <% if %w[Authorised Scheduled].include?(change.status) %>
+        <h5>Schedule Implementation</h5>
+        <%= form_with url: operate_change_scheduling_path(
+          change, operation: "schedule"
+        ), method: :post, local: true do |f| %>
+          <div class="mb-3">
+            <%= f.label :window_id, "Maintenance window",
+              class: "form-label" %>
+            <%= f.collection_select :window_id,
+              ChangeMaintenanceWindow.where(
+                window_type: "Maintenance"
+              ).where("ends_at > ?", Time.current).order(:starts_at),
+              :id, :name,
+              { include_blank: "Select maintenance window",
+                selected: change.change_maintenance_window_id },
+              { required: true, class: "form-select" } %>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <%= f.label :starts_at, "Start UTC", class: "form-label" %>
+              <%= f.datetime_local_field :starts_at,
+                required: true, class: "form-control" %>
+            </div>
+            <div class="col-md-6">
+              <%= f.label :ends_at, "End UTC", class: "form-label" %>
+              <%= f.datetime_local_field :ends_at,
+                required: true, class: "form-control" %>
+            </div>
+          </div>
+          <div class="my-3">
+            <%= f.label :evidence, "Scheduling rationale",
+              class: "form-label" %>
+            <%= f.text_area :evidence, required: true,
+              minlength: 10, maxlength: 2000,
+              class: "form-control" %>
+          </div>
+          <%= f.submit "Validate and Schedule",
+            class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+
+      <% operations = case change.status
+        when "Scheduled"
+          [
+            ["start", "Commence implementation", "Readiness evidence"],
+            ["unschedule", "Withdraw schedule", "Withdrawal rationale"]
+          ]
+        when "Implementing"
+          [
+            ["complete", "Record successful implementation", "Test results and success criteria verification"],
+            ["fail", "Record implementation failure", "Failure evidence and recovery disposition"]
+          ]
+        when "Failed"
+          [["rollback", "Record rollback outcome", "Recovery actions and verification results"]]
+        else
+          []
+        end %>
+
+      <% operations.each do |operation, label, prompt| %>
+        <hr>
+        <h5><%= label %></h5>
+        <%= form_with url: operate_change_scheduling_path(
+          change, operation: operation
+        ), method: :post, local: true do |f| %>
+          <% if operation == "rollback" %>
+            <div class="mb-3">
+              <%= f.label :successful, "Rollback outcome",
+                class: "form-label" %>
+              <%= f.select :successful,
+                [["Successful", "true"], ["Failed", "false"]],
+                { include_blank: "Select outcome" },
+                { required: true, class: "form-select" } %>
+            </div>
+          <% end %>
+          <div class="mb-3">
+            <%= f.label :evidence, prompt, class: "form-label" %>
+            <%= f.text_area :evidence, required: true,
+              minlength: 10, maxlength: 20000,
+              class: "form-control" %>
+          </div>
+          <%= f.submit label,
+            class: "btn btn-outline-primary" %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <hr>
+    <h5>Implementation Evidence</h5>
+    <% records = change.change_implementation_records
+      .includes(:actor).order(occurred_at: :desc).limit(100) %>
+
+    <% records.each do |record| %>
+      <div class="border rounded p-3 mb-2">
+        <strong><%= record.operation %></strong>
+        <div class="small text-muted">
+          <%= record.actor.username %> |
+          <%= record.occurred_at.utc %>
+        </div>
+        <p class="mb-1"><%= record.evidence %></p>
+
+        <% impact = record.details["impact"] %>
+        <% if impact.present? %>
+          <div class="small text-muted">
+            Affected configuration items:
+            <%= impact["affected_ci_count"] %>
+          </div>
+          <% if Array(impact["candidate_services"]).any? %>
+            <div class="alert alert-warning mt-2 mb-0">
+              Candidate service exposure requires review:
+              <%= Array(impact["candidate_services"]).map {
+                |service| service["name"]
+              }.join(", ") %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if records.empty? %>
+      <p class="text-muted">No implementation evidence recorded.</p>
+    <% end %>
+  </div>
+</div>

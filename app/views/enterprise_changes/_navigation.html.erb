@@ -1,0 +1,17 @@
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <%= link_to "Enterprise ITSM", enterprise_itsm_path,
+      class: "btn btn-outline-secondary" %>
+
+  <%= link_to "Change Register", enterprise_changes_path,
+      class: "btn btn-outline-primary" %>
+
+
+  <%= link_to "Risk and CAB Governance",
+      enterprise_change_governance_path,
+      class: "btn btn-outline-primary" %>
+
+  <% if portal_can?(:change_manage) %>
+    <%= link_to "Register Change", new_enterprise_change_path,
+        class: "btn btn-primary" %>
+  <% end %>
+</div>

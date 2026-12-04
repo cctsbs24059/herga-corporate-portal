@@ -1,0 +1,75 @@
+<% content_for :title, @change.title %>
+
+<div class="container-fluid bg-light p-4">
+  <%= render "navigation" %>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <div class="text-muted"><%= @change.change_number %></div>
+      <h2 class="fw-bold"><%= @change.title %></h2>
+
+      <span class="badge bg-primary"><%= @change.change_type %></span>
+      <span class="badge bg-secondary"><%= @change.status %></span>
+
+      <hr>
+
+      <%= simple_format(@change.description) %>
+
+      <dl class="row mb-0">
+        <dt class="col-md-3">Requester</dt>
+        <dd class="col-md-9"><%= @change.requested_by.username %></dd>
+
+        <dt class="col-md-3">Risk classification</dt>
+        <dd class="col-md-9"><%= @change.risk_level %></dd>
+
+        <dt class="col-md-3">Business service</dt>
+        <dd class="col-md-9">
+          <%= @change.cmdb_business_service&.name || "Not specified" %>
+        </dd>
+
+        <dt class="col-md-3">Authorised by</dt>
+        <dd class="col-md-9">
+          <%= @change.approved_by&.username || "Not authorised" %>
+        </dd>
+      </dl>
+    </div>
+  </div>
+
+  <%= render "plan" %>
+  <%= render "configuration_items" %>
+  <%= render "ticket_links" %>
+  <%= render "risk_governance" %>
+  <%= render "workflow" %>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Change Governance Audit</div>
+    <div class="card-body table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Rationale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @events.each do |event| %>
+            <tr>
+              <td><%= event.occurred_at %></td>
+              <td><%= event.actor.username %></td>
+              <td><%= event.action %></td>
+              <td><%= event.rationale %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<%= render "implementation", change: @change %>
+
+<%= render "enterprise_change_reporting/review",
+  subject: @change %>

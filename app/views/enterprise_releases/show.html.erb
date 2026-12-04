@@ -1,0 +1,263 @@
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <div class="text-muted"><%= @release.release_number %></div>
+      <h2><%= @release.name %></h2>
+      <span class="badge bg-primary"><%= @release.status %></span>
+      <span class="badge bg-secondary"><%= @release.release_type %></span>
+    </div>
+
+    <%= link_to "Release Register", enterprise_releases_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card mb-4">
+        <div class="card-header bg-dark text-white">Release Profile</div>
+        <div class="card-body">
+          <dl class="row">
+            <dt class="col-md-4">Version</dt>
+            <dd class="col-md-8"><%= @release.version %></dd>
+
+            <dt class="col-md-4">Release owner</dt>
+            <dd class="col-md-8"><%= @release.owner.username %></dd>
+
+            <dt class="col-md-4">Planned start UTC</dt>
+            <dd class="col-md-8"><%= @release.planned_start_at&.utc %></dd>
+
+            <dt class="col-md-4">Planned end UTC</dt>
+            <dd class="col-md-8"><%= @release.planned_end_at&.utc %></dd>
+
+            <dt class="col-md-4">Deployment commenced</dt>
+            <dd class="col-md-8"><%= @release.deployment_started_at&.utc %></dd>
+
+            <dt class="col-md-4">Deployment completed</dt>
+            <dd class="col-md-8"><%= @release.deployment_completed_at&.utc %></dd>
+          </dl>
+
+          <%= simple_format(@release.description) %>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+          Associated Change Requests
+        </div>
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>Change</th>
+                <th>Status</th>
+                <th>Risk</th>
+                <th>Schedule UTC</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @changes.each do |change| %>
+                <tr>
+                  <td>
+                    <%= link_to change.title,
+                      enterprise_change_path(change) %>
+                  </td>
+                  <td><%= change.status %></td>
+                  <td><%= change.risk_level %></td>
+                  <td><%= change.planned_start_at&.utc %></td>
+                </tr>
+              <% end %>
+              <% if @changes.empty? %>
+                <tr><td colspan="4" class="text-muted">
+                  No associated changes.
+                </td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+
+        <% if portal_can?(:change_manage) && @release.status == "Draft" %>
+          <div class="card-body border-top">
+            <%= form_with url: enterprise_release_path(@release),
+              method: :get, local: true do |f| %>
+              <div class="input-group mb-3">
+                <%= f.text_field :change_q,
+                  value: @change_query,
+                  placeholder: "Search eligible changes",
+                  class: "form-control" %>
+                <%= f.submit "Search", class: "btn btn-outline-primary" %>
+              </div>
+            <% end %>
+
+            <% if @candidate_changes.any? %>
+              <%= form_with url: operate_enterprise_release_path(
+                @release, operation: "link_change"
+              ), method: :post, local: true do |f| %>
+
+                <%= f.collection_select :change_id,
+                  @candidate_changes, :id, :title,
+                  { include_blank: "Select change" },
+                  { required: true, class: "form-select mb-3" } %>
+
+                <%= f.text_area :evidence,
+                  placeholder: "Association rationale",
+                  required: true, minlength: 10,
+                  maxlength: 2000,
+                  class: "form-control mb-3" %>
+
+                <%= f.submit "Associate Change",
+                  class: "btn btn-primary" %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header bg-dark text-white">Release Plan</div>
+        <div class="card-body">
+          <% if portal_can?(:change_manage) &&
+                %w[Draft Planned].include?(@release.status) %>
+
+            <%= form_with url: operate_enterprise_release_path(
+              @release, operation: "plan"
+            ), method: :post, local: true do |f| %>
+
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <%= f.label :starts_at, "Start UTC", class: "form-label" %>
+                  <%= f.datetime_local_field :starts_at,
+                    value: @release.planned_start_at&.utc&.strftime("%Y-%m-%dT%H:%M"),
+                    required: true, class: "form-control" %>
+                </div>
+                <div class="col-md-6">
+                  <%= f.label :ends_at, "End UTC", class: "form-label" %>
+                  <%= f.datetime_local_field :ends_at,
+                    value: @release.planned_end_at&.utc&.strftime("%Y-%m-%dT%H:%M"),
+                    required: true, class: "form-control" %>
+                </div>
+              </div>
+
+              <% %i[
+                deployment_plan test_plan rollback_plan success_criteria
+              ].each do |field| %>
+                <div class="mb-3">
+                  <%= f.label field, class: "form-label" %>
+                  <%= f.text_area field,
+                    value: @release.public_send(field),
+                    required: true, minlength: 10,
+                    maxlength: 20000, rows: 4,
+                    class: "form-control" %>
+                </div>
+              <% end %>
+
+              <%= f.label :evidence, "Planning rationale",
+                class: "form-label" %>
+              <%= f.text_area :evidence, required: true,
+                minlength: 10, maxlength: 2000,
+                class: "form-control mb-3" %>
+
+              <%= f.submit "Save Release Plan", class: "btn btn-primary" %>
+            <% end %>
+          <% else %>
+            <% %i[
+              deployment_plan test_plan rollback_plan success_criteria
+            ].each do |field| %>
+              <h6><%= field.to_s.humanize %></h6>
+              <%= simple_format(@release.public_send(field).presence ||
+                "Not recorded") %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+          Release Deployment Governance
+        </div>
+        <div class="card-body">
+          <p class="text-muted small">
+            Release operations do not execute infrastructure changes.
+            Associated changes must follow their individual workflows.
+          </p>
+
+          <% if portal_can?(:change_manage) %>
+            <% operations = case @release.status
+              when "Draft"
+                [["cancel", "Cancel release"]]
+              when "Planned"
+                [
+                  ["assess", "Assess deployment readiness"],
+                  ["reopen_plan", "Reopen planning"],
+                  ["cancel", "Cancel release"]
+                ]
+              when "Ready"
+                [
+                  ["start", "Commence deployment"],
+                  ["assess", "Reassess readiness"],
+                  ["reopen_plan", "Reopen planning"],
+                  ["cancel", "Cancel release"]
+                ]
+              when "Deploying"
+                [
+                  ["complete", "Record successful deployment"],
+                  ["fail", "Record deployment failure"]
+                ]
+              when "Failed"
+                [["rollback", "Record recovery outcome"]]
+              else
+                []
+              end %>
+
+            <% operations.each do |operation, label| %>
+              <%= form_with url: operate_enterprise_release_path(
+                @release, operation: operation
+              ), method: :post, local: true do |f| %>
+
+                <h6><%= label %></h6>
+
+                <% if operation == "rollback" %>
+                  <%= f.select :successful,
+                    [["Successful", "true"], ["Failed", "false"]],
+                    { include_blank: "Select recovery outcome" },
+                    { required: true, class: "form-select mb-2" } %>
+                <% end %>
+
+                <%= f.text_area :evidence,
+                  placeholder: "Decision rationale and evidence",
+                  required: true, minlength: 10,
+                  maxlength: 20000,
+                  class: "form-control mb-2" %>
+
+                <%= f.submit label,
+                  class: "btn btn-outline-primary w-100 mb-3" %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header bg-dark text-white">
+          Release Governance Audit
+        </div>
+        <div class="card-body">
+          <% @events.each do |event| %>
+            <div class="border-bottom pb-3 mb-3">
+              <strong><%= event.action %></strong>
+              <div class="small text-muted">
+                <%= event.actor.username %> |
+                <%= event.occurred_at.utc %>
+              </div>
+              <%= simple_format(event.evidence) %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%= render "enterprise_change_reporting/review",
+  subject: @release %>

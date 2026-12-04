@@ -1,0 +1,250 @@
+<div class="container-fluid py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2>Enterprise Change and Release Reporting</h2>
+      <p class="text-muted">
+        HERGA.NET Governance, Performance and Operational Assurance
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <%= link_to "Change Register", enterprise_changes_path,
+        class: "btn btn-outline-primary" %>
+      <%= link_to "Release Register", enterprise_releases_path,
+        class: "btn btn-outline-primary" %>
+      <%= link_to "Forward Schedule", enterprise_change_scheduling_path,
+        class: "btn btn-outline-primary" %>
+      <%= link_to "Export CSV",
+        export_enterprise_change_reporting_path(days: @report[:days]),
+        class: "btn btn-success" %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <%= form_with url: enterprise_change_reporting_path,
+        method: :get, local: true do |f| %>
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <%= f.label :days, "Reporting period", class: "form-label" %>
+            <%= f.select :days,
+              [7, 30, 90, 365].map { |days| ["Last #{days} days", days] },
+              { selected: @report[:days] },
+              class: "form-select" %>
+          </div>
+          <div class="col-md-3">
+            <%= f.submit "Apply Reporting Period",
+              class: "btn btn-primary" %>
+          </div>
+        </div>
+      <% end %>
+      <div class="small text-muted mt-3">
+        UTC reporting period:
+        <%= @report[:start_at].utc %> to <%= @report[:end_at].utc %>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-info">
+    Status distributions and success rates use records registered
+    during the selected period and their current outcomes.
+    Approval, review and closure activity use their event timestamps.
+    Backlogs represent the current enterprise position.
+    N/A indicates that no eligible denominator exists.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Registered changes", :change_total],
+      ["Registered releases", :release_total],
+      ["Change success rate", :change_success_rate],
+      ["Release success rate", :release_success_rate],
+      ["Reviews recorded", :reviews_recorded],
+      ["Formal closures", :closures_recorded],
+      ["Change closure backlog", :current_change_closure_backlog],
+      ["Release closure backlog", :current_release_closure_backlog]
+    ].each do |label, key| %>
+      <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <h2>
+              <% value = @report[key] %>
+              <%= value.nil? ? "N/A" :
+                (key.to_s.end_with?("_rate") ? "#{value}%" : value) %>
+            </h2>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <% [
+      ["Change Lifecycle", :change_statuses],
+      ["Release Lifecycle", :release_statuses],
+      ["Risk Distribution", :risk_distribution],
+      ["CAB Decisions", :cab_decisions],
+      ["Review Objectives", :review_objectives],
+      ["Operational Service Impact", :review_impacts]
+    ].each do |label, key| %>
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header bg-dark text-white"><%= label %></div>
+          <div class="card-body">
+            <% if @report[key].empty? %>
+              <p class="text-muted mb-0">No qualifying records.</p>
+            <% end %>
+
+            <% @report[key].sort.each do |name, count| %>
+              <div class="d-flex justify-content-between border-bottom py-2">
+                <span><%= name %></span>
+                <strong><%= count %></strong>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-primary text-white">
+          Scheduling and CAB Assurance
+        </div>
+        <div class="card-body">
+          <dl class="row">
+            <dt class="col-8">Mean approval lead time (hours)</dt>
+            <dd class="col-4"><%= @report[:mean_approval_hours] || "N/A" %></dd>
+
+            <dt class="col-8">Changes completed by planned end</dt>
+            <dd class="col-4">
+              <%= @report[:change_completion_on_time] %> /
+              <%= @report[:change_completion_assessed] %>
+            </dd>
+
+            <dt class="col-8">Releases within planned period</dt>
+            <dd class="col-4">
+              <%= @report[:release_schedule_compliant] %> /
+              <%= @report[:release_schedule_assessed] %>
+            </dd>
+
+            <dt class="col-8">Change review backlog</dt>
+            <dd class="col-4"><%= @report[:current_change_review_backlog] %></dd>
+
+            <dt class="col-8">Release review backlog</dt>
+            <dd class="col-4"><%= @report[:current_release_review_backlog] %></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-primary text-white">
+          CMDB and ITSM Integration
+        </div>
+        <div class="card-body">
+          <dl class="row">
+            <dt class="col-8">Distinct linked configuration items</dt>
+            <dd class="col-4"><%= @report[:linked_configuration_items] %></dd>
+
+            <dt class="col-8">Distinct linked ITSM tickets</dt>
+            <dd class="col-4"><%= @report[:linked_tickets] %></dd>
+
+            <dt class="col-8">Directly linked business services</dt>
+            <dd class="col-4"><%= @report[:direct_business_services] %></dd>
+          </dl>
+
+          <p class="small text-muted">
+            Direct associations are not proof of actual service disruption.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Recent Post-Implementation Reviews
+    </div>
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Outcome</th>
+            <th>Objectives</th>
+            <th>Impact</th>
+            <th>Reviewer</th>
+            <th>Reviewed UTC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @recent_reviews.each do |review| %>
+            <tr>
+              <td>
+                <% if review.change_request %>
+                  <%= link_to review.change_request.title,
+                    enterprise_change_path(review.change_request) %>
+                <% else %>
+                  <%= link_to review.enterprise_release.name,
+                    enterprise_release_path(review.enterprise_release) %>
+                <% end %>
+              </td>
+              <td><%= review.operational_outcome %></td>
+              <td><%= review.objective_result %></td>
+              <td><%= review.service_impact %></td>
+              <td><%= review.reviewed_by.username %></td>
+              <td><%= review.reviewed_at.utc %></td>
+            </tr>
+          <% end %>
+          <% if @recent_reviews.empty? %>
+            <tr><td colspan="6" class="text-muted">No reviews recorded.</td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-dark text-white">
+      Recent Formal Governance Closures
+    </div>
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Retained outcome</th>
+            <th>Closed by</th>
+            <th>Closed UTC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @recent_closures.each do |closure| %>
+            <tr>
+              <td>
+                <% if closure.change_request %>
+                  <%= link_to closure.change_request.title,
+                    enterprise_change_path(closure.change_request) %>
+                <% else %>
+                  <%= link_to closure.enterprise_release.name,
+                    enterprise_release_path(closure.enterprise_release) %>
+                <% end %>
+              </td>
+              <td><%= closure.operational_outcome %></td>
+              <td><%= closure.closed_by.username %></td>
+              <td><%= closure.closed_at.utc %></td>
+            </tr>
+          <% end %>
+          <% if @recent_closures.empty? %>
+            <tr><td colspan="4" class="text-muted">No closures recorded.</td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -7,6 +7,78 @@
 
 Rails.application.routes.draw do
 
+  get "enterprise_change_reporting",
+    to: "enterprise_change_reporting#index",
+    as: :enterprise_change_reporting
+
+  get "enterprise_change_reporting/export",
+    to: "enterprise_change_reporting#export",
+    as: :export_enterprise_change_reporting
+
+  post "enterprise_change_reporting/:subject_type/:id/review",
+    to: "enterprise_change_reporting#review",
+    as: :review_enterprise_change_reporting
+
+  post "enterprise_change_reporting/:subject_type/:id/close",
+    to: "enterprise_change_reporting#close",
+    as: :close_enterprise_change_reporting
+
+
+
+  resources :enterprise_releases, only: [:index, :new, :create, :show] do
+    member do
+      post ":operation",
+        action: :operate,
+        constraints: {
+          operation: /link_change|plan|assess|start|complete|fail|rollback|reopen_plan|cancel/
+        },
+        as: :operate
+    end
+  end
+
+
+
+  get "enterprise_change_scheduling",
+    to: "enterprise_change_scheduling#index",
+    as: :enterprise_change_scheduling
+
+  post "enterprise_change_scheduling/windows",
+    to: "enterprise_change_scheduling#window",
+    as: :configure_change_window
+
+  post "enterprise_change_scheduling/:id/:operation",
+    to: "enterprise_change_scheduling#operate",
+    constraints: {
+      operation: /schedule|unschedule|start|complete|fail|rollback/
+    },
+    as: :operate_change_scheduling
+
+
+
+  # Stage 8 WP3 - Change Risk and CAB Governance
+  get "enterprise_change_governance",
+    to: "enterprise_change_governance#index",
+    as: :enterprise_change_governance
+
+  post "enterprise_change_governance/membership",
+    to: "enterprise_change_governance#membership",
+    as: :configure_change_cab_membership
+
+  post "enterprise_changes/:id/risk_assessment",
+    to: "enterprise_change_governance#assess",
+    as: :assess_enterprise_change_risk
+
+
+  # Stage 8 - Enterprise Change Management
+  resources :enterprise_changes, only: %i[index new create show] do
+    post ":operation",
+      action: :operate,
+      on: :member,
+      as: :operation,
+      constraints: { operation: /plan|link_ci|link_ticket|transition/ }
+  end
+
+
   get "/enterprise_itsm/reporting",
       to: "enterprise_itsm_reporting#index",
       as: :enterprise_itsm_reporting

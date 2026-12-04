@@ -1,0 +1,48 @@
+<div class="container py-4">
+  <h2>Register Enterprise Release</h2>
+
+  <div class="alert alert-info">
+    Individual change requests retain their own CAB authorisation
+    and implementation controls.
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <%= form_with url: enterprise_releases_path,
+        method: :post, local: true do |f| %>
+
+        <div class="mb-3">
+          <%= f.label :name, class: "form-label" %>
+          <%= f.text_field :name, required: true,
+            maxlength: 200, class: "form-control" %>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <%= f.label :version, class: "form-label" %>
+            <%= f.text_field :version, required: true,
+              maxlength: 100, class: "form-control" %>
+          </div>
+          <div class="col-md-6">
+            <%= f.label :release_type, class: "form-label" %>
+            <%= f.select :release_type,
+              EnterpriseRelease::TYPES, {},
+              class: "form-select" %>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <%= f.label :description, class: "form-label" %>
+          <%= f.text_area :description, required: true,
+            maxlength: 20000, rows: 5,
+            class: "form-control" %>
+        </div>
+
+        <%= f.submit "Register Release", class: "btn btn-primary" %>
+
+        <%= link_to "Cancel", enterprise_releases_path,
+          class: "btn btn-outline-secondary" %>
+      <% end %>
+    </div>
+  </div>
+</div>

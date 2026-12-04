@@ -10,9 +10,168 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_184938) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_201648) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "change_approval_decisions", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.bigint "change_risk_assessment_id", null: false
+    t.bigint "decided_by_id", null: false
+    t.string "decision", null: false
+    t.text "rationale", null: false
+    t.datetime "decided_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id", "decided_by_id"], name: "idx_change_independent_decision", unique: true
+    t.index ["change_request_id"], name: "index_change_approval_decisions_on_change_request_id"
+    t.index ["change_risk_assessment_id"], name: "index_change_approval_decisions_on_change_risk_assessment_id"
+    t.index ["decided_by_id"], name: "index_change_approval_decisions_on_decided_by_id"
+    t.check_constraint "decision::text = ANY (ARRAY['Approve'::character varying, 'Reject'::character varying]::text[])", name: "chk_change_approval_decision"
+  end
+
+  create_table "change_cab_memberships", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "configured_by_id", null: false
+    t.string "membership_role", default: "Member", null: false
+    t.boolean "active", default: false, null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["configured_by_id"], name: "index_change_cab_memberships_on_configured_by_id"
+    t.index ["user_id"], name: "index_change_cab_memberships_on_user_id", unique: true
+    t.check_constraint "membership_role::text = ANY (ARRAY['Member'::character varying, 'Chair'::character varying]::text[])", name: "chk_change_cab_role"
+  end
+
+  create_table "change_configuration_items", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.text "description", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id", "cmdb_configuration_item_id"], name: "idx_change_unique_ci", unique: true
+    t.index ["change_request_id"], name: "index_change_configuration_items_on_change_request_id"
+    t.index ["cmdb_configuration_item_id"], name: "index_change_configuration_items_on_cmdb_configuration_item_id"
+  end
+
+  create_table "change_events", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_change_events_on_actor_id"
+    t.index ["change_request_id", "occurred_at"], name: "index_change_events_on_change_request_id_and_occurred_at"
+    t.index ["change_request_id"], name: "index_change_events_on_change_request_id"
+  end
+
+  create_table "change_implementation_records", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "operation", null: false
+    t.text "evidence", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_change_implementation_records_on_actor_id"
+    t.index ["change_request_id", "occurred_at"], name: "idx_change_implementation_history"
+    t.index ["change_request_id"], name: "index_change_implementation_records_on_change_request_id"
+    t.check_constraint "operation::text = ANY (ARRAY['Scheduled'::character varying, 'Rescheduled'::character varying, 'Started'::character varying, 'Completed'::character varying, 'Failed'::character varying, 'RolledBack'::character varying, 'RollbackFailed'::character varying, 'Unscheduled'::character varying]::text[])", name: "chk_change_implementation_operation"
+  end
+
+  create_table "change_maintenance_windows", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "window_type", null: false
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.text "rationale", null: false
+    t.bigint "configured_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["configured_by_id"], name: "index_change_maintenance_windows_on_configured_by_id"
+    t.index ["window_type", "starts_at", "ends_at"], name: "idx_change_window_period"
+    t.check_constraint "ends_at > starts_at", name: "chk_change_window_period"
+    t.check_constraint "window_type::text = ANY (ARRAY['Maintenance'::character varying, 'Blackout'::character varying]::text[])", name: "chk_change_window_type"
+  end
+
+  create_table "change_plans", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.text "implementation_plan", null: false
+    t.text "test_plan", null: false
+    t.text "rollback_plan", null: false
+    t.text "success_criteria", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id"], name: "index_change_plans_on_change_request_id", unique: true
+  end
+
+  create_table "change_requests", force: :cascade do |t|
+    t.string "change_number", null: false
+    t.string "title", limit: 200, null: false
+    t.text "description", null: false
+    t.string "change_type", default: "Normal", null: false
+    t.string "status", default: "Draft", null: false
+    t.string "risk_level", default: "Unassessed", null: false
+    t.bigint "requested_by_id", null: false
+    t.bigint "approved_by_id"
+    t.bigint "cmdb_business_service_id"
+    t.datetime "submitted_at"
+    t.datetime "approved_at"
+    t.datetime "planned_start_at"
+    t.datetime "planned_end_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "change_maintenance_window_id"
+    t.index ["approved_by_id"], name: "index_change_requests_on_approved_by_id"
+    t.index ["change_maintenance_window_id"], name: "index_change_requests_on_change_maintenance_window_id"
+    t.index ["change_number"], name: "index_change_requests_on_change_number", unique: true
+    t.index ["cmdb_business_service_id"], name: "index_change_requests_on_cmdb_business_service_id"
+    t.index ["requested_by_id"], name: "index_change_requests_on_requested_by_id"
+    t.index ["status", "change_type"], name: "index_change_requests_on_status_and_change_type"
+    t.check_constraint "(status::text <> ALL (ARRAY['Authorised'::character varying, 'Scheduled'::character varying, 'Implementing'::character varying, 'Implemented'::character varying, 'Failed'::character varying, 'RolledBack'::character varying]::text[])) OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL", name: "chk_change_approval_evidence"
+    t.check_constraint "(status::text <> ALL (ARRAY['Scheduled'::character varying, 'Implementing'::character varying, 'Implemented'::character varying, 'Failed'::character varying, 'RolledBack'::character varying]::text[])) OR planned_start_at IS NOT NULL AND planned_end_at IS NOT NULL AND change_maintenance_window_id IS NOT NULL", name: "chk_change_schedule_evidence"
+    t.check_constraint "approved_by_id IS NULL OR approved_by_id <> requested_by_id", name: "chk_change_independent_approval"
+    t.check_constraint "change_type::text = ANY (ARRAY['Standard'::character varying, 'Normal'::character varying, 'Emergency'::character varying]::text[])", name: "chk_change_request_type"
+    t.check_constraint "planned_end_at IS NULL OR planned_start_at IS NOT NULL AND planned_end_at > planned_start_at", name: "chk_change_planned_window"
+    t.check_constraint "risk_level::text = ANY (ARRAY['Unassessed'::character varying, 'Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "chk_change_request_risk"
+    t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Submitted'::character varying, 'UnderReview'::character varying, 'Authorised'::character varying, 'Rejected'::character varying, 'Cancelled'::character varying, 'Scheduled'::character varying, 'Implementing'::character varying, 'Implemented'::character varying, 'Failed'::character varying, 'RolledBack'::character varying]::text[])", name: "chk_change_request_status"
+  end
+
+  create_table "change_risk_assessments", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.bigint "assessed_by_id", null: false
+    t.integer "likelihood", null: false
+    t.integer "impact", null: false
+    t.integer "score", null: false
+    t.string "risk_level", null: false
+    t.text "rationale", null: false
+    t.text "mitigation", null: false
+    t.jsonb "impact_evidence", default: {}, null: false
+    t.datetime "assessed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assessed_by_id"], name: "index_change_risk_assessments_on_assessed_by_id"
+    t.index ["change_request_id"], name: "index_change_risk_assessments_on_change_request_id", unique: true
+    t.check_constraint "likelihood >= 1 AND likelihood <= 5 AND impact >= 1 AND impact <= 5", name: "chk_change_risk_dimensions"
+    t.check_constraint "risk_level::text =\nCASE\n    WHEN score >= 20 THEN 'Critical'::text\n    WHEN score >= 12 THEN 'High'::text\n    WHEN score >= 5 THEN 'Medium'::text\n    ELSE 'Low'::text\nEND", name: "chk_change_risk_classification"
+    t.check_constraint "score = (likelihood * impact)", name: "chk_change_risk_score"
+  end
+
+  create_table "change_ticket_links", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.bigint "itsm_ticket_id", null: false
+    t.text "description", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id", "itsm_ticket_id"], name: "idx_change_unique_ticket", unique: true
+    t.index ["change_request_id"], name: "index_change_ticket_links_on_change_request_id"
+    t.index ["itsm_ticket_id"], name: "index_change_ticket_links_on_itsm_ticket_id"
+  end
 
   create_table "cmdb_business_services", force: :cascade do |t|
     t.string "service_identifier", null: false
@@ -690,6 +849,111 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_184938) do
     t.check_constraint "discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Running'::character varying, 'Successful'::character varying, 'Partial'::character varying, 'Failed'::character varying]::text[])", name: "chk_directory_users_discovery_status"
     t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Missing'::character varying, 'Retired'::character varying]::text[])", name: "chk_directory_users_status"
     t.check_constraint "user_account_control >= 0", name: "chk_directory_users_uac"
+  end
+
+  create_table "enterprise_governance_closures", force: :cascade do |t|
+    t.bigint "enterprise_implementation_review_id", null: false
+    t.bigint "change_request_id"
+    t.bigint "enterprise_release_id"
+    t.bigint "closed_by_id", null: false
+    t.string "operational_outcome", null: false
+    t.text "rationale", null: false
+    t.datetime "closed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id"], name: "idx_unique_change_closure", unique: true, where: "(change_request_id IS NOT NULL)"
+    t.index ["change_request_id"], name: "index_enterprise_governance_closures_on_change_request_id"
+    t.index ["closed_by_id"], name: "index_enterprise_governance_closures_on_closed_by_id"
+    t.index ["enterprise_implementation_review_id"], name: "idx_on_enterprise_implementation_review_id_898199ebef", unique: true
+    t.index ["enterprise_release_id"], name: "idx_unique_release_closure", unique: true, where: "(enterprise_release_id IS NOT NULL)"
+    t.index ["enterprise_release_id"], name: "index_enterprise_governance_closures_on_enterprise_release_id"
+    t.check_constraint "((change_request_id IS NOT NULL)::integer + (enterprise_release_id IS NOT NULL)::integer) = 1", name: "chk_closure_single_subject"
+    t.check_constraint "operational_outcome::text = ANY (ARRAY['Implemented'::character varying, 'Deployed'::character varying, 'RolledBack'::character varying]::text[])", name: "chk_closure_outcome"
+  end
+
+  create_table "enterprise_implementation_reviews", force: :cascade do |t|
+    t.bigint "change_request_id"
+    t.bigint "enterprise_release_id"
+    t.bigint "reviewed_by_id", null: false
+    t.string "operational_outcome", null: false
+    t.string "objective_result", null: false
+    t.string "service_impact", null: false
+    t.text "summary", null: false
+    t.text "verification_evidence", null: false
+    t.text "lessons_learned", null: false
+    t.text "corrective_actions", null: false
+    t.text "recovery_disposition", null: false
+    t.jsonb "context_snapshot", default: {}, null: false
+    t.datetime "reviewed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id", "reviewed_at"], name: "idx_pir_change_history"
+    t.index ["change_request_id"], name: "index_enterprise_implementation_reviews_on_change_request_id"
+    t.index ["enterprise_release_id", "reviewed_at"], name: "idx_pir_release_history"
+    t.index ["enterprise_release_id"], name: "idx_on_enterprise_release_id_2679e963bf"
+    t.index ["reviewed_by_id"], name: "index_enterprise_implementation_reviews_on_reviewed_by_id"
+    t.check_constraint "((change_request_id IS NOT NULL)::integer + (enterprise_release_id IS NOT NULL)::integer) = 1", name: "chk_pir_single_subject"
+    t.check_constraint "objective_result::text = ANY (ARRAY['Met'::character varying, 'PartiallyMet'::character varying, 'NotMet'::character varying]::text[])", name: "chk_pir_objective"
+    t.check_constraint "operational_outcome::text = ANY (ARRAY['Implemented'::character varying, 'Deployed'::character varying, 'Failed'::character varying, 'RolledBack'::character varying]::text[])", name: "chk_pir_outcome"
+    t.check_constraint "service_impact::text = ANY (ARRAY['None'::character varying, 'Minor'::character varying, 'Major'::character varying, 'Critical'::character varying, 'Unknown'::character varying]::text[])", name: "chk_pir_service_impact"
+  end
+
+  create_table "enterprise_release_changes", force: :cascade do |t|
+    t.bigint "enterprise_release_id", null: false
+    t.bigint "change_request_id", null: false
+    t.bigint "linked_by_id", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id"], name: "index_enterprise_release_changes_on_change_request_id"
+    t.index ["enterprise_release_id", "change_request_id"], name: "idx_release_unique_change", unique: true
+    t.index ["enterprise_release_id"], name: "index_enterprise_release_changes_on_enterprise_release_id"
+    t.index ["linked_by_id"], name: "index_enterprise_release_changes_on_linked_by_id"
+  end
+
+  create_table "enterprise_release_events", force: :cascade do |t|
+    t.bigint "enterprise_release_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "evidence", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_enterprise_release_events_on_actor_id"
+    t.index ["enterprise_release_id", "occurred_at"], name: "idx_release_event_history"
+    t.index ["enterprise_release_id"], name: "index_enterprise_release_events_on_enterprise_release_id"
+  end
+
+  create_table "enterprise_releases", force: :cascade do |t|
+    t.string "release_number", null: false
+    t.string "name", limit: 200, null: false
+    t.string "version", limit: 100, null: false
+    t.string "release_type", null: false
+    t.string "status", default: "Draft", null: false
+    t.text "description", null: false
+    t.bigint "owner_id", null: false
+    t.text "deployment_plan"
+    t.text "test_plan"
+    t.text "rollback_plan"
+    t.text "success_criteria"
+    t.datetime "planned_start_at"
+    t.datetime "planned_end_at"
+    t.datetime "deployment_started_at"
+    t.datetime "deployment_completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id"], name: "index_enterprise_releases_on_owner_id"
+    t.index ["release_number"], name: "index_enterprise_releases_on_release_number", unique: true
+    t.index ["release_type"], name: "index_enterprise_releases_on_release_type"
+    t.index ["status"], name: "index_enterprise_releases_on_status"
+    t.check_constraint "(status::text <> ALL (ARRAY['Deployed'::character varying, 'RolledBack'::character varying]::text[])) OR deployment_completed_at IS NOT NULL", name: "chk_enterprise_release_completed"
+    t.check_constraint "(status::text <> ALL (ARRAY['Deploying'::character varying, 'Deployed'::character varying, 'Failed'::character varying, 'RolledBack'::character varying]::text[])) OR deployment_started_at IS NOT NULL", name: "chk_enterprise_release_started"
+    t.check_constraint "(status::text = ANY (ARRAY['Draft'::character varying, 'Cancelled'::character varying]::text[])) OR planned_start_at IS NOT NULL AND planned_end_at IS NOT NULL AND deployment_plan IS NOT NULL AND test_plan IS NOT NULL AND rollback_plan IS NOT NULL AND success_criteria IS NOT NULL", name: "chk_enterprise_release_plan"
+    t.check_constraint "planned_end_at IS NULL OR planned_start_at IS NOT NULL AND planned_end_at > planned_start_at", name: "chk_enterprise_release_period"
+    t.check_constraint "release_type::text = ANY (ARRAY['Major'::character varying, 'Minor'::character varying, 'Patch'::character varying, 'Emergency'::character varying]::text[])", name: "chk_enterprise_release_type"
+    t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Planned'::character varying, 'Ready'::character varying, 'Deploying'::character varying, 'Deployed'::character varying, 'Failed'::character varying, 'RolledBack'::character varying, 'Cancelled'::character varying]::text[])", name: "chk_enterprise_release_status"
   end
 
   create_table "infrastructure_assets", force: :cascade do |t|
@@ -1465,6 +1729,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_184938) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "change_approval_decisions", "change_requests"
+  add_foreign_key "change_approval_decisions", "change_risk_assessments"
+  add_foreign_key "change_approval_decisions", "users", column: "decided_by_id"
+  add_foreign_key "change_cab_memberships", "users"
+  add_foreign_key "change_cab_memberships", "users", column: "configured_by_id"
+  add_foreign_key "change_configuration_items", "change_requests"
+  add_foreign_key "change_configuration_items", "cmdb_configuration_items"
+  add_foreign_key "change_events", "change_requests"
+  add_foreign_key "change_events", "users", column: "actor_id"
+  add_foreign_key "change_implementation_records", "change_requests"
+  add_foreign_key "change_implementation_records", "users", column: "actor_id"
+  add_foreign_key "change_maintenance_windows", "users", column: "configured_by_id"
+  add_foreign_key "change_plans", "change_requests"
+  add_foreign_key "change_requests", "change_maintenance_windows"
+  add_foreign_key "change_requests", "cmdb_business_services"
+  add_foreign_key "change_requests", "users", column: "approved_by_id"
+  add_foreign_key "change_requests", "users", column: "requested_by_id"
+  add_foreign_key "change_risk_assessments", "change_requests"
+  add_foreign_key "change_risk_assessments", "users", column: "assessed_by_id"
+  add_foreign_key "change_ticket_links", "change_requests"
+  add_foreign_key "change_ticket_links", "itsm_tickets"
   add_foreign_key "cmdb_configuration_items", "cmdb_ci_types"
   add_foreign_key "cmdb_governance_events", "users", column: "actor_id"
   add_foreign_key "cmdb_lifecycle_events", "cmdb_configuration_items"
@@ -1505,6 +1790,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_184938) do
   add_foreign_key "directory_trusts", "directory_domains", column: "target_domain_id"
   add_foreign_key "directory_users", "directory_discovery_runs"
   add_foreign_key "directory_users", "directory_domains"
+  add_foreign_key "enterprise_governance_closures", "change_requests"
+  add_foreign_key "enterprise_governance_closures", "enterprise_implementation_reviews"
+  add_foreign_key "enterprise_governance_closures", "enterprise_releases"
+  add_foreign_key "enterprise_governance_closures", "users", column: "closed_by_id"
+  add_foreign_key "enterprise_implementation_reviews", "change_requests"
+  add_foreign_key "enterprise_implementation_reviews", "enterprise_releases"
+  add_foreign_key "enterprise_implementation_reviews", "users", column: "reviewed_by_id"
+  add_foreign_key "enterprise_release_changes", "change_requests"
+  add_foreign_key "enterprise_release_changes", "enterprise_releases"
+  add_foreign_key "enterprise_release_changes", "users", column: "linked_by_id"
+  add_foreign_key "enterprise_release_events", "enterprise_releases"
+  add_foreign_key "enterprise_release_events", "users", column: "actor_id"
+  add_foreign_key "enterprise_releases", "users", column: "owner_id"
   add_foreign_key "infrastructure_assets", "directory_discovery_runs"
   add_foreign_key "infrastructure_assets", "directory_domains", on_delete: :restrict
   add_foreign_key "infrastructure_assets", "directory_sites", on_delete: :restrict

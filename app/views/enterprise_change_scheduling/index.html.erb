@@ -1,0 +1,193 @@
+
+<% if portal_can?(:change_read) %>
+  <div class="container-fluid pt-3">
+    <%= link_to "Change and Release Governance Reporting",
+      enterprise_change_reporting_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
+
+<% if portal_can?(:change_read) %>
+  <div class="container-fluid pt-3">
+    <%= link_to "Enterprise Release Management",
+      enterprise_releases_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2>Forward Schedule of Change</h2>
+      <p class="text-muted">
+        HERGA.NET Enterprise Change Implementation Governance
+      </p>
+    </div>
+    <%= link_to "Change Register", enterprise_changes_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="alert alert-info">
+    All scheduling dates and times are displayed in UTC.
+    Infrastructure implementation is performed outside the portal.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Awaiting scheduling", "Authorised"],
+      ["Scheduled", "Scheduled"],
+      ["Implementing", "Implementing"],
+      ["Failed / recovery pending", "Failed"]
+    ].each do |label, status| %>
+      <div class="col-md-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <h2><%= ChangeRequest.where(status: status).count %></h2>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Enterprise Change Schedule
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Change</th>
+            <th>Status</th>
+            <th>Risk</th>
+            <th>Start UTC</th>
+            <th>End UTC</th>
+            <th>Maintenance window</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @scheduled_changes.each do |change| %>
+            <tr>
+              <td>
+                <%= link_to change.title,
+                  enterprise_change_path(change) %>
+                <div class="small text-muted">
+                  <%= change.change_number %>
+                </div>
+              </td>
+              <td><%= change.status %></td>
+              <td><%= change.risk_level %></td>
+              <td><%= change.planned_start_at&.utc&.strftime("%Y-%m-%d %H:%M") %></td>
+              <td><%= change.planned_end_at&.utc&.strftime("%Y-%m-%d %H:%M") %></td>
+              <td><%= change.change_maintenance_window&.name %></td>
+            </tr>
+          <% end %>
+          <% if @scheduled_changes.empty? %>
+            <tr><td colspan="6" class="text-muted">
+              No scheduled changes.
+            </td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">Authorised Changes Awaiting Scheduling</div>
+    <div class="list-group list-group-flush">
+      <% @authorised_changes.each do |change| %>
+        <%= link_to change.title, enterprise_change_path(change),
+          class: "list-group-item list-group-item-action" %>
+      <% end %>
+      <% if @authorised_changes.empty? %>
+        <div class="list-group-item text-muted">
+          No authorised changes awaiting scheduling.
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">Maintenance Windows and Blackout Periods</div>
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Start UTC</th>
+            <th>End UTC</th>
+            <th>Rationale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @windows.each do |window| %>
+            <tr>
+              <td><%= window.name %></td>
+              <td>
+                <span class="badge <%= window.window_type == "Blackout" ? "bg-danger" : "bg-success" %>">
+                  <%= window.window_type %>
+                </span>
+              </td>
+              <td><%= window.starts_at.utc.strftime("%Y-%m-%d %H:%M") %></td>
+              <td><%= window.ends_at.utc.strftime("%Y-%m-%d %H:%M") %></td>
+              <td><%= window.rationale %></td>
+            </tr>
+          <% end %>
+          <% if @windows.empty? %>
+            <tr><td colspan="5" class="text-muted">
+              No maintenance or blackout periods configured.
+            </td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <% if portal_can?(:change_manage) &&
+        Array(current_portal_roles).include?(:portal_admin) %>
+    <div class="card">
+      <div class="card-header bg-primary text-white">
+        Register Change Window
+      </div>
+      <div class="card-body">
+        <%= form_with url: configure_change_window_path,
+          method: :post, local: true do |f| %>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <%= f.label :name, class: "form-label" %>
+              <%= f.text_field :name, required: true,
+                maxlength: 200, class: "form-control" %>
+            </div>
+            <div class="col-md-4">
+              <%= f.label :window_type, class: "form-label" %>
+              <%= f.select :window_type,
+                ChangeMaintenanceWindow::TYPES, {},
+                class: "form-select" %>
+            </div>
+            <div class="col-md-6">
+              <%= f.label :starts_at, "Start UTC", class: "form-label" %>
+              <%= f.datetime_local_field :starts_at,
+                required: true, class: "form-control" %>
+            </div>
+            <div class="col-md-6">
+              <%= f.label :ends_at, "End UTC", class: "form-label" %>
+              <%= f.datetime_local_field :ends_at,
+                required: true, class: "form-control" %>
+            </div>
+            <div class="col-12">
+              <%= f.label :rationale, class: "form-label" %>
+              <%= f.text_area :rationale, required: true,
+                minlength: 10, maxlength: 2000,
+                class: "form-control" %>
+            </div>
+          </div>
+          <%= f.submit "Register Window",
+            class: "btn btn-primary mt-3" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

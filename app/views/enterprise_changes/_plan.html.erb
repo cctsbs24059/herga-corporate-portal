@@ -1,0 +1,36 @@
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Change Implementation Plan</div>
+
+  <div class="card-body">
+    <% fields = %i[
+      implementation_plan test_plan rollback_plan success_criteria
+    ] %>
+
+    <% if @change.status == "Draft" && portal_can?(:change_manage) %>
+      <%= form_with url: operation_enterprise_change_path(@change, "plan"),
+          method: :post do |f| %>
+
+        <% fields.each do |field| %>
+          <div class="mb-3">
+            <%= f.label field, field.to_s.humanize,
+                class: "form-label fw-bold" %>
+
+            <%= f.text_area field,
+                value: @plan&.public_send(field),
+                required: true, minlength: 10,
+                maxlength: 20000, rows: 4,
+                class: "form-control" %>
+          </div>
+        <% end %>
+
+        <%= render "rationale", f: f %>
+        <%= f.submit "Save Change Plan", class: "btn btn-primary" %>
+      <% end %>
+    <% else %>
+      <% fields.each do |field| %>
+        <h6 class="fw-bold"><%= field.to_s.humanize %></h6>
+        <%= simple_format(@plan&.public_send(field) || "Not recorded") %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

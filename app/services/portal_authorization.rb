@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # ============================================================
@@ -18,6 +17,7 @@
 class PortalAuthorization
   ROLE_PERMISSIONS = {
     portal_admin: %i[
+      change_read change_manage change_approve
       portal_read
       infrastructure_read itsm_read
       infrastructure_manage itsm_manage
@@ -32,6 +32,7 @@ class PortalAuthorization
     ],
 
     infrastructure_admin: %i[
+      change_read change_manage
       portal_read
       infrastructure_read itsm_read
       infrastructure_manage itsm_manage
@@ -42,6 +43,7 @@ class PortalAuthorization
     ],
 
     security_admin: %i[
+      change_read change_approve
       portal_read
       infrastructure_read itsm_read
       governance_read
@@ -52,6 +54,7 @@ class PortalAuthorization
     ],
 
     auditor: %i[
+      change_read
       portal_read
       infrastructure_read itsm_read
       governance_read
