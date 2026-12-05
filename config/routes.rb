@@ -6,6 +6,36 @@
 # ============================================================
 
 Rails.application.routes.draw do
+  get "enterprise_grc_reporting", to: "enterprise_grc_reporting#index", as: :enterprise_grc_reporting
+  get "enterprise_grc_reporting/export", to: "enterprise_grc_reporting#export", as: :export_enterprise_grc_reporting
+
+
+  resources :enterprise_grc_assurance, only: %i[index show] do
+    collection do
+      post :operate
+    end
+  end
+
+
+  resources :enterprise_grc_controls,
+    only: %i[index new create show] do
+    member do
+      post :operate
+    end
+  end
+
+
+  resources :enterprise_grc, only: %i[index show new create] do
+    collection do
+      get :administration
+      post :configure
+    end
+
+    member do
+      post :operate
+    end
+  end
+
 
   get "enterprise_change_reporting",
     to: "enterprise_change_reporting#index",

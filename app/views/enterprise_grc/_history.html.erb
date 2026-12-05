@@ -1,0 +1,28 @@
+<div class="card mb-4">
+  <div class="card-header">Governance audit history</div>
+  <div class="card-body table-responsive">
+    <table class="table table-sm">
+      <thead>
+        <tr><th>Time</th><th>Actor</th><th>Action</th><th>Rationale</th></tr>
+      </thead>
+      <tbody>
+        <% @risk.grc_risk_events.recent.limit(100).each do |event| %>
+          <tr>
+            <td><%= event.occurred_at %></td>
+            <td><%= event.actor.username %></td>
+            <td><%= event.action %></td>
+            <td>
+              <%= event.rationale %>
+              <details>
+                <summary>Recorded values</summary>
+                <pre class="text-wrap"><%= JSON.pretty_generate(event.previous_values) %></pre>
+                <pre class="text-wrap"><%= JSON.pretty_generate(event.new_values) %></pre>
+              </details>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <small class="text-muted">Latest 100 governance events.</small>
+  </div>
+</div>

@@ -17,6 +17,7 @@
 class PortalAuthorization
   ROLE_PERMISSIONS = {
     portal_admin: %i[
+      grc_read grc_manage grc_approve grc_administer
       change_read change_manage change_approve
       portal_read
       infrastructure_read itsm_read
@@ -32,6 +33,7 @@ class PortalAuthorization
     ],
 
     infrastructure_admin: %i[
+      grc_read grc_manage
       change_read change_manage
       portal_read
       infrastructure_read itsm_read
@@ -43,6 +45,7 @@ class PortalAuthorization
     ],
 
     security_admin: %i[
+      grc_read grc_manage grc_approve
       change_read change_approve
       portal_read
       infrastructure_read itsm_read
@@ -54,6 +57,7 @@ class PortalAuthorization
     ],
 
     auditor: %i[
+      grc_read
       change_read
       portal_read
       infrastructure_read itsm_read

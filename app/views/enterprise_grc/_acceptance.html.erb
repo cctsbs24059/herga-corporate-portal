@@ -1,0 +1,52 @@
+<div class="card mb-4">
+  <div class="card-header">Risk acceptance and closure</div>
+  <div class="card-body">
+    <% @risk.grc_risk_acceptances.order(decided_at: :desc, id: :desc).each do |acceptance| %>
+      <div class="border-bottom mb-3 pb-3">
+        <strong><%= acceptance.decision %></strong>
+        <p class="mb-1">Decided by: <%= acceptance.decided_by.username %></p>
+        <p class="mb-1">Expiry: <%= acceptance.expires_at || "Not applicable" %></p>
+        <%= simple_format(acceptance.rationale) %>
+      </div>
+    <% end %>
+
+    <% if portal_can?(:grc_manage) && %w[Assessed Treatment].include?(@risk.status) %>
+      <%= form_with url: operate_enterprise_grc_path(@risk),
+          class: "mb-3" do |f| %>
+        <%= f.hidden_field :operation, value: "request_acceptance" %>
+        <%= f.label :rationale, "Acceptance request rationale" %>
+        <%= f.text_area :rationale, required: true, minlength: 10,
+            class: "form-control mb-2" %>
+        <%= f.submit "Request acceptance", class: "btn btn-warning" %>
+      <% end %>
+    <% end %>
+
+    <% if portal_can?(:grc_approve) && @risk.status == "PendingAcceptance" %>
+      <%= form_with url: operate_enterprise_grc_path(@risk),
+          class: "mb-3" do |f| %>
+        <%= f.hidden_field :operation, value: "decide" %>
+        <%= f.label :decision %>
+        <%= f.select :decision, %w[Accepted Rejected],
+            {}, class: "form-select mb-2" %>
+        <%= f.label :expires_at, "Acceptance expiry" %>
+        <%= f.datetime_local_field :expires_at,
+            class: "form-control mb-2" %>
+        <%= f.label :rationale %>
+        <%= f.text_area :rationale, required: true, minlength: 10,
+            class: "form-control mb-2" %>
+        <%= f.submit "Record decision", class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+
+    <% if portal_can?(:grc_approve) && %w[Assessed Treatment Accepted].include?(@risk.status) %>
+      <hr>
+      <%= form_with url: operate_enterprise_grc_path(@risk) do |f| %>
+        <%= f.hidden_field :operation, value: "close" %>
+        <%= f.label :rationale, "Independent closure evidence" %>
+        <%= f.text_area :rationale, required: true, minlength: 10,
+            class: "form-control mb-2" %>
+        <%= f.submit "Close risk", class: "btn btn-outline-success" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

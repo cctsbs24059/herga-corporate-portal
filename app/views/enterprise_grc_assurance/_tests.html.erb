@@ -1,0 +1,73 @@
+<div class="card mb-4">
+  <div class="card-header">Control testing and independent review</div>
+  <div class="card-body">
+    <% @tests.each do |test| %>
+      <details class="border rounded p-3 mb-3">
+        <summary>
+          <strong><%= test.test_number %></strong> —
+          <%= test.result %> —
+          <%= test.grc_assurance_review&.decision || "Pending review" %>
+        </summary>
+
+        <p class="mt-3">Control: <%= test.grc_control.name %></p>
+        <p>Tester: <%= test.performed_by.username %></p>
+        <p>Period: <%= test.period_start %> to <%= test.period_end %></p>
+        <p>Population: <%= test.population_size %> |
+          Sample: <%= test.sample_size %> |
+          Exceptions: <%= test.exception_count %></p>
+
+        <% %i[evidence conclusion limitations].each do |field| %>
+          <strong><%= field.to_s.humanize %></strong>
+          <%= simple_format(test.public_send(field)) %>
+        <% end %>
+
+        <% if test.grc_assurance_review %>
+          <p>Reviewer: <%= test.grc_assurance_review.reviewed_by.username %></p>
+          <%= simple_format(test.grc_assurance_review.rationale) %>
+        <% elsif portal_can?(:grc_approve) %>
+          <%= form_with url: operate_enterprise_grc_assurance_index_path do |f| %>
+            <%= f.hidden_field :operation, value: "review" %>
+            <%= f.hidden_field :id, value: test.id %>
+
+            <%= f.label :decision %>
+            <%= f.select :decision, %w[Approved Rejected],
+                {}, class: "form-select mb-2" %>
+
+            <%= f.label :rationale %>
+            <%= f.text_area :rationale, required: true, minlength: 10,
+                class: "form-control mb-2" %>
+
+            <% if test.adverse? %>
+              <div class="alert alert-warning">
+                Approving adverse assurance requires a finding.
+                Complete the following finding details if approving.
+              </div>
+
+              <%= f.label :finding_title %>
+              <%= f.text_field :finding_title, class: "form-control mb-2" %>
+
+              <%= f.label :severity %>
+              <%= f.select :severity, GrcFinding::SEVERITIES,
+                  {}, class: "form-select mb-2" %>
+
+              <%= f.label :finding_description %>
+              <%= f.text_area :finding_description,
+                  class: "form-control mb-2" %>
+
+              <%= f.label :finding_due_at %>
+              <%= f.datetime_local_field :finding_due_at,
+                  class: "form-control mb-2" %>
+            <% end %>
+
+            <%= f.submit "Record independent review",
+                class: "btn btn-warning" %>
+          <% end %>
+        <% end %>
+      </details>
+    <% end %>
+
+    <% if @tests.empty? %>
+      <p class="text-muted">No control tests executed.</p>
+    <% end %>
+  </div>
+</div>

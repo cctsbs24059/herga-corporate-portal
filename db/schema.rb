@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_201648) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_210433) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -956,6 +956,421 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_201648) do
     t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Planned'::character varying, 'Ready'::character varying, 'Deploying'::character varying, 'Deployed'::character varying, 'Failed'::character varying, 'RolledBack'::character varying, 'Cancelled'::character varying]::text[])", name: "chk_enterprise_release_status"
   end
 
+  create_table "grc_assurance_events", force: :cascade do |t|
+    t.bigint "grc_control_id", null: false
+    t.bigint "grc_finding_id"
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_grc_assurance_events_on_actor_id"
+    t.index ["grc_control_id"], name: "index_grc_assurance_events_on_grc_control_id"
+    t.index ["grc_finding_id"], name: "index_grc_assurance_events_on_grc_finding_id"
+  end
+
+  create_table "grc_assurance_reviews", force: :cascade do |t|
+    t.bigint "grc_control_test_id", null: false
+    t.bigint "reviewed_by_id", null: false
+    t.string "decision", null: false
+    t.text "rationale", null: false
+    t.datetime "reviewed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grc_control_test_id"], name: "index_grc_assurance_reviews_on_grc_control_test_id", unique: true
+    t.index ["reviewed_by_id"], name: "index_grc_assurance_reviews_on_reviewed_by_id"
+    t.check_constraint "decision::text = ANY (ARRAY['Approved'::character varying, 'Rejected'::character varying]::text[])", name: "grc_assurance_decision"
+  end
+
+  create_table "grc_control_assessments", force: :cascade do |t|
+    t.bigint "grc_control_id", null: false
+    t.bigint "assessed_by_id", null: false
+    t.string "design_adequacy", null: false
+    t.string "implementation_status", null: false
+    t.text "rationale", null: false
+    t.text "evidence", null: false
+    t.text "limitations", null: false
+    t.datetime "assessed_at", null: false
+    t.jsonb "control_snapshot", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assessed_by_id"], name: "index_grc_control_assessments_on_assessed_by_id"
+    t.index ["grc_control_id", "assessed_at"], name: "idx_grc_control_assessment_history"
+    t.index ["grc_control_id"], name: "index_grc_control_assessments_on_grc_control_id"
+    t.check_constraint "design_adequacy::text = ANY (ARRAY['Adequate'::character varying, 'PartiallyAdequate'::character varying, 'Inadequate'::character varying, 'NotAssessed'::character varying]::text[])", name: "grc_control_design_valid"
+    t.check_constraint "implementation_status::text = ANY (ARRAY['Implemented'::character varying, 'PartiallyImplemented'::character varying, 'NotImplemented'::character varying, 'NotVerified'::character varying]::text[])", name: "grc_control_implementation_valid"
+  end
+
+  create_table "grc_control_events", force: :cascade do |t|
+    t.bigint "grc_control_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_grc_control_events_on_actor_id"
+    t.index ["grc_control_id", "occurred_at"], name: "idx_grc_control_event_history"
+    t.index ["grc_control_id"], name: "index_grc_control_events_on_grc_control_id"
+  end
+
+  create_table "grc_control_test_plans", force: :cascade do |t|
+    t.bigint "grc_control_id", null: false
+    t.bigint "tester_id", null: false
+    t.bigint "created_by_id", null: false
+    t.bigint "approved_by_id"
+    t.string "name", null: false
+    t.string "frequency", null: false
+    t.string "status", default: "Draft", null: false
+    t.text "objective", null: false
+    t.text "procedure", null: false
+    t.text "sampling_method", null: false
+    t.text "success_criteria", null: false
+    t.datetime "next_test_at", null: false
+    t.datetime "approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_grc_control_test_plans_on_approved_by_id"
+    t.index ["created_by_id"], name: "index_grc_control_test_plans_on_created_by_id"
+    t.index ["grc_control_id"], name: "index_grc_control_test_plans_on_grc_control_id"
+    t.index ["status", "next_test_at"], name: "index_grc_control_test_plans_on_status_and_next_test_at"
+    t.index ["tester_id"], name: "index_grc_control_test_plans_on_tester_id"
+    t.check_constraint "frequency::text = ANY (ARRAY['Monthly'::character varying, 'Quarterly'::character varying, 'SemiAnnual'::character varying, 'Annually'::character varying, 'EventDriven'::character varying]::text[])", name: "grc_test_plan_frequency"
+    t.check_constraint "status::text <> 'Approved'::text OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> created_by_id AND approved_by_id <> tester_id", name: "grc_test_plan_approval"
+    t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Approved'::character varying, 'Retired'::character varying]::text[])", name: "grc_test_plan_status"
+  end
+
+  create_table "grc_control_tests", force: :cascade do |t|
+    t.bigint "grc_control_test_plan_id", null: false
+    t.bigint "performed_by_id", null: false
+    t.string "test_number", null: false
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.integer "population_size", null: false
+    t.integer "sample_size", null: false
+    t.integer "exception_count", null: false
+    t.string "result", null: false
+    t.text "evidence", null: false
+    t.text "conclusion", null: false
+    t.text "limitations", null: false
+    t.datetime "performed_at", null: false
+    t.jsonb "plan_snapshot", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grc_control_test_plan_id"], name: "index_grc_control_tests_on_grc_control_test_plan_id"
+    t.index ["performed_by_id"], name: "index_grc_control_tests_on_performed_by_id"
+    t.index ["test_number"], name: "index_grc_control_tests_on_test_number", unique: true
+    t.check_constraint "period_end >= period_start", name: "grc_test_period_valid"
+    t.check_constraint "population_size >= sample_size AND sample_size > 0 AND exception_count >= 0 AND exception_count <= sample_size", name: "grc_test_sample_valid"
+    t.check_constraint "result::text <> 'Effective'::text OR exception_count = 0", name: "grc_effective_test_exceptions"
+    t.check_constraint "result::text = ANY (ARRAY['Effective'::character varying, 'PartiallyEffective'::character varying, 'Ineffective'::character varying, 'Inconclusive'::character varying]::text[])", name: "grc_test_result_valid"
+  end
+
+  create_table "grc_controls", force: :cascade do |t|
+    t.string "control_number", null: false
+    t.string "name", null: false
+    t.text "description", null: false
+    t.text "objective", null: false
+    t.bigint "owner_id", null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.string "control_nature", null: false
+    t.string "execution_method", null: false
+    t.string "frequency", null: false
+    t.string "status", default: "Draft", null: false
+    t.boolean "key_control", default: false, null: false
+    t.text "execution_procedure", null: false
+    t.text "evidence_requirements", null: false
+    t.datetime "approved_at"
+    t.datetime "next_review_at"
+    t.datetime "retired_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_grc_controls_on_approved_by_id"
+    t.index ["control_number"], name: "index_grc_controls_on_control_number", unique: true
+    t.index ["next_review_at"], name: "index_grc_controls_on_next_review_at"
+    t.index ["owner_id"], name: "index_grc_controls_on_owner_id"
+    t.index ["registered_by_id"], name: "index_grc_controls_on_registered_by_id"
+    t.index ["status"], name: "index_grc_controls_on_status"
+    t.check_constraint "approved_by_id IS NULL OR approved_by_id <> owner_id AND approved_by_id <> registered_by_id", name: "grc_control_independent_approval"
+    t.check_constraint "control_nature::text = ANY (ARRAY['Preventive'::character varying, 'Detective'::character varying, 'Corrective'::character varying]::text[])", name: "grc_control_nature_valid"
+    t.check_constraint "execution_method::text = ANY (ARRAY['Manual'::character varying, 'Automated'::character varying, 'Hybrid'::character varying]::text[])", name: "grc_control_execution_valid"
+    t.check_constraint "frequency::text = ANY (ARRAY['Continuous'::character varying, 'Daily'::character varying, 'Weekly'::character varying, 'Monthly'::character varying, 'Quarterly'::character varying, 'Annually'::character varying, 'EventDriven'::character varying]::text[])", name: "grc_control_frequency_valid"
+    t.check_constraint "status::text <> 'Active'::text OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND next_review_at IS NOT NULL", name: "grc_control_activation_evidence"
+    t.check_constraint "status::text <> 'Retired'::text OR retired_at IS NOT NULL", name: "grc_control_retirement_evidence"
+    t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Active'::character varying, 'Suspended'::character varying, 'Retired'::character varying]::text[])", name: "grc_control_status_valid"
+  end
+
+  create_table "grc_findings", force: :cascade do |t|
+    t.bigint "grc_control_id", null: false
+    t.bigint "grc_control_test_id", null: false
+    t.bigint "owner_id", null: false
+    t.bigint "raised_by_id", null: false
+    t.bigint "closed_by_id"
+    t.bigint "retest_id"
+    t.string "finding_number", null: false
+    t.string "title", null: false
+    t.string "severity", null: false
+    t.string "status", default: "Open", null: false
+    t.text "description", null: false
+    t.text "root_cause"
+    t.text "closure_rationale"
+    t.datetime "due_at", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["closed_by_id"], name: "index_grc_findings_on_closed_by_id"
+    t.index ["finding_number"], name: "index_grc_findings_on_finding_number", unique: true
+    t.index ["grc_control_id"], name: "index_grc_findings_on_grc_control_id"
+    t.index ["grc_control_test_id"], name: "index_grc_findings_on_grc_control_test_id", unique: true
+    t.index ["owner_id"], name: "index_grc_findings_on_owner_id"
+    t.index ["raised_by_id"], name: "index_grc_findings_on_raised_by_id"
+    t.index ["retest_id"], name: "index_grc_findings_on_retest_id"
+    t.index ["status", "due_at"], name: "index_grc_findings_on_status_and_due_at"
+    t.check_constraint "severity::text = ANY (ARRAY['Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "grc_finding_severity"
+    t.check_constraint "status::text <> 'Closed'::text OR closed_by_id IS NOT NULL AND closed_at IS NOT NULL AND retest_id IS NOT NULL AND closure_rationale IS NOT NULL AND closed_by_id <> owner_id", name: "grc_finding_closure_evidence"
+    t.check_constraint "status::text = ANY (ARRAY['Open'::character varying, 'Remediation'::character varying, 'PendingRetest'::character varying, 'Closed'::character varying]::text[])", name: "grc_finding_status"
+  end
+
+  create_table "grc_remediation_actions", force: :cascade do |t|
+    t.bigint "grc_finding_id", null: false
+    t.bigint "assigned_to_id", null: false
+    t.bigint "created_by_id", null: false
+    t.text "description", null: false
+    t.text "success_criteria", null: false
+    t.string "status", default: "Open", null: false
+    t.datetime "due_at", null: false
+    t.text "completion_evidence"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assigned_to_id"], name: "index_grc_remediation_actions_on_assigned_to_id"
+    t.index ["created_by_id"], name: "index_grc_remediation_actions_on_created_by_id"
+    t.index ["grc_finding_id"], name: "index_grc_remediation_actions_on_grc_finding_id"
+    t.index ["status", "due_at"], name: "index_grc_remediation_actions_on_status_and_due_at"
+    t.check_constraint "status::text <> 'Completed'::text OR completed_at IS NOT NULL AND completion_evidence IS NOT NULL", name: "grc_remediation_completion"
+    t.check_constraint "status::text = ANY (ARRAY['Open'::character varying, 'Completed'::character varying]::text[])", name: "grc_remediation_status"
+  end
+
+  create_table "grc_risk_acceptances", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "grc_risk_assessment_id", null: false
+    t.bigint "grc_risk_authority_id", null: false
+    t.bigint "decided_by_id", null: false
+    t.string "decision", null: false
+    t.text "rationale", null: false
+    t.datetime "decided_at", null: false
+    t.datetime "expires_at"
+    t.jsonb "authority_snapshot", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_grc_risk_acceptances_on_decided_by_id"
+    t.index ["grc_risk_assessment_id"], name: "index_grc_risk_acceptances_on_grc_risk_assessment_id"
+    t.index ["grc_risk_authority_id"], name: "index_grc_risk_acceptances_on_grc_risk_authority_id"
+    t.index ["grc_risk_id"], name: "index_grc_risk_acceptances_on_grc_risk_id"
+    t.check_constraint "decision::text <> 'Accepted'::text OR expires_at IS NOT NULL AND expires_at > decided_at", name: "grc_acceptance_expiry"
+    t.check_constraint "decision::text = ANY (ARRAY['Accepted'::character varying, 'Rejected'::character varying]::text[])", name: "grc_acceptance_decision"
+  end
+
+  create_table "grc_risk_appetites", force: :cascade do |t|
+    t.bigint "grc_risk_category_id", null: false
+    t.bigint "approved_by_id"
+    t.integer "appetite_score", null: false
+    t.integer "tolerance_score", null: false
+    t.string "status", default: "Draft", null: false
+    t.text "rationale", null: false
+    t.datetime "approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_grc_risk_appetites_on_approved_by_id"
+    t.index ["grc_risk_category_id"], name: "idx_grc_one_approved_appetite", unique: true, where: "((status)::text = 'Approved'::text)"
+    t.index ["grc_risk_category_id"], name: "index_grc_risk_appetites_on_grc_risk_category_id"
+    t.check_constraint "appetite_score >= 1 AND appetite_score <= 25 AND tolerance_score >= appetite_score AND tolerance_score <= 25", name: "grc_appetite_thresholds"
+    t.check_constraint "status::text <> 'Approved'::text OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL", name: "grc_appetite_approval"
+    t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Approved'::character varying, 'Retired'::character varying]::text[])", name: "grc_appetite_status"
+  end
+
+  create_table "grc_risk_assessments", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "assessed_by_id", null: false
+    t.integer "inherent_likelihood", null: false
+    t.integer "inherent_impact", null: false
+    t.integer "inherent_score", null: false
+    t.string "inherent_level", null: false
+    t.integer "residual_likelihood", null: false
+    t.integer "residual_impact", null: false
+    t.integer "residual_score", null: false
+    t.string "residual_level", null: false
+    t.text "rationale", null: false
+    t.text "existing_controls", null: false
+    t.text "evidence", null: false
+    t.datetime "assessed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assessed_by_id"], name: "index_grc_risk_assessments_on_assessed_by_id"
+    t.index ["grc_risk_id"], name: "index_grc_risk_assessments_on_grc_risk_id"
+    t.check_constraint "inherent_level::text =\nCASE\n    WHEN inherent_score >= 20 THEN 'Critical'::text\n    WHEN inherent_score >= 12 THEN 'High'::text\n    WHEN inherent_score >= 5 THEN 'Medium'::text\n    ELSE 'Low'::text\nEND", name: "grc_inherent_classification"
+    t.check_constraint "inherent_likelihood >= 1 AND inherent_likelihood <= 5 AND inherent_impact >= 1 AND inherent_impact <= 5", name: "grc_inherent_dimensions"
+    t.check_constraint "inherent_score = (inherent_likelihood * inherent_impact)", name: "grc_inherent_score"
+    t.check_constraint "residual_level::text =\nCASE\n    WHEN residual_score >= 20 THEN 'Critical'::text\n    WHEN residual_score >= 12 THEN 'High'::text\n    WHEN residual_score >= 5 THEN 'Medium'::text\n    ELSE 'Low'::text\nEND", name: "grc_residual_classification"
+    t.check_constraint "residual_likelihood >= 1 AND residual_likelihood <= 5 AND residual_impact >= 1 AND residual_impact <= 5", name: "grc_residual_dimensions"
+    t.check_constraint "residual_score = (residual_likelihood * residual_impact)", name: "grc_residual_score"
+  end
+
+  create_table "grc_risk_authorities", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "configured_by_id", null: false
+    t.integer "maximum_score", null: false
+    t.boolean "active", default: false, null: false
+    t.text "rationale", null: false
+    t.datetime "valid_until", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["configured_by_id"], name: "index_grc_risk_authorities_on_configured_by_id"
+    t.index ["user_id"], name: "idx_grc_active_authority", unique: true, where: "(active = true)"
+    t.index ["user_id"], name: "index_grc_risk_authorities_on_user_id"
+    t.check_constraint "maximum_score >= 1 AND maximum_score <= 25", name: "grc_authority_score"
+    t.check_constraint "user_id <> configured_by_id", name: "grc_authority_independence"
+  end
+
+  create_table "grc_risk_business_services", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "cmdb_business_service_id", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_business_service_id"], name: "index_grc_risk_business_services_on_cmdb_business_service_id"
+    t.index ["grc_risk_id", "cmdb_business_service_id"], name: "idx_grc_risk_business_services_unique", unique: true
+    t.index ["grc_risk_id"], name: "index_grc_risk_business_services_on_grc_risk_id"
+  end
+
+  create_table "grc_risk_categories", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.text "description", null: false
+    t.boolean "active", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_grc_risk_categories_on_code", unique: true
+  end
+
+  create_table "grc_risk_changes", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "change_request_id", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id"], name: "index_grc_risk_changes_on_change_request_id"
+    t.index ["grc_risk_id", "change_request_id"], name: "idx_grc_risk_changes_unique", unique: true
+    t.index ["grc_risk_id"], name: "index_grc_risk_changes_on_grc_risk_id"
+  end
+
+  create_table "grc_risk_configuration_items", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "idx_on_cmdb_configuration_item_id_0b48e35eb4"
+    t.index ["grc_risk_id", "cmdb_configuration_item_id"], name: "idx_grc_risk_configuration_items_unique", unique: true
+    t.index ["grc_risk_id"], name: "index_grc_risk_configuration_items_on_grc_risk_id"
+  end
+
+  create_table "grc_risk_controls", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "grc_control_id", null: false
+    t.bigint "mapped_by_id", null: false
+    t.string "coverage", null: false
+    t.string "status", default: "Proposed", null: false
+    t.text "rationale", null: false
+    t.bigint "approved_by_id"
+    t.datetime "approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_grc_risk_controls_on_approved_by_id"
+    t.index ["grc_control_id"], name: "index_grc_risk_controls_on_grc_control_id"
+    t.index ["grc_risk_id", "grc_control_id"], name: "idx_grc_unique_risk_control", unique: true
+    t.index ["grc_risk_id"], name: "index_grc_risk_controls_on_grc_risk_id"
+    t.index ["mapped_by_id"], name: "index_grc_risk_controls_on_mapped_by_id"
+    t.check_constraint "coverage::text = ANY (ARRAY['Primary'::character varying, 'Supporting'::character varying, 'Compensating'::character varying]::text[])", name: "grc_control_coverage_valid"
+    t.check_constraint "status::text <> 'Approved'::text OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> mapped_by_id", name: "grc_control_mapping_approval"
+    t.check_constraint "status::text = ANY (ARRAY['Proposed'::character varying, 'Approved'::character varying, 'Withdrawn'::character varying]::text[])", name: "grc_control_mapping_status_valid"
+  end
+
+  create_table "grc_risk_events", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_grc_risk_events_on_actor_id"
+    t.index ["grc_risk_id", "occurred_at"], name: "idx_grc_risk_event_history"
+    t.index ["grc_risk_id"], name: "index_grc_risk_events_on_grc_risk_id"
+  end
+
+  create_table "grc_risk_tickets", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "itsm_ticket_id", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grc_risk_id", "itsm_ticket_id"], name: "idx_grc_risk_tickets_unique", unique: true
+    t.index ["grc_risk_id"], name: "index_grc_risk_tickets_on_grc_risk_id"
+    t.index ["itsm_ticket_id"], name: "index_grc_risk_tickets_on_itsm_ticket_id"
+  end
+
+  create_table "grc_risk_treatments", force: :cascade do |t|
+    t.bigint "grc_risk_id", null: false
+    t.bigint "assigned_to_id", null: false
+    t.string "strategy", null: false
+    t.string "status", default: "Planned", null: false
+    t.text "description", null: false
+    t.text "success_criteria", null: false
+    t.text "completion_evidence"
+    t.datetime "due_at", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assigned_to_id"], name: "index_grc_risk_treatments_on_assigned_to_id"
+    t.index ["grc_risk_id"], name: "index_grc_risk_treatments_on_grc_risk_id"
+    t.check_constraint "status::text <> 'Completed'::text OR completed_at IS NOT NULL AND completion_evidence IS NOT NULL AND length(btrim(completion_evidence)) >= 10", name: "grc_treatment_completion"
+    t.check_constraint "status::text = ANY (ARRAY['Planned'::character varying, 'InProgress'::character varying, 'Completed'::character varying, 'Cancelled'::character varying]::text[])", name: "grc_treatment_status"
+    t.check_constraint "strategy::text = ANY (ARRAY['Avoid'::character varying, 'Mitigate'::character varying, 'Transfer'::character varying, 'Accept'::character varying]::text[])", name: "grc_treatment_strategy"
+  end
+
+  create_table "grc_risks", force: :cascade do |t|
+    t.string "risk_number", null: false
+    t.string "title", null: false
+    t.text "description", null: false
+    t.text "cause", null: false
+    t.text "consequence", null: false
+    t.string "status", default: "Identified", null: false
+    t.bigint "grc_risk_category_id", null: false
+    t.bigint "owner_id", null: false
+    t.bigint "registered_by_id", null: false
+    t.datetime "identified_at", null: false
+    t.datetime "next_review_at"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grc_risk_category_id"], name: "index_grc_risks_on_grc_risk_category_id"
+    t.index ["owner_id"], name: "index_grc_risks_on_owner_id"
+    t.index ["registered_by_id"], name: "index_grc_risks_on_registered_by_id"
+    t.index ["risk_number"], name: "index_grc_risks_on_risk_number", unique: true
+    t.index ["status", "next_review_at"], name: "index_grc_risks_on_status_and_next_review_at"
+    t.check_constraint "(status::text = 'Closed'::text) = (closed_at IS NOT NULL)", name: "grc_risk_closure_consistency"
+    t.check_constraint "status::text = ANY (ARRAY['Identified'::character varying, 'Assessed'::character varying, 'Treatment'::character varying, 'PendingAcceptance'::character varying, 'Accepted'::character varying, 'Closed'::character varying]::text[])", name: "grc_risk_valid_status"
+  end
+
   create_table "infrastructure_assets", force: :cascade do |t|
     t.string "hostname", null: false
     t.string "fqdn"
@@ -1803,6 +2218,62 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_201648) do
   add_foreign_key "enterprise_release_events", "enterprise_releases"
   add_foreign_key "enterprise_release_events", "users", column: "actor_id"
   add_foreign_key "enterprise_releases", "users", column: "owner_id"
+  add_foreign_key "grc_assurance_events", "grc_controls"
+  add_foreign_key "grc_assurance_events", "grc_findings"
+  add_foreign_key "grc_assurance_events", "users", column: "actor_id"
+  add_foreign_key "grc_assurance_reviews", "grc_control_tests"
+  add_foreign_key "grc_assurance_reviews", "users", column: "reviewed_by_id"
+  add_foreign_key "grc_control_assessments", "grc_controls"
+  add_foreign_key "grc_control_assessments", "users", column: "assessed_by_id"
+  add_foreign_key "grc_control_events", "grc_controls"
+  add_foreign_key "grc_control_events", "users", column: "actor_id"
+  add_foreign_key "grc_control_test_plans", "grc_controls"
+  add_foreign_key "grc_control_test_plans", "users", column: "approved_by_id"
+  add_foreign_key "grc_control_test_plans", "users", column: "created_by_id"
+  add_foreign_key "grc_control_test_plans", "users", column: "tester_id"
+  add_foreign_key "grc_control_tests", "grc_control_test_plans"
+  add_foreign_key "grc_control_tests", "users", column: "performed_by_id"
+  add_foreign_key "grc_controls", "users", column: "approved_by_id"
+  add_foreign_key "grc_controls", "users", column: "owner_id"
+  add_foreign_key "grc_controls", "users", column: "registered_by_id"
+  add_foreign_key "grc_findings", "grc_control_tests"
+  add_foreign_key "grc_findings", "grc_control_tests", column: "retest_id"
+  add_foreign_key "grc_findings", "grc_controls"
+  add_foreign_key "grc_findings", "users", column: "closed_by_id"
+  add_foreign_key "grc_findings", "users", column: "owner_id"
+  add_foreign_key "grc_findings", "users", column: "raised_by_id"
+  add_foreign_key "grc_remediation_actions", "grc_findings"
+  add_foreign_key "grc_remediation_actions", "users", column: "assigned_to_id"
+  add_foreign_key "grc_remediation_actions", "users", column: "created_by_id"
+  add_foreign_key "grc_risk_acceptances", "grc_risk_assessments"
+  add_foreign_key "grc_risk_acceptances", "grc_risk_authorities"
+  add_foreign_key "grc_risk_acceptances", "grc_risks"
+  add_foreign_key "grc_risk_acceptances", "users", column: "decided_by_id"
+  add_foreign_key "grc_risk_appetites", "grc_risk_categories"
+  add_foreign_key "grc_risk_appetites", "users", column: "approved_by_id"
+  add_foreign_key "grc_risk_assessments", "grc_risks"
+  add_foreign_key "grc_risk_assessments", "users", column: "assessed_by_id"
+  add_foreign_key "grc_risk_authorities", "users"
+  add_foreign_key "grc_risk_authorities", "users", column: "configured_by_id"
+  add_foreign_key "grc_risk_business_services", "cmdb_business_services"
+  add_foreign_key "grc_risk_business_services", "grc_risks"
+  add_foreign_key "grc_risk_changes", "change_requests"
+  add_foreign_key "grc_risk_changes", "grc_risks"
+  add_foreign_key "grc_risk_configuration_items", "cmdb_configuration_items"
+  add_foreign_key "grc_risk_configuration_items", "grc_risks"
+  add_foreign_key "grc_risk_controls", "grc_controls"
+  add_foreign_key "grc_risk_controls", "grc_risks"
+  add_foreign_key "grc_risk_controls", "users", column: "approved_by_id"
+  add_foreign_key "grc_risk_controls", "users", column: "mapped_by_id"
+  add_foreign_key "grc_risk_events", "grc_risks"
+  add_foreign_key "grc_risk_events", "users", column: "actor_id"
+  add_foreign_key "grc_risk_tickets", "grc_risks"
+  add_foreign_key "grc_risk_tickets", "itsm_tickets"
+  add_foreign_key "grc_risk_treatments", "grc_risks"
+  add_foreign_key "grc_risk_treatments", "users", column: "assigned_to_id"
+  add_foreign_key "grc_risks", "grc_risk_categories"
+  add_foreign_key "grc_risks", "users", column: "owner_id"
+  add_foreign_key "grc_risks", "users", column: "registered_by_id"
   add_foreign_key "infrastructure_assets", "directory_discovery_runs"
   add_foreign_key "infrastructure_assets", "directory_domains", on_delete: :restrict
   add_foreign_key "infrastructure_assets", "directory_sites", on_delete: :restrict

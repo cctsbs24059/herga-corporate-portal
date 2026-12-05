@@ -1,0 +1,140 @@
+<div class="container-fluid py-4">
+  <h2><%= @finding.title %></h2>
+  <p class="text-muted"><%= @finding.finding_number %></p>
+
+  <%= render "navigation" %>
+
+  <div class="card mb-4">
+    <div class="card-header">Finding profile</div>
+    <div class="card-body">
+      <p>Control: <%= link_to @finding.grc_control.name,
+          enterprise_grc_control_path(@finding.grc_control) %></p>
+      <p>Owner: <%= @finding.owner.username %></p>
+      <p>Severity: <strong><%= @finding.severity %></strong></p>
+      <p>Status: <strong><%= @finding.status %></strong></p>
+      <p>Due: <%= @finding.due_at %></p>
+
+      <%= simple_format(@finding.description) %>
+
+      <h6>Root cause analysis</h6>
+      <%= simple_format(@finding.root_cause || "Not recorded") %>
+
+      <% if @finding.status == "Closed" %>
+        <h6>Closure evidence</h6>
+        <%= simple_format(@finding.closure_rationale) %>
+        <p>Closed by: <%= @finding.closed_by.username %></p>
+        <p>Retest: <%= @finding.retest.test_number %></p>
+      <% end %>
+
+      <% if portal_can?(:grc_manage) && @finding.owner_id == current_user.id && @finding.status != "Closed" %>
+        <%= form_with url: operate_enterprise_grc_assurance_index_path do |f| %>
+          <%= f.hidden_field :operation, value: "analyse" %>
+          <%= f.hidden_field :id, value: @finding.id %>
+
+          <%= f.label :root_cause %>
+          <%= f.text_area :root_cause, value: @finding.root_cause,
+              required: true, minlength: 10,
+              class: "form-control mb-2" %>
+
+          <%= f.submit "Record root cause", class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">Remediation action plan</div>
+    <div class="card-body">
+      <% @actions.each do |action| %>
+        <div class="border rounded p-3 mb-3">
+          <strong><%= action.status %></strong>
+          <%= simple_format(action.description) %>
+          <p>Assigned to: <%= action.assigned_to.username %></p>
+          <p>Due: <%= action.due_at %></p>
+          <p>Success criteria: <%= action.success_criteria %></p>
+
+          <% if action.status == "Completed" %>
+            <strong>Completion evidence</strong>
+            <%= simple_format(action.completion_evidence) %>
+          <% elsif portal_can?(:grc_manage) && action.assigned_to_id == current_user.id && @finding.status != "Closed" %>
+            <%= form_with url: operate_enterprise_grc_assurance_index_path do |f| %>
+              <%= f.hidden_field :operation, value: "complete" %>
+              <%= f.hidden_field :id, value: action.id %>
+
+              <%= f.label :evidence, "Completion evidence" %>
+              <%= f.text_area :evidence, required: true, minlength: 10,
+                  class: "form-control mb-2" %>
+
+              <%= f.submit "Complete action", class: "btn btn-success" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if portal_can?(:grc_manage) && @finding.owner_id == current_user.id && @finding.status != "Closed" %>
+        <%= form_with url: operate_enterprise_grc_assurance_index_path do |f| %>
+          <%= f.hidden_field :operation, value: "remediation" %>
+          <%= f.hidden_field :id, value: @finding.id %>
+
+          <%= f.label :assigned_to_id %>
+          <%= f.collection_select :assigned_to_id, @users,
+              :id, :username, {}, class: "form-select mb-2" %>
+
+          <% %i[description success_criteria].each do |field| %>
+            <%= f.label field %>
+            <%= f.text_area field, required: true, minlength: 10,
+                class: "form-control mb-2" %>
+          <% end %>
+
+          <%= f.label :due_at %>
+          <%= f.datetime_local_field :due_at, required: true,
+              class: "form-control mb-2" %>
+
+          <%= f.submit "Create remediation action",
+              class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if portal_can?(:grc_approve) && @finding.status == "PendingRetest" %>
+    <div class="card mb-4">
+      <div class="card-header">Independent finding closure</div>
+      <div class="card-body">
+        <% if @retests.any? %>
+          <%= form_with url: operate_enterprise_grc_assurance_index_path do |f| %>
+            <%= f.hidden_field :operation, value: "close" %>
+            <%= f.hidden_field :id, value: @finding.id %>
+
+            <%= f.label :retest_id, "Approved effective retest" %>
+            <%= f.collection_select :retest_id, @retests,
+                :id, :test_number, {}, class: "form-select mb-2" %>
+
+            <%= f.label :rationale %>
+            <%= f.text_area :rationale, required: true, minlength: 10,
+                class: "form-control mb-2" %>
+
+            <%= f.submit "Close finding", class: "btn btn-warning" %>
+          <% end %>
+        <% else %>
+          <p class="text-muted">Approved effective retest required.</p>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header">Finding governance history</div>
+    <div class="card-body">
+      <% @events.each do |event| %>
+        <details class="border rounded p-3 mb-2">
+          <summary><%= event.occurred_at %> — <%= event.action %></summary>
+          <p>Actor: <%= event.actor.username %></p>
+          <%= simple_format(event.rationale) %>
+          <pre class="text-wrap"><%= JSON.pretty_generate(event.previous_values) %></pre>
+          <pre class="text-wrap"><%= JSON.pretty_generate(event.new_values) %></pre>
+        </details>
+      <% end %>
+    </div>
+  </div>
+</div>

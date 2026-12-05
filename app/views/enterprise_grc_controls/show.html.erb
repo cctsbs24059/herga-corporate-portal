@@ -1,0 +1,30 @@
+<div class="container-fluid py-4">
+  <h2><%= @control.name %></h2>
+  <p class="text-muted"><%= @control.control_number %></p>
+
+  <%= render "navigation" %>
+
+  <div class="card mb-4">
+    <div class="card-header">Control profile</div>
+    <div class="card-body">
+      <dl class="row">
+        <dt class="col-md-3">Owner</dt>
+        <dd class="col-md-9"><%= @control.owner.username %></dd>
+
+        <% %i[status control_nature execution_method frequency next_review_at].each do |field| %>
+          <dt class="col-md-3"><%= field.to_s.humanize %></dt>
+          <dd class="col-md-9"><%= @control.public_send(field) || "Not scheduled" %></dd>
+        <% end %>
+
+        <% %i[description objective execution_procedure evidence_requirements].each do |field| %>
+          <dt class="col-md-3"><%= field.to_s.humanize %></dt>
+          <dd class="col-md-9"><%= simple_format(@control.public_send(field)) %></dd>
+        <% end %>
+      </dl>
+    </div>
+  </div>
+
+  <%= render "assessments" %>
+  <%= render "mappings" %>
+  <%= render "governance" %>
+</div>

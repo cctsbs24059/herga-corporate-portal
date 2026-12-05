@@ -1,0 +1,122 @@
+<div class="card mb-4">
+  <div class="card-header">Control testing plans</div>
+  <div class="card-body">
+
+    <% if portal_can?(:grc_manage) && @controls.any? %>
+      <details class="border rounded p-3 mb-4">
+        <summary class="fw-bold">Create control test plan</summary>
+
+        <%= form_with url: operate_enterprise_grc_assurance_index_path,
+            class: "mt-3" do |f| %>
+          <%= f.hidden_field :operation, value: "plan" %>
+
+          <%= f.label :control_id, "Control" %>
+          <%= f.collection_select :control_id, @controls,
+              :id, :name, {}, class: "form-select mb-3" %>
+
+          <%= f.label :tester_id, "Assigned tester" %>
+          <%= f.collection_select :tester_id, @users,
+              :id, :username, {}, class: "form-select mb-3" %>
+
+          <%= f.label :name, "Test plan name" %>
+          <%= f.text_field :name, required: true,
+              class: "form-control mb-3" %>
+
+          <%= f.label :frequency %>
+          <%= f.select :frequency, GrcControlTestPlan::FREQUENCIES,
+              {}, class: "form-select mb-3" %>
+
+          <% %i[objective procedure sampling_method success_criteria].each do |field| %>
+            <%= f.label field %>
+            <%= f.text_area field, required: true, minlength: 10,
+                class: "form-control mb-3" %>
+          <% end %>
+
+          <%= f.label :next_test_at %>
+          <%= f.datetime_local_field :next_test_at, required: true,
+              class: "form-control mb-3" %>
+
+          <%= f.submit "Create test plan", class: "btn btn-primary" %>
+        <% end %>
+      </details>
+    <% end %>
+
+    <% @plans.each do |plan| %>
+      <details class="border rounded p-3 mb-3">
+        <summary>
+          <strong><%= plan.name %></strong> — <%= plan.status %>
+        </summary>
+
+        <p class="mt-3">
+          Control: <%= link_to plan.grc_control.name,
+              enterprise_grc_control_path(plan.grc_control) %>
+          | Tester: <%= plan.tester.username %>
+          | Next test: <%= plan.next_test_at %>
+        </p>
+
+        <% %i[objective procedure sampling_method success_criteria].each do |field| %>
+          <strong><%= field.to_s.humanize %></strong>
+          <%= simple_format(plan.public_send(field)) %>
+        <% end %>
+
+        <% if portal_can?(:grc_approve) && plan.status != "Retired" %>
+          <%= form_with url: operate_enterprise_grc_assurance_index_path,
+              class: "mb-3" do |f| %>
+            <%= f.hidden_field :id, value: plan.id %>
+
+            <% operations = [["Retire plan", "retire_plan"]] %>
+            <% operations.unshift(["Approve plan", "approve_plan"]) if plan.status == "Draft" %>
+
+            <%= f.select :operation, operations,
+                {}, class: "form-select mb-2" %>
+
+            <%= f.text_area :rationale, required: true, minlength: 10,
+                placeholder: "Independent decision rationale",
+                class: "form-control mb-2" %>
+
+            <%= f.submit "Record decision", class: "btn btn-warning" %>
+          <% end %>
+        <% end %>
+
+        <% if portal_can?(:grc_manage) && plan.status == "Approved" && plan.tester_id == current_user.id %>
+          <hr>
+          <h6>Execute control test</h6>
+
+          <%= form_with url: operate_enterprise_grc_assurance_index_path do |f| %>
+            <%= f.hidden_field :operation, value: "execute" %>
+            <%= f.hidden_field :plan_id, value: plan.id %>
+
+            <% %i[period_start period_end].each do |field| %>
+              <%= f.label field %>
+              <%= f.date_field field, required: true,
+                  class: "form-control mb-2" %>
+            <% end %>
+
+            <% %i[population_size sample_size exception_count].each do |field| %>
+              <%= f.label field %>
+              <%= f.number_field field, required: true, min: 0,
+                  class: "form-control mb-2" %>
+            <% end %>
+
+            <%= f.label :result %>
+            <%= f.select :result, GrcControlTest::RESULTS,
+                {}, class: "form-select mb-2" %>
+
+            <% %i[evidence conclusion limitations].each do |field| %>
+              <%= f.label field %>
+              <%= f.text_area field, required: true, minlength: 10,
+                  class: "form-control mb-2" %>
+            <% end %>
+
+            <%= f.submit "Record test execution",
+                class: "btn btn-primary" %>
+          <% end %>
+        <% end %>
+      </details>
+    <% end %>
+
+    <% if @plans.empty? %>
+      <p class="text-muted">No control testing plans registered.</p>
+    <% end %>
+  </div>
+</div>

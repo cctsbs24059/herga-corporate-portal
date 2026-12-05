@@ -1,0 +1,21 @@
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <%= link_to "Executive reporting", enterprise_grc_reporting_path, class: "btn btn-outline-primary" %>
+  <%= link_to "Assurance and remediation",
+      enterprise_grc_assurance_index_path,
+      class: "btn btn-outline-primary" %>
+
+  <%= link_to "Control library", enterprise_grc_controls_path,
+      class: "btn btn-outline-primary" %>
+
+  <%= link_to "Enterprise GRC", enterprise_grc_index_path,
+      class: "btn btn-outline-primary" %>
+  <%= link_to "Governance administration",
+      administration_enterprise_grc_index_path,
+      class: "btn btn-outline-secondary" %>
+  <% if portal_can?(:grc_manage) %>
+    <%= link_to "Register risk", new_enterprise_grc_path,
+        class: "btn btn-primary" %>
+  <% end %>
+  <%= link_to "Enterprise ITSM", "/enterprise_itsm",
+      class: "btn btn-outline-secondary" %>
+</div>

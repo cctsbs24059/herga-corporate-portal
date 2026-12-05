@@ -1,0 +1,71 @@
+<div class="container-fluid py-4">
+  <h2><%= @risk.title %></h2>
+  <p class="text-muted"><%= @risk.risk_number %></p>
+  <%= render "navigation" %>
+
+  <div class="card mb-4">
+    <div class="card-header">Risk profile</div>
+    <div class="card-body">
+      <dl class="row">
+        <dt class="col-md-3">Status</dt>
+        <dd class="col-md-9"><%= @risk.status %></dd>
+        <dt class="col-md-3">Category</dt>
+        <dd class="col-md-9"><%= @risk.grc_risk_category.name %></dd>
+        <dt class="col-md-3">Owner</dt>
+        <dd class="col-md-9"><%= @risk.owner.username %></dd>
+        <dt class="col-md-3">Description</dt>
+        <dd class="col-md-9"><%= simple_format(@risk.description) %></dd>
+        <dt class="col-md-3">Cause</dt>
+        <dd class="col-md-9"><%= simple_format(@risk.cause) %></dd>
+        <dt class="col-md-3">Consequence</dt>
+        <dd class="col-md-9"><%= simple_format(@risk.consequence) %></dd>
+        <dt class="col-md-3">Next review</dt>
+        <dd class="col-md-9"><%= @risk.next_review_at || "Not scheduled" %></dd>
+      </dl>
+    </div>
+  </div>
+
+  <% if @risk.status == "Accepted" && !@risk.acceptance_current? %>
+    <div class="alert alert-danger">
+      Acceptance is no longer current. Reassessment is required.
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h6>Inherent risk</h6>
+          <h3><%= @assessment&.inherent_score || "—" %></h3>
+          <%= @assessment&.inherent_level || "Unassessed" %>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h6>Residual risk</h6>
+          <h3><%= @assessment&.residual_score || "—" %></h3>
+          <%= @assessment&.residual_level || "Unassessed" %>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h6>Risk appetite</h6>
+          <%= @assessment && @appetite ?
+              @appetite.exposure(@assessment.residual_score) :
+              "Not established" %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%= render "assessment" %>
+  <%= render "treatments" %>
+  <%= render "acceptance" %>
+  <%= render "associations" %>
+  <%= render "controls" %>
+  <%= render "history" %>
+</div>

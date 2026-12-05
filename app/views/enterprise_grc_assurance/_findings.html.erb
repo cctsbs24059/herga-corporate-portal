@@ -1,0 +1,41 @@
+<div class="card mb-4">
+  <div class="card-header">Enterprise findings register</div>
+  <div class="card-body table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Finding</th><th>Control</th><th>Severity</th>
+          <th>Owner</th><th>Status</th><th>Due date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @findings.each do |finding| %>
+          <tr>
+            <td><%= link_to finding.title,
+                enterprise_grc_assurance_path(finding) %></td>
+            <td><%= finding.grc_control.name %></td>
+            <td>
+              <span class="badge <%= %w[High Critical].include?(finding.severity) ? "bg-danger" : "bg-secondary" %>">
+                <%= finding.severity %>
+              </span>
+            </td>
+            <td><%= finding.owner.username %></td>
+            <td><%= finding.status %></td>
+            <td>
+              <%= finding.due_at.to_date %>
+              <% if finding.status != "Closed" && finding.due_at.past? %>
+                <span class="badge bg-danger">Overdue</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @findings.empty? %>
+          <tr><td colspan="6" class="text-center text-muted">
+            No assurance findings recorded.
+          </td></tr>
+        <% end %>
+      </tbody>
+    </table>
+    <small class="text-muted">Latest 100 findings.</small>
+  </div>
+</div>

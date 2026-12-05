@@ -1,0 +1,58 @@
+<div class="card mb-4">
+  <div class="card-header">Risk assessment history</div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Date</th><th>Assessor</th><th>Inherent</th>
+              <th>Residual</th><th>Evidence</th></tr>
+        </thead>
+        <tbody>
+          <% @risk.grc_risk_assessments.order(assessed_at: :desc, id: :desc).each do |assessment| %>
+            <tr>
+              <td><%= assessment.assessed_at %></td>
+              <td><%= assessment.assessed_by.username %></td>
+              <td><%= assessment.inherent_score %> — <%= assessment.inherent_level %></td>
+              <td><%= assessment.residual_score %> — <%= assessment.residual_level %></td>
+              <td>
+                <details>
+                  <summary>Assessment evidence</summary>
+                  <strong>Rationale</strong>
+                  <%= simple_format(assessment.rationale) %>
+                  <strong>Existing controls</strong>
+                  <%= simple_format(assessment.existing_controls) %>
+                  <strong>Evidence</strong>
+                  <%= simple_format(assessment.evidence) %>
+                </details>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if portal_can?(:grc_manage) && @risk.status != "Closed" %>
+      <hr>
+      <h5>Record new assessment</h5>
+      <%= form_with url: operate_enterprise_grc_path(@risk) do |f| %>
+        <%= f.hidden_field :operation, value: "assess" %>
+        <div class="row g-3">
+          <% %i[inherent_likelihood inherent_impact residual_likelihood residual_impact].each do |field| %>
+            <div class="col-md-3">
+              <%= f.label field %>
+              <%= f.select field, (1..5).to_a, {}, class: "form-select" %>
+            </div>
+          <% end %>
+        </div>
+        <% %i[rationale existing_controls evidence].each do |field| %>
+          <div class="my-3">
+            <%= f.label field %>
+            <%= f.text_area field, required: true, minlength: 10,
+                class: "form-control", rows: 3 %>
+          </div>
+        <% end %>
+        <%= f.submit "Record assessment", class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

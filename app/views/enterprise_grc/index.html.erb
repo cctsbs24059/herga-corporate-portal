@@ -1,0 +1,150 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h2>HERGA Enterprise GRC</h2>
+    <p class="mb-0">Governance, Risk and Compliance Management</p>
+  </div>
+
+  <%= render "navigation" %>
+
+  <div class="row g-3 mb-4">
+    <% {
+      "Open risks" => :open_risks,
+      "Closed risks" => :closed_risks,
+      "Above tolerance" => :above_tolerance,
+      "Above appetite" => :above_appetite,
+      "Appetite unconfigured" => :appetite_unconfigured,
+      "Overdue reviews" => :overdue_reviews,
+      "Overdue treatments" => :overdue_treatments,
+      "Invalid acceptances" => :invalid_acceptances
+    }.each do |label, key| %>
+      <div class="col-md-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <h2 class="mb-0"><%= @report.fetch(key) %></h2>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header">Residual risk heatmap</div>
+        <div class="card-body table-responsive">
+          <table class="table table-bordered text-center align-middle">
+            <thead>
+              <tr>
+                <th>Likelihood / Impact</th>
+                <% (1..5).each do |impact| %>
+                  <th><%= impact %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody>
+              <% 5.downto(1) do |likelihood| %>
+                <tr>
+                  <th><%= likelihood %></th>
+                  <% (1..5).each do |impact| %>
+                    <% score = likelihood * impact %>
+                    <% colour = score >= 20 ? "danger" :
+                       score >= 12 ? "warning" :
+                       score >= 5 ? "info" : "success" %>
+                    <td class="table-<%= colour %>">
+                      <strong><%= @report[:heatmap][[likelihood, impact]] %></strong>
+                      <small class="d-block">Score <%= score %></small>
+                    </td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+          <small class="text-muted">Latest recorded residual assessments of open risks.</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header">Risk distribution</div>
+        <ul class="list-group list-group-flush">
+          <% @report[:distribution].each do |level, count| %>
+            <li class="list-group-item d-flex justify-content-between">
+              <%= level %>
+              <strong><%= count %></strong>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Enterprise risk register</div>
+    <div class="card-body">
+      <%= form_with url: enterprise_grc_index_path, method: :get,
+          class: "row g-2 mb-3" do |f| %>
+        <div class="col-md-6">
+          <%= f.text_field :q, value: params[:q],
+              placeholder: "Risk number or title",
+              class: "form-control" %>
+        </div>
+        <div class="col-md-4">
+          <%= f.select :status,
+              options_for_select(GrcRisk::STATUSES, params[:status]),
+              { include_blank: "All statuses" },
+              class: "form-select" %>
+        </div>
+        <div class="col-md-2">
+          <%= f.submit "Search", class: "btn btn-primary w-100" %>
+        </div>
+      <% end %>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Risk</th><th>Title</th><th>Category</th>
+              <th>Owner</th><th>Residual risk</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @risks.each do |risk| %>
+              <% assessment = risk.latest_assessment %>
+              <tr>
+                <td><%= link_to risk.risk_number, enterprise_grc_path(risk) %></td>
+                <td><%= risk.title %></td>
+                <td><%= risk.grc_risk_category.name %></td>
+                <td><%= risk.owner.username %></td>
+                <td><%= assessment ? "#{assessment.residual_score} — #{assessment.residual_level}" : "Unassessed" %></td>
+                <td><span class="badge bg-secondary"><%= risk.status %></span></td>
+              </tr>
+            <% end %>
+            <% if @risks.empty? %>
+              <tr><td colspan="6" class="text-center text-muted py-4">
+                No risks match the current selection.
+              </td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-between">
+        <span><%= @total %> records — Page <%= @page %></span>
+        <div>
+          <% if @page > 1 %>
+            <%= link_to "Previous",
+                enterprise_grc_index_path(page: @page - 1, q: params[:q], status: params[:status]),
+                class: "btn btn-sm btn-outline-secondary" %>
+          <% end %>
+          <% if @page * 25 < @total %>
+            <%= link_to "Next",
+                enterprise_grc_index_path(page: @page + 1, q: params[:q], status: params[:status]),
+                class: "btn btn-sm btn-outline-secondary" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
