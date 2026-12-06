@@ -6,6 +6,18 @@
 # ============================================================
 
 Rails.application.routes.draw do
+  get "enterprise_operational_intelligence",
+      to: "enterprise_operational_intelligence#index",
+      as: :enterprise_operational_intelligence
+
+  get 'enterprise_operations', to: 'enterprise_operations#index', as: :enterprise_operations
+  post 'enterprise_operations/operate', to: 'enterprise_operations#operate', as: :operate_enterprise_operations
+
+  get 'enterprise_monitoring/admin', to: 'enterprise_monitoring_admin#index', as: :enterprise_monitoring_admin
+  post 'enterprise_monitoring/admin/operate', to: 'enterprise_monitoring_admin#operate', as: :operate_enterprise_monitoring_admin
+
+  get 'enterprise_monitoring', to: 'enterprise_monitoring#index', as: :enterprise_monitoring
+
 
   resource :enterprise_cyber_intelligence,
            only: [],

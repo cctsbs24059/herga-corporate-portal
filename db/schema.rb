@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_125256) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_192922) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1350,6 +1350,119 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_125256) do
     t.check_constraint "user_account_control >= 0", name: "chk_directory_users_uac"
   end
 
+  create_table "enterprise_alert_rules", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_target_id", null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.string "name", null: false
+    t.string "platform", null: false
+    t.string "metric_name", null: false
+    t.string "dimension", default: "", null: false
+    t.string "operator", null: false
+    t.decimal "threshold", precision: 24, scale: 6, null: false
+    t.integer "consecutive_breaches", default: 3, null: false
+    t.integer "consecutive_recoveries", default: 2, null: false
+    t.integer "maximum_age_seconds", default: 900, null: false
+    t.string "severity", null: false
+    t.boolean "active", default: false, null: false
+    t.datetime "approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_enterprise_alert_rules_on_approved_by_id"
+    t.index ["enterprise_monitoring_target_id"], name: "idx_ear_target"
+    t.index ["registered_by_id"], name: "index_enterprise_alert_rules_on_registered_by_id"
+    t.check_constraint "NOT active OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> registered_by_id", name: "chk_ear_independent_approval"
+  end
+
+  create_table "enterprise_collection_executions", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_collector_id", null: false
+    t.bigint "enterprise_monitoring_target_id", null: false
+    t.bigint "submitted_by_id", null: false
+    t.string "execution_id", null: false
+    t.string "source_sha256", null: false
+    t.integer "sample_count", default: 0, null: false
+    t.integer "event_count", default: 0, null: false
+    t.datetime "observed_at", null: false
+    t.datetime "received_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enterprise_monitoring_collector_id", "execution_id"], name: "idx_ece_execution", unique: true
+    t.index ["enterprise_monitoring_collector_id"], name: "idx_ece_collector"
+    t.index ["enterprise_monitoring_target_id"], name: "idx_ece_target"
+    t.index ["submitted_by_id"], name: "index_enterprise_collection_executions_on_submitted_by_id"
+  end
+
+  create_table "enterprise_collector_targets", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_collector_id", null: false
+    t.bigint "enterprise_monitoring_target_id", null: false
+    t.bigint "authorised_by_id", null: false
+    t.boolean "active", default: true, null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["authorised_by_id"], name: "index_enterprise_collector_targets_on_authorised_by_id"
+    t.index ["enterprise_monitoring_collector_id", "enterprise_monitoring_target_id"], name: "idx_ect_identity", unique: true
+    t.index ["enterprise_monitoring_collector_id"], name: "idx_ect_collector"
+    t.index ["enterprise_monitoring_target_id"], name: "idx_ect_target"
+  end
+
+  create_table "enterprise_escalation_events", force: :cascade do |t|
+    t.bigint "enterprise_escalation_policy_id", null: false
+    t.bigint "enterprise_escalation_record_id"
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_enterprise_escalation_events_on_actor_id"
+    t.index ["enterprise_escalation_policy_id"], name: "idx_eee_policy"
+    t.index ["enterprise_escalation_record_id"], name: "idx_eee_record"
+  end
+
+  create_table "enterprise_escalation_policies", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.text "description", null: false
+    t.string "minimum_severity", null: false
+    t.integer "minimum_alert_count", default: 1, null: false
+    t.boolean "active", default: false, null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.datetime "approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_enterprise_escalation_policies_on_approved_by_id"
+    t.index ["code"], name: "index_enterprise_escalation_policies_on_code", unique: true
+    t.index ["registered_by_id"], name: "index_enterprise_escalation_policies_on_registered_by_id"
+    t.check_constraint "NOT active OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> registered_by_id", name: "chk_eep_independent_approval"
+    t.check_constraint "minimum_alert_count >= 1 AND minimum_alert_count <= 1000", name: "chk_eep_alert_count"
+    t.check_constraint "minimum_severity::text = ANY (ARRAY['Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "chk_eep_severity"
+  end
+
+  create_table "enterprise_escalation_records", force: :cascade do |t|
+    t.bigint "enterprise_escalation_policy_id", null: false
+    t.bigint "enterprise_monitoring_alert_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "itsm_ticket_id"
+    t.string "status", default: "PendingReview", null: false
+    t.text "rationale", null: false
+    t.datetime "evaluated_at", null: false
+    t.datetime "linked_at"
+    t.bigint "registered_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "idx_eer_ci"
+    t.index ["enterprise_escalation_policy_id", "enterprise_monitoring_alert_id"], name: "idx_eer_unique_escalation", unique: true
+    t.index ["enterprise_escalation_policy_id"], name: "idx_eer_policy"
+    t.index ["enterprise_monitoring_alert_id"], name: "idx_eer_alert"
+    t.index ["itsm_ticket_id"], name: "index_enterprise_escalation_records_on_itsm_ticket_id"
+    t.index ["registered_by_id"], name: "index_enterprise_escalation_records_on_registered_by_id"
+    t.check_constraint "status::text <> 'Linked'::text OR itsm_ticket_id IS NOT NULL AND linked_at IS NOT NULL", name: "chk_eer_linked_ticket"
+    t.check_constraint "status::text = ANY (ARRAY['PendingReview'::character varying, 'Linked'::character varying, 'Withdrawn'::character varying]::text[])", name: "chk_eer_status"
+  end
+
   create_table "enterprise_governance_closures", force: :cascade do |t|
     t.bigint "enterprise_implementation_review_id", null: false
     t.bigint "change_request_id"
@@ -1395,6 +1508,123 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_125256) do
     t.check_constraint "objective_result::text = ANY (ARRAY['Met'::character varying, 'PartiallyMet'::character varying, 'NotMet'::character varying]::text[])", name: "chk_pir_objective"
     t.check_constraint "operational_outcome::text = ANY (ARRAY['Implemented'::character varying, 'Deployed'::character varying, 'Failed'::character varying, 'RolledBack'::character varying]::text[])", name: "chk_pir_outcome"
     t.check_constraint "service_impact::text = ANY (ARRAY['None'::character varying, 'Minor'::character varying, 'Major'::character varying, 'Critical'::character varying, 'Unknown'::character varying]::text[])", name: "chk_pir_service_impact"
+  end
+
+  create_table "enterprise_monitoring_alerts", force: :cascade do |t|
+    t.bigint "enterprise_alert_rule_id", null: false
+    t.bigint "acknowledged_by_id"
+    t.string "status", default: "Active", null: false
+    t.string "severity", null: false
+    t.decimal "last_value", precision: 24, scale: 6, null: false
+    t.datetime "first_detected_at", null: false
+    t.datetime "last_observed_at", null: false
+    t.datetime "acknowledged_at"
+    t.datetime "resolved_at"
+    t.text "acknowledgement"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["acknowledged_by_id"], name: "index_enterprise_monitoring_alerts_on_acknowledged_by_id"
+    t.index ["enterprise_alert_rule_id"], name: "idx_ema_one_open", unique: true, where: "((status)::text = ANY ((ARRAY['Active'::character varying, 'Acknowledged'::character varying])::text[]))"
+    t.index ["enterprise_alert_rule_id"], name: "idx_ema_rule"
+    t.check_constraint "status::text = ANY (ARRAY['Active'::character varying, 'Acknowledged'::character varying, 'Resolved'::character varying]::text[])", name: "chk_ema_status"
+  end
+
+  create_table "enterprise_monitoring_collectors", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "platform", null: false
+    t.string "secret_env_key", null: false
+    t.boolean "active", default: false, null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.datetime "approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_enterprise_monitoring_collectors_on_approved_by_id"
+    t.index ["code"], name: "index_enterprise_monitoring_collectors_on_code", unique: true
+    t.index ["registered_by_id"], name: "index_enterprise_monitoring_collectors_on_registered_by_id"
+    t.check_constraint "NOT active OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> registered_by_id", name: "chk_emc_independent_approval"
+  end
+
+  create_table "enterprise_monitoring_events", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_profile_id", null: false
+    t.bigint "enterprise_monitoring_target_id"
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_enterprise_monitoring_events_on_actor_id"
+    t.index ["enterprise_monitoring_profile_id"], name: "idx_em_events_profile"
+    t.index ["enterprise_monitoring_target_id"], name: "idx_em_events_target"
+  end
+
+  create_table "enterprise_monitoring_observations", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_target_id", null: false
+    t.string "source_system", null: false
+    t.bigint "source_record_id", null: false
+    t.string "health_status", null: false
+    t.datetime "observed_at", null: false
+    t.jsonb "evidence", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enterprise_monitoring_target_id", "observed_at", "id"], name: "idx_em_observation_chronology"
+    t.index ["enterprise_monitoring_target_id", "source_system", "source_record_id"], name: "idx_em_observation_identity", unique: true
+    t.index ["enterprise_monitoring_target_id"], name: "idx_em_observations_target"
+    t.check_constraint "health_status::text = ANY (ARRAY['Healthy'::character varying, 'Degraded'::character varying, 'Unavailable'::character varying, 'Unknown'::character varying]::text[])", name: "chk_em_observation_health"
+  end
+
+  create_table "enterprise_monitoring_profiles", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "monitoring_type", null: false
+    t.text "description", null: false
+    t.integer "maximum_age_seconds", default: 900, null: false
+    t.boolean "active", default: false, null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.datetime "approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_enterprise_monitoring_profiles_on_approved_by_id"
+    t.index ["code"], name: "index_enterprise_monitoring_profiles_on_code", unique: true
+    t.index ["registered_by_id"], name: "index_enterprise_monitoring_profiles_on_registered_by_id"
+    t.check_constraint "NOT active OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> registered_by_id", name: "chk_monitoring_profile_approval"
+    t.check_constraint "maximum_age_seconds >= 60 AND maximum_age_seconds <= 86400", name: "chk_monitoring_profile_age"
+  end
+
+  create_table "enterprise_monitoring_targets", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_profile_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "authorised_by_id", null: false
+    t.boolean "active", default: true, null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["authorised_by_id"], name: "index_enterprise_monitoring_targets_on_authorised_by_id"
+    t.index ["cmdb_configuration_item_id"], name: "idx_em_targets_ci"
+    t.index ["enterprise_monitoring_profile_id", "cmdb_configuration_item_id"], name: "idx_em_target_identity", unique: true
+    t.index ["enterprise_monitoring_profile_id"], name: "idx_em_targets_profile"
+  end
+
+  create_table "enterprise_operational_events", force: :cascade do |t|
+    t.bigint "enterprise_collection_execution_id", null: false
+    t.bigint "enterprise_monitoring_target_id", null: false
+    t.string "source_event_id", null: false
+    t.string "source", null: false
+    t.string "severity", null: false
+    t.string "category", null: false
+    t.text "message", null: false
+    t.string "fingerprint", null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enterprise_collection_execution_id"], name: "idx_eoe_execution"
+    t.index ["enterprise_monitoring_target_id", "fingerprint"], name: "idx_eoe_fingerprint", unique: true
+    t.index ["enterprise_monitoring_target_id"], name: "idx_eoe_target"
+    t.index ["occurred_at"], name: "index_enterprise_operational_events_on_occurred_at"
   end
 
   create_table "enterprise_release_changes", force: :cascade do |t|
@@ -1453,6 +1683,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_125256) do
     t.check_constraint "planned_end_at IS NULL OR planned_start_at IS NOT NULL AND planned_end_at > planned_start_at", name: "chk_enterprise_release_period"
     t.check_constraint "release_type::text = ANY (ARRAY['Major'::character varying, 'Minor'::character varying, 'Patch'::character varying, 'Emergency'::character varying]::text[])", name: "chk_enterprise_release_type"
     t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Planned'::character varying, 'Ready'::character varying, 'Deploying'::character varying, 'Deployed'::character varying, 'Failed'::character varying, 'RolledBack'::character varying, 'Cancelled'::character varying]::text[])", name: "chk_enterprise_release_status"
+  end
+
+  create_table "enterprise_telemetry_samples", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_target_id", null: false
+    t.bigint "imported_by_id", null: false
+    t.string "platform", null: false
+    t.string "collector_code", null: false
+    t.string "execution_id", null: false
+    t.string "metric_name", null: false
+    t.string "dimension", default: "", null: false
+    t.string "unit", null: false
+    t.decimal "metric_value", precision: 24, scale: 6, null: false
+    t.datetime "observed_at", null: false
+    t.string "source_sha256", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enterprise_monitoring_target_id", "collector_code", "execution_id", "metric_name", "dimension"], name: "idx_ets_sample_identity", unique: true
+    t.index ["enterprise_monitoring_target_id", "observed_at"], name: "idx_ets_chronology"
+    t.index ["enterprise_monitoring_target_id"], name: "idx_ets_target"
+    t.index ["imported_by_id"], name: "index_enterprise_telemetry_samples_on_imported_by_id"
+    t.check_constraint "metric_value >= 0::numeric", name: "chk_ets_nonnegative"
+    t.check_constraint "platform::text = ANY (ARRAY['Windows'::character varying, 'Linux'::character varying, 'HyperV'::character varying, 'Network'::character varying]::text[])", name: "chk_ets_platform"
   end
 
   create_table "grc_assurance_events", force: :cascade do |t|
@@ -2779,6 +3032,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_125256) do
   add_foreign_key "directory_trusts", "directory_domains", column: "target_domain_id"
   add_foreign_key "directory_users", "directory_discovery_runs"
   add_foreign_key "directory_users", "directory_domains"
+  add_foreign_key "enterprise_alert_rules", "enterprise_monitoring_targets"
+  add_foreign_key "enterprise_alert_rules", "users", column: "approved_by_id"
+  add_foreign_key "enterprise_alert_rules", "users", column: "registered_by_id"
+  add_foreign_key "enterprise_collection_executions", "enterprise_monitoring_collectors"
+  add_foreign_key "enterprise_collection_executions", "enterprise_monitoring_targets"
+  add_foreign_key "enterprise_collection_executions", "users", column: "submitted_by_id"
+  add_foreign_key "enterprise_collector_targets", "enterprise_monitoring_collectors"
+  add_foreign_key "enterprise_collector_targets", "enterprise_monitoring_targets"
+  add_foreign_key "enterprise_collector_targets", "users", column: "authorised_by_id"
+  add_foreign_key "enterprise_escalation_events", "enterprise_escalation_policies"
+  add_foreign_key "enterprise_escalation_events", "enterprise_escalation_records"
+  add_foreign_key "enterprise_escalation_events", "users", column: "actor_id"
+  add_foreign_key "enterprise_escalation_policies", "users", column: "approved_by_id"
+  add_foreign_key "enterprise_escalation_policies", "users", column: "registered_by_id"
+  add_foreign_key "enterprise_escalation_records", "cmdb_configuration_items"
+  add_foreign_key "enterprise_escalation_records", "enterprise_escalation_policies"
+  add_foreign_key "enterprise_escalation_records", "enterprise_monitoring_alerts"
+  add_foreign_key "enterprise_escalation_records", "itsm_tickets"
+  add_foreign_key "enterprise_escalation_records", "users", column: "registered_by_id"
   add_foreign_key "enterprise_governance_closures", "change_requests"
   add_foreign_key "enterprise_governance_closures", "enterprise_implementation_reviews"
   add_foreign_key "enterprise_governance_closures", "enterprise_releases"
@@ -2786,12 +3058,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_125256) do
   add_foreign_key "enterprise_implementation_reviews", "change_requests"
   add_foreign_key "enterprise_implementation_reviews", "enterprise_releases"
   add_foreign_key "enterprise_implementation_reviews", "users", column: "reviewed_by_id"
+  add_foreign_key "enterprise_monitoring_alerts", "enterprise_alert_rules"
+  add_foreign_key "enterprise_monitoring_alerts", "users", column: "acknowledged_by_id"
+  add_foreign_key "enterprise_monitoring_collectors", "users", column: "approved_by_id"
+  add_foreign_key "enterprise_monitoring_collectors", "users", column: "registered_by_id"
+  add_foreign_key "enterprise_monitoring_events", "enterprise_monitoring_profiles"
+  add_foreign_key "enterprise_monitoring_events", "enterprise_monitoring_targets"
+  add_foreign_key "enterprise_monitoring_events", "users", column: "actor_id"
+  add_foreign_key "enterprise_monitoring_observations", "enterprise_monitoring_targets"
+  add_foreign_key "enterprise_monitoring_profiles", "users", column: "approved_by_id"
+  add_foreign_key "enterprise_monitoring_profiles", "users", column: "registered_by_id"
+  add_foreign_key "enterprise_monitoring_targets", "cmdb_configuration_items"
+  add_foreign_key "enterprise_monitoring_targets", "enterprise_monitoring_profiles"
+  add_foreign_key "enterprise_monitoring_targets", "users", column: "authorised_by_id"
+  add_foreign_key "enterprise_operational_events", "enterprise_collection_executions"
+  add_foreign_key "enterprise_operational_events", "enterprise_monitoring_targets"
   add_foreign_key "enterprise_release_changes", "change_requests"
   add_foreign_key "enterprise_release_changes", "enterprise_releases"
   add_foreign_key "enterprise_release_changes", "users", column: "linked_by_id"
   add_foreign_key "enterprise_release_events", "enterprise_releases"
   add_foreign_key "enterprise_release_events", "users", column: "actor_id"
   add_foreign_key "enterprise_releases", "users", column: "owner_id"
+  add_foreign_key "enterprise_telemetry_samples", "enterprise_monitoring_targets"
+  add_foreign_key "enterprise_telemetry_samples", "users", column: "imported_by_id"
   add_foreign_key "grc_assurance_events", "grc_controls"
   add_foreign_key "grc_assurance_events", "grc_findings"
   add_foreign_key "grc_assurance_events", "users", column: "actor_id"

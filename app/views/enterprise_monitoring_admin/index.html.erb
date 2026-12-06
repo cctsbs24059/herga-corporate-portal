@@ -1,0 +1,419 @@
+<% provide(:title, "Monitoring Administration") %>
+
+<div class="container-fluid py-4">
+  <div class="mb-3">
+    <%= link_to "Enterprise Operations Centre",
+          enterprise_operations_path,
+          class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2>Enterprise Monitoring Administration</h2>
+      <p class="text-muted mb-0">
+        HERGA.NET Monitoring Governance and Telemetry
+      </p>
+    </div>
+
+    <%= link_to "Monitoring Dashboard",
+          enterprise_monitoring_path,
+          class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="alert alert-info">
+    Monitoring profiles require independent activation.
+    Telemetry imports are restricted to authorised targets.
+    This interface does not initiate remote network probes.
+  </div>
+
+  <% if @can_manage %>
+    <div class="card mb-4">
+      <div class="card-header bg-dark text-white">
+        Register Monitoring Profile
+      </div>
+      <div class="card-body">
+        <%= form_with url: operate_enterprise_monitoring_admin_path,
+              method: :post, local: true do %>
+
+          <%= hidden_field_tag :operation, "register_profile" %>
+
+          <div class="row g-3">
+            <div class="col-md-3">
+              <%= label_tag :code, "Profile code", class: "form-label" %>
+              <%= text_field_tag :code, nil,
+                    required: true, maxlength: 80,
+                    class: "form-control" %>
+            </div>
+
+            <div class="col-md-5">
+              <%= label_tag :name, "Profile name", class: "form-label" %>
+              <%= text_field_tag :name, nil,
+                    required: true, maxlength: 200,
+                    class: "form-control" %>
+            </div>
+
+            <div class="col-md-4">
+              <%= label_tag :monitoring_type, "Type", class: "form-label" %>
+              <%= select_tag :monitoring_type,
+                    options_for_select(EnterpriseMonitoringProfile::TYPES),
+                    class: "form-select" %>
+            </div>
+
+            <div class="col-md-3">
+              <%= label_tag :maximum_age_seconds,
+                    "Maximum evidence age (seconds)",
+                    class: "form-label" %>
+
+              <%= number_field_tag :maximum_age_seconds, 900,
+                    min: 60, max: 86400, required: true,
+                    class: "form-control" %>
+            </div>
+
+            <div class="col-md-9">
+              <%= label_tag :description, "Description",
+                    class: "form-label" %>
+
+              <%= text_area_tag :description, nil,
+                    required: true, minlength: 10,
+                    class: "form-control", rows: 2 %>
+            </div>
+          </div>
+
+          <%= submit_tag "Register inactive profile",
+                class: "btn btn-primary mt-3" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Monitoring Profiles
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Administration</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @profiles.each do |profile| %>
+            <tr>
+              <td><%= profile.code %></td>
+              <td><%= profile.name %></td>
+              <td><%= profile.monitoring_type %></td>
+              <td><%= profile.active? ? "Active" : "Inactive" %></td>
+              <td>
+                <%= link_to "Manage",
+                      enterprise_monitoring_admin_path(profile_id: profile.id),
+                      class: "btn btn-sm btn-outline-primary" %>
+              </td>
+            </tr>
+          <% end %>
+
+          <% if @profiles.empty? %>
+            <tr>
+              <td colspan="5" class="text-muted">
+                No profiles registered.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <% if @profile %>
+    <div class="card mb-4">
+      <div class="card-header bg-primary text-white">
+        <%= @profile.code %> — <%= @profile.name %>
+      </div>
+
+      <div class="card-body">
+        <p><%= @profile.description %></p>
+
+        <% if @can_approve %>
+          <% if @profile.active? ||
+                @profile.registered_by_id != current_user.id %>
+
+            <%= form_with url: operate_enterprise_monitoring_admin_path,
+                  method: :post, local: true do %>
+
+              <%= hidden_field_tag :profile_id, @profile.id %>
+              <%= hidden_field_tag :operation,
+                    @profile.active? ? "deactivate" : "activate" %>
+
+              <%= text_area_tag :rationale, nil,
+                    required: true, minlength: 10,
+                    placeholder: "Governance rationale",
+                    class: "form-control mb-2" %>
+
+              <%= submit_tag(
+                    @profile.active? ? "Deactivate profile" : "Approve and activate",
+                    class: "btn btn-outline-primary"
+                  ) %>
+            <% end %>
+          <% else %>
+            <p class="text-muted">
+              Activation requires a different authorised user.
+            </p>
+          <% end %>
+        <% end %>
+
+        <% if @profile.active? && @can_approve %>
+          <hr>
+          <h5>Authorise Individual Target</h5>
+
+          <%= form_with url: operate_enterprise_monitoring_admin_path,
+                method: :post, local: true do %>
+
+            <%= hidden_field_tag :operation, "authorise_target" %>
+            <%= hidden_field_tag :profile_id, @profile.id %>
+
+            <%= label_tag :configuration_item_id, "CMDB configuration item ID" %>
+            <%= number_field_tag :configuration_item_id, nil,
+                  min: 1, required: true,
+                  class: "form-control mb-2" %>
+
+            <%= text_area_tag :rationale, nil,
+                  required: true, minlength: 10,
+                  placeholder: "Target authorisation rationale",
+                  class: "form-control mb-2" %>
+
+            <%= submit_tag "Authorise target",
+                  class: "btn btn-primary" %>
+          <% end %>
+        <% end %>
+
+        <% if @profile.active? && @can_manage &&
+              %w[Connectivity Availability].include?(@profile.monitoring_type) %>
+          <hr>
+
+          <%= button_to "Queue historical evidence synchronisation",
+                operate_enterprise_monitoring_admin_path,
+                params: {
+                  operation: "queue_synchronisation",
+                  profile_id: @profile.id
+                },
+                class: "btn btn-outline-primary" %>
+        <% end %>
+      </div>
+    </div>
+
+    <% if @can_approve && @candidates.any? %>
+      <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+          Bulk Infrastructure Onboarding
+          (<%= @candidates.size %> eligible candidates)
+        </div>
+
+        <div class="card-body">
+          <%= form_with url: operate_enterprise_monitoring_admin_path,
+                method: :post, local: true do %>
+
+            <%= hidden_field_tag :operation, "bulk_authorise" %>
+            <%= hidden_field_tag :profile_id, @profile.id %>
+
+            <div class="table-responsive">
+              <table class="table table-sm table-striped">
+                <thead>
+                  <tr>
+                    <th>Select</th>
+                    <th>CI ID</th>
+                    <th>Name</th>
+                    <th>FQDN</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <% @candidates.first(500).each do |candidate| %>
+                    <tr>
+                      <td>
+                        <%= check_box_tag "configuration_item_ids[]",
+                              candidate[:configuration_item_id],
+                              false,
+                              id: "candidate_#{candidate[:configuration_item_id]}",
+                              class: "form-check-input" %>
+                      </td>
+                      <td><%= candidate[:configuration_item_id] %></td>
+                      <td><%= candidate[:name] %></td>
+                      <td><%= candidate[:fqdn] %></td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+
+            <%= text_area_tag :rationale, nil,
+                  required: true, minlength: 10,
+                  placeholder: "Bulk authorisation rationale",
+                  class: "form-control mb-2" %>
+
+            <%= submit_tag "Authorise selected targets",
+                  class: "btn btn-primary" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <div class="card mb-4">
+      <div class="card-header bg-dark text-white">
+        Monitoring Targets
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-striped mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Configuration item</th>
+              <th>Health</th>
+              <th>Operations</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <% @targets.each do |target| %>
+              <tr>
+                <td><%= target.id %></td>
+                <td><%= target.cmdb_configuration_item.name %></td>
+                <td>
+                  <%= EnterpriseMonitoring::Health.current_status(target) %>
+                </td>
+
+                <td>
+                  <% if target.active? && @can_approve %>
+                    <%= form_with url: operate_enterprise_monitoring_admin_path,
+                          method: :post, local: true do %>
+
+                      <%= hidden_field_tag :operation, "revoke_target" %>
+                      <%= hidden_field_tag :target_id, target.id %>
+
+                      <%= text_field_tag :rationale, nil,
+                            required: true, minlength: 10,
+                            placeholder: "Revocation rationale",
+                            class: "form-control form-control-sm mb-1" %>
+
+                      <%= submit_tag "Revoke",
+                            class: "btn btn-sm btn-outline-danger mb-2" %>
+                    <% end %>
+                  <% end %>
+
+                  <% if target.active? && @profile.active? && @can_manage %>
+                    <% if %w[Connectivity Availability].include?(@profile.monitoring_type) %>
+
+                      <%= button_to "Import latest evidence",
+                            operate_enterprise_monitoring_admin_path,
+                            params: {
+                              operation: "import_latest",
+                              target_id: target.id
+                            },
+                            class: "btn btn-sm btn-outline-primary" %>
+
+                    <% elsif @profile.monitoring_type == "Telemetry" %>
+
+                      <%= form_with url: operate_enterprise_monitoring_admin_path,
+                            method: :post, local: true,
+                            multipart: true do %>
+
+                        <%= hidden_field_tag :operation, "import_telemetry" %>
+                        <%= hidden_field_tag :target_id, target.id %>
+
+                        <%= file_field_tag :telemetry_file,
+                              accept: ".json,application/json",
+                              required: true,
+                              class: "form-control form-control-sm mb-1" %>
+
+                        <%= submit_tag "Import telemetry",
+                              class: "btn btn-sm btn-outline-primary" %>
+                      <% end %>
+                    <% end %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+
+            <% if @targets.empty? %>
+              <tr>
+                <td colspan="4" class="text-muted">
+                  No monitoring targets.
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-footer">
+        <%= will_paginate @targets,
+              params: { profile_id: @profile.id } %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Enterprise Telemetry Intelligence
+    </div>
+
+    <div class="card-body">
+      <h3><%= number_with_delimiter(@telemetry_count) %></h3>
+      <p class="text-muted">Recorded telemetry samples</p>
+
+      <div class="row g-3">
+        <% EnterpriseTelemetrySample::PLATFORMS.each do |platform| %>
+          <div class="col-md-3">
+            <div class="border rounded p-3">
+              <div><%= platform %></div>
+              <h4><%= @telemetry_platforms.fetch(platform, 0) %></h4>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Configuration item</th>
+            <th>Platform</th>
+            <th>Metric</th>
+            <th>Dimension</th>
+            <th>Value</th>
+            <th>Observed</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @latest_samples.each do |sample| %>
+            <tr>
+              <td>
+                <%= sample.enterprise_monitoring_target
+                      .cmdb_configuration_item.name %>
+              </td>
+              <td><%= sample.platform %></td>
+              <td><%= sample.metric_name %></td>
+              <td><%= sample.dimension %></td>
+              <td><%= sample.metric_value.to_s("F") %> <%= sample.unit %></td>
+              <td><%= sample.observed_at %></td>
+            </tr>
+          <% end %>
+
+          <% if @latest_samples.empty? %>
+            <tr>
+              <td colspan="6" class="text-muted">
+                No telemetry evidence imported.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

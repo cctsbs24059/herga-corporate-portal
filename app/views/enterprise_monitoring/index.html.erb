@@ -1,0 +1,170 @@
+<% provide(:title, "Enterprise Monitoring") %>
+
+<div class="container-fluid py-4">
+  <div class="mb-3">
+    <%= link_to "Monitoring Administration",
+          enterprise_monitoring_admin_path,
+          class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="mb-4">
+    <h2>Enterprise Monitoring and Observability</h2>
+    <p class="text-muted">
+      HERGA.NET Enterprise Infrastructure Health Intelligence
+    </p>
+  </div>
+
+  <div class="alert alert-info">
+    Recorded monitoring evidence only. No new network probes
+    are initiated by this dashboard.
+    ICMP unavailability does not establish a service outage.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Eligible configuration items", @report[:eligible_configuration_items]],
+      ["Active monitoring profiles", @report[:active_profiles]],
+      ["Active monitoring targets", @report[:active_targets]],
+      ["Evidence coverage", @report[:coverage_percentage].nil? ?
+        "N/A" : "#{@report[:coverage_percentage]}%"]
+    ].each do |label, value| %>
+      <div class="col-md-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <h3 class="mb-0"><%= value %></h3>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Unified monitoring health", @report[:health]],
+      ["Historical infrastructure health", @report[:legacy_health]]
+    ].each do |heading, distribution| %>
+      <div class="col-lg-6">
+        <div class="card h-100">
+          <div class="card-header bg-dark text-white">
+            <%= heading %>
+          </div>
+          <div class="card-body">
+            <table class="table table-sm mb-0">
+              <% %w[Healthy Degraded Unavailable Unknown Stale Disabled Ineligible].each do |status| %>
+                <tr>
+                  <td><%= status %></td>
+                  <td class="text-end">
+                    <%= distribution.fetch(status, 0) %>
+                  </td>
+                </tr>
+              <% end %>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Historical Monitoring Evidence
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <% [
+          ["Infrastructure assets", :legacy_assets],
+          ["Connectivity results", :legacy_connectivity_results],
+          ["Availability assessments", :legacy_availability_assessments],
+          ["Monitoring executions", :legacy_monitoring_runs],
+          ["Unresolved availability alerts", :legacy_unresolved_alerts]
+        ].each do |label, key| %>
+          <div class="col-md">
+            <div class="text-muted"><%= label %></div>
+            <h4><%= number_with_delimiter(@report[key]) %></h4>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Monitoring Profiles
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Maximum evidence age</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @profiles.each do |profile| %>
+            <tr>
+              <td><%= profile.code %></td>
+              <td><%= profile.name %></td>
+              <td><%= profile.monitoring_type %></td>
+              <td><%= profile.maximum_age_seconds %> seconds</td>
+              <td>
+                <span class="badge <%= profile.active? ? "bg-success" : "bg-secondary" %>">
+                  <%= profile.active? ? "Active" : "Inactive" %>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+          <% if @profiles.empty? %>
+            <tr>
+              <td colspan="5" class="text-muted">
+                No monitoring profiles registered.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-dark text-white">
+      Monitoring Targets
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Configuration item</th>
+            <th>Profile</th>
+            <th>Health</th>
+            <th>Latest evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @targets.each do |target| %>
+            <tr>
+              <td><%= target.cmdb_configuration_item.name %></td>
+              <td><%= target.enterprise_monitoring_profile.code %></td>
+              <td><%= EnterpriseMonitoring::Health.current_status(target) %></td>
+              <td><%= target.latest_observation&.observed_at || "No evidence" %></td>
+            </tr>
+          <% end %>
+          <% if @targets.empty? %>
+            <tr>
+              <td colspan="4" class="text-muted">
+                No authorised monitoring targets.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="text-muted small mt-3">
+    Report generated: <%= @report[:generated_at] %>
+  </p>
+</div>
