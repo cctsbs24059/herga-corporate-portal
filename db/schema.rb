@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_210433) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_125256) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -375,6 +375,505 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_210433) do
     t.index ["last_reconciliation_run_id"], name: "index_cmdb_source_references_on_last_reconciliation_run_id"
     t.index ["source_system", "source_record_type", "source_record_id"], name: "idx_cmdb_source_identity", unique: true
     t.check_constraint "source_record_id > 0", name: "cmdb_source_positive_id"
+  end
+
+  create_table "cyber_assessment_events", force: :cascade do |t|
+    t.bigint "cyber_scanner_id", null: false
+    t.bigint "cyber_assessment_run_id"
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_cyber_assessment_events_on_actor_id"
+    t.index ["cyber_assessment_run_id"], name: "index_cyber_assessment_events_on_cyber_assessment_run_id"
+    t.index ["cyber_scanner_id"], name: "index_cyber_assessment_events_on_cyber_scanner_id"
+  end
+
+  create_table "cyber_assessment_runs", force: :cascade do |t|
+    t.bigint "cyber_scanner_id", null: false
+    t.bigint "imported_by_id", null: false
+    t.string "execution_id", null: false
+    t.string "source_sha256", null: false
+    t.string "status", null: false
+    t.datetime "assessed_at", null: false
+    t.datetime "imported_at", null: false
+    t.integer "observation_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_scanner_id", "execution_id"], name: "idx_cyber_assessment_execution", unique: true
+    t.index ["cyber_scanner_id", "source_sha256"], name: "idx_cyber_assessment_digest", unique: true
+    t.index ["cyber_scanner_id"], name: "index_cyber_assessment_runs_on_cyber_scanner_id"
+    t.index ["imported_by_id"], name: "index_cyber_assessment_runs_on_imported_by_id"
+    t.check_constraint "observation_count >= 0", name: "cyber_assessment_count"
+    t.check_constraint "status::text = ANY (ARRAY['Imported'::character varying, 'Partial'::character varying]::text[])", name: "cyber_assessment_status"
+  end
+
+  create_table "cyber_compliance_events", force: :cascade do |t|
+    t.bigint "cyber_security_baseline_id", null: false
+    t.bigint "cyber_compliance_result_id"
+    t.bigint "cyber_finding_id"
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_cyber_compliance_events_on_actor_id"
+    t.index ["cyber_compliance_result_id"], name: "idx_cyber_event_result"
+    t.index ["cyber_compliance_result_id"], name: "idx_cyber_result_registered_finding", unique: true, where: "((action)::text = 'FindingRegistered'::text)"
+    t.index ["cyber_finding_id"], name: "index_cyber_compliance_events_on_cyber_finding_id"
+    t.index ["cyber_security_baseline_id"], name: "idx_cyber_event_baseline"
+  end
+
+  create_table "cyber_compliance_results", force: :cascade do |t|
+    t.bigint "cyber_compliance_run_id", null: false
+    t.bigint "cyber_compliance_rule_id", null: false
+    t.bigint "infrastructure_configuration_resource_id", null: false
+    t.bigint "cmdb_configuration_item_id"
+    t.bigint "infrastructure_configuration_run_id", null: false
+    t.string "status", null: false
+    t.text "rationale", null: false
+    t.jsonb "evidence", default: {}, null: false
+    t.datetime "observed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "idx_cyber_result_ci"
+    t.index ["cyber_compliance_rule_id"], name: "idx_cyber_result_rule"
+    t.index ["cyber_compliance_run_id", "cyber_compliance_rule_id", "infrastructure_configuration_resource_id"], name: "idx_cyber_result_unique", unique: true
+    t.index ["cyber_compliance_run_id"], name: "idx_cyber_result_run"
+    t.index ["infrastructure_configuration_resource_id"], name: "idx_cyber_result_resource"
+    t.index ["infrastructure_configuration_run_id"], name: "idx_cyber_result_discovery"
+    t.check_constraint "status::text = ANY (ARRAY['Compliant'::character varying, 'NonCompliant'::character varying, 'InsufficientEvidence'::character varying, 'NotApplicable'::character varying, 'Error'::character varying]::text[])", name: "cyber_compliance_result_status"
+  end
+
+  create_table "cyber_compliance_rules", force: :cascade do |t|
+    t.bigint "cyber_security_baseline_id", null: false
+    t.string "code", null: false
+    t.string "title", null: false
+    t.string "resource_type", null: false
+    t.string "property_path", null: false
+    t.string "operator", null: false
+    t.jsonb "expected_value", null: false
+    t.string "severity", null: false
+    t.text "remediation_guidance", null: false
+    t.integer "maximum_age_days", default: 30, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_security_baseline_id", "code"], name: "idx_cyber_rule_code", unique: true
+    t.index ["cyber_security_baseline_id"], name: "idx_cyber_rule_baseline"
+    t.check_constraint "maximum_age_days >= 1 AND maximum_age_days <= 365", name: "cyber_rule_evidence_age"
+    t.check_constraint "operator::text = ANY (ARRAY['Equals'::character varying, 'NotEquals'::character varying]::text[])", name: "cyber_rule_operator"
+    t.check_constraint "severity::text = ANY (ARRAY['Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "cyber_rule_severity"
+  end
+
+  create_table "cyber_compliance_runs", force: :cascade do |t|
+    t.bigint "cyber_security_baseline_id", null: false
+    t.bigint "assessed_by_id", null: false
+    t.datetime "assessed_at", null: false
+    t.integer "result_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assessed_by_id"], name: "index_cyber_compliance_runs_on_assessed_by_id"
+    t.index ["cyber_security_baseline_id"], name: "idx_cyber_compliance_run_baseline"
+  end
+
+  create_table "cyber_finding_events", force: :cascade do |t|
+    t.bigint "cyber_finding_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "previous_values", default: {}, null: false
+    t.jsonb "new_values", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_cyber_finding_events_on_actor_id"
+    t.index ["cyber_finding_id"], name: "index_cyber_finding_events_on_cyber_finding_id"
+  end
+
+  create_table "cyber_finding_links", force: :cascade do |t|
+    t.bigint "cyber_finding_id", null: false
+    t.string "target_type", null: false
+    t.bigint "target_id", null: false
+    t.bigint "linked_by_id", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_finding_id", "target_type", "target_id"], name: "idx_cyber_unique_enterprise_link", unique: true
+    t.index ["cyber_finding_id"], name: "index_cyber_finding_links_on_cyber_finding_id"
+    t.index ["linked_by_id"], name: "index_cyber_finding_links_on_linked_by_id"
+    t.index ["target_type", "target_id"], name: "index_cyber_finding_links_on_target"
+    t.check_constraint "target_type::text = ANY (ARRAY['ItsmTicket'::character varying, 'ChangeRequest'::character varying, 'GrcRisk'::character varying]::text[])", name: "cyber_link_target_type"
+  end
+
+  create_table "cyber_findings", force: :cascade do |t|
+    t.bigint "cyber_vulnerability_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "owner_id", null: false
+    t.bigint "registered_by_id", null: false
+    t.string "finding_number", null: false
+    t.string "priority", null: false
+    t.string "status", default: "Identified", null: false
+    t.text "evidence", null: false
+    t.datetime "identified_at", null: false
+    t.datetime "due_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.text "remediation_evidence"
+    t.datetime "remediation_submitted_at"
+    t.bigint "remediation_submitted_by_id"
+    t.datetime "closed_at"
+    t.bigint "closed_by_id"
+    t.integer "recurrence_count", default: 0, null: false
+    t.datetime "exception_requested_at"
+    t.text "exception_request_rationale"
+    t.index ["closed_by_id"], name: "index_cyber_findings_on_closed_by_id"
+    t.index ["cmdb_configuration_item_id"], name: "index_cyber_findings_on_cmdb_configuration_item_id"
+    t.index ["cyber_vulnerability_id", "cmdb_configuration_item_id"], name: "idx_cyber_findings_unique_exposure", unique: true
+    t.index ["cyber_vulnerability_id"], name: "index_cyber_findings_on_cyber_vulnerability_id"
+    t.index ["finding_number"], name: "index_cyber_findings_on_finding_number", unique: true
+    t.index ["owner_id"], name: "index_cyber_findings_on_owner_id"
+    t.index ["registered_by_id"], name: "index_cyber_findings_on_registered_by_id"
+    t.index ["remediation_submitted_by_id"], name: "index_cyber_findings_on_remediation_submitted_by_id"
+    t.index ["status", "due_at"], name: "index_cyber_findings_on_status_and_due_at"
+    t.check_constraint "priority::text = ANY (ARRAY['Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "cyber_finding_priority"
+    t.check_constraint "recurrence_count >= 0", name: "cyber_recurrence_nonnegative"
+    t.check_constraint "status::text <> 'PendingRetest'::text OR remediation_submitted_at IS NOT NULL AND remediation_submitted_by_id IS NOT NULL AND remediation_evidence IS NOT NULL", name: "cyber_retest_evidence"
+    t.check_constraint "status::text = 'Closed'::text AND closed_at IS NOT NULL AND closed_by_id IS NOT NULL OR status::text <> 'Closed'::text AND closed_at IS NULL AND closed_by_id IS NULL", name: "cyber_closure_evidence"
+    t.check_constraint "status::text = ANY (ARRAY['Identified'::character varying, 'Confirmed'::character varying, 'Remediation'::character varying, 'PendingRetest'::character varying, 'Closed'::character varying]::text[])", name: "cyber_finding_status"
+  end
+
+  create_table "cyber_incident_events", force: :cascade do |t|
+    t.bigint "cyber_incident_id", null: false
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.string "previous_status"
+    t.string "new_status"
+    t.text "rationale", null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_cyber_incident_events_on_actor_id"
+    t.index ["cyber_incident_id"], name: "index_cyber_incident_events_on_cyber_incident_id"
+  end
+
+  create_table "cyber_incident_evidences", force: :cascade do |t|
+    t.bigint "cyber_incident_id", null: false
+    t.bigint "recorded_by_id", null: false
+    t.string "category", null: false
+    t.string "title", null: false
+    t.text "content", null: false
+    t.string "content_sha256", null: false
+    t.datetime "recorded_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_incident_id"], name: "index_cyber_incident_evidences_on_cyber_incident_id"
+    t.index ["recorded_by_id"], name: "index_cyber_incident_evidences_on_recorded_by_id"
+  end
+
+  create_table "cyber_incident_links", force: :cascade do |t|
+    t.bigint "cyber_incident_id", null: false
+    t.string "target_type", null: false
+    t.bigint "target_id", null: false
+    t.bigint "linked_by_id", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_incident_id", "target_type", "target_id"], name: "idx_cyber_incident_unique_link", unique: true
+    t.index ["cyber_incident_id"], name: "index_cyber_incident_links_on_cyber_incident_id"
+    t.index ["linked_by_id"], name: "index_cyber_incident_links_on_linked_by_id"
+    t.index ["target_type", "target_id"], name: "index_cyber_incident_links_on_target"
+    t.check_constraint "target_type::text = ANY (ARRAY['CmdbConfigurationItem'::character varying, 'CyberFinding'::character varying, 'ItsmTicket'::character varying, 'ChangeRequest'::character varying, 'GrcRisk'::character varying]::text[])", name: "cyber_incident_link_type"
+  end
+
+  create_table "cyber_incidents", force: :cascade do |t|
+    t.string "incident_number", null: false
+    t.string "title", null: false
+    t.text "description", null: false
+    t.string "category", null: false
+    t.string "severity", null: false
+    t.string "status", default: "Reported", null: false
+    t.text "business_impact", null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "owner_id", null: false
+    t.bigint "closed_by_id"
+    t.datetime "detected_at", null: false
+    t.datetime "reported_at", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["closed_by_id"], name: "index_cyber_incidents_on_closed_by_id"
+    t.index ["incident_number"], name: "index_cyber_incidents_on_incident_number", unique: true
+    t.index ["owner_id"], name: "index_cyber_incidents_on_owner_id"
+    t.index ["registered_by_id"], name: "index_cyber_incidents_on_registered_by_id"
+    t.index ["status", "severity"], name: "index_cyber_incidents_on_status_and_severity"
+    t.check_constraint "detected_at <= reported_at", name: "cyber_incident_chronology"
+    t.check_constraint "severity::text = ANY (ARRAY['Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "cyber_incident_severity"
+    t.check_constraint "status::text = 'Closed'::text AND closed_at IS NOT NULL AND closed_by_id IS NOT NULL AND closed_by_id <> owner_id AND closed_by_id <> registered_by_id OR status::text <> 'Closed'::text AND closed_at IS NULL AND closed_by_id IS NULL", name: "cyber_incident_independent_closure"
+    t.check_constraint "status::text = ANY (ARRAY['Reported'::character varying, 'Triaged'::character varying, 'Investigating'::character varying, 'Contained'::character varying, 'Eradicated'::character varying, 'Recovered'::character varying, 'UnderReview'::character varying, 'Closed'::character varying]::text[])", name: "cyber_incident_status"
+  end
+
+  create_table "cyber_observation_resolutions", force: :cascade do |t|
+    t.bigint "cyber_security_observation_id", null: false
+    t.bigint "cmdb_configuration_item_id"
+    t.bigint "cyber_finding_id"
+    t.bigint "resolved_by_id", null: false
+    t.string "status", null: false
+    t.text "rationale", null: false
+    t.datetime "resolved_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "idx_on_cmdb_configuration_item_id_31096d6085"
+    t.index ["cyber_finding_id"], name: "index_cyber_observation_resolutions_on_cyber_finding_id"
+    t.index ["cyber_security_observation_id"], name: "idx_cyber_resolution_observation"
+    t.index ["resolved_by_id"], name: "index_cyber_observation_resolutions_on_resolved_by_id"
+    t.check_constraint "(status::text <> ALL (ARRAY['Registered'::character varying, 'Existing'::character varying, 'Recurrence'::character varying]::text[])) OR cyber_finding_id IS NOT NULL AND cmdb_configuration_item_id IS NOT NULL", name: "cyber_resolution_finding_required"
+    t.check_constraint "status::text = ANY (ARRAY['Matched'::character varying, 'Unmatched'::character varying, 'Ambiguous'::character varying, 'OutOfScope'::character varying, 'Registered'::character varying, 'Existing'::character varying, 'Recurrence'::character varying]::text[])", name: "cyber_resolution_status"
+  end
+
+  create_table "cyber_patch_campaigns", force: :cascade do |t|
+    t.string "campaign_number", null: false
+    t.string "title", null: false
+    t.text "description", null: false
+    t.string "status", default: "Draft", null: false
+    t.bigint "owner_id", null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.bigint "closed_by_id"
+    t.datetime "due_at", null: false
+    t.datetime "approved_at"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_cyber_patch_campaigns_on_approved_by_id"
+    t.index ["campaign_number"], name: "index_cyber_patch_campaigns_on_campaign_number", unique: true
+    t.index ["closed_by_id"], name: "index_cyber_patch_campaigns_on_closed_by_id"
+    t.index ["owner_id"], name: "index_cyber_patch_campaigns_on_owner_id"
+    t.index ["registered_by_id"], name: "index_cyber_patch_campaigns_on_registered_by_id"
+    t.check_constraint "status::text = 'Closed'::text AND closed_at IS NOT NULL AND closed_by_id IS NOT NULL AND closed_by_id <> owner_id AND closed_by_id <> registered_by_id OR status::text <> 'Closed'::text AND closed_at IS NULL AND closed_by_id IS NULL", name: "cyber_patch_campaign_closure"
+    t.check_constraint "status::text = 'Draft'::text AND approved_by_id IS NULL AND approved_at IS NULL OR (status::text = ANY (ARRAY['Approved'::character varying, 'Closed'::character varying]::text[])) AND approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> owner_id AND approved_by_id <> registered_by_id", name: "cyber_patch_campaign_approval"
+    t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Approved'::character varying, 'Closed'::character varying]::text[])", name: "cyber_patch_campaign_status"
+  end
+
+  create_table "cyber_patch_events", force: :cascade do |t|
+    t.bigint "cyber_patch_exposure_id"
+    t.bigint "cyber_patch_campaign_id"
+    t.bigint "cyber_patch_id"
+    t.bigint "actor_id", null: false
+    t.string "action", null: false
+    t.text "rationale", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_cyber_patch_events_on_actor_id"
+    t.index ["cyber_patch_campaign_id"], name: "index_cyber_patch_events_on_cyber_patch_campaign_id"
+    t.index ["cyber_patch_exposure_id"], name: "index_cyber_patch_events_on_cyber_patch_exposure_id"
+    t.index ["cyber_patch_id"], name: "index_cyber_patch_events_on_cyber_patch_id"
+    t.check_constraint "num_nonnulls(cyber_patch_exposure_id, cyber_patch_campaign_id, cyber_patch_id) = 1", name: "cyber_patch_event_subject"
+  end
+
+  create_table "cyber_patch_exceptions", force: :cascade do |t|
+    t.bigint "cyber_patch_exposure_id", null: false
+    t.bigint "requested_by_id", null: false
+    t.bigint "approved_by_id"
+    t.string "status", default: "Requested", null: false
+    t.text "rationale", null: false
+    t.text "decision_rationale"
+    t.datetime "requested_at", null: false
+    t.datetime "approved_at"
+    t.datetime "expires_at", null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_cyber_patch_exceptions_on_approved_by_id"
+    t.index ["cyber_patch_exposure_id"], name: "index_cyber_patch_exceptions_on_cyber_patch_exposure_id"
+    t.index ["requested_by_id"], name: "index_cyber_patch_exceptions_on_requested_by_id"
+    t.check_constraint "approved_by_id IS NULL OR approved_by_id <> requested_by_id", name: "cyber_patch_exception_independence"
+    t.check_constraint "expires_at > requested_at AND expires_at <= (requested_at + 'P90D'::interval)", name: "cyber_patch_exception_duration"
+    t.check_constraint "status::text = ANY (ARRAY['Requested'::character varying, 'Approved'::character varying, 'Rejected'::character varying, 'Revoked'::character varying]::text[])", name: "cyber_patch_exception_status"
+  end
+
+  create_table "cyber_patch_exposures", force: :cascade do |t|
+    t.bigint "cyber_patch_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "cyber_patch_campaign_id"
+    t.bigint "cyber_finding_id"
+    t.bigint "change_request_id"
+    t.bigint "owner_id", null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "deployed_by_id"
+    t.bigint "verified_by_id"
+    t.string "status", default: "Missing", null: false
+    t.string "priority", null: false
+    t.text "evidence", null: false
+    t.text "deployment_evidence"
+    t.datetime "assessed_at", null: false
+    t.datetime "due_at", null: false
+    t.datetime "scheduled_at"
+    t.datetime "deployed_at"
+    t.datetime "verified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id"], name: "index_cyber_patch_exposures_on_change_request_id"
+    t.index ["cmdb_configuration_item_id"], name: "index_cyber_patch_exposures_on_cmdb_configuration_item_id"
+    t.index ["cyber_finding_id"], name: "index_cyber_patch_exposures_on_cyber_finding_id"
+    t.index ["cyber_patch_campaign_id"], name: "index_cyber_patch_exposures_on_cyber_patch_campaign_id"
+    t.index ["cyber_patch_id", "cmdb_configuration_item_id"], name: "idx_cyber_patch_unique_exposure", unique: true
+    t.index ["cyber_patch_id"], name: "index_cyber_patch_exposures_on_cyber_patch_id"
+    t.index ["deployed_by_id"], name: "index_cyber_patch_exposures_on_deployed_by_id"
+    t.index ["owner_id"], name: "index_cyber_patch_exposures_on_owner_id"
+    t.index ["registered_by_id"], name: "index_cyber_patch_exposures_on_registered_by_id"
+    t.index ["status", "due_at"], name: "index_cyber_patch_exposures_on_status_and_due_at"
+    t.index ["verified_by_id"], name: "index_cyber_patch_exposures_on_verified_by_id"
+    t.check_constraint "priority::text = ANY (ARRAY['Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "cyber_patch_exposure_priority"
+    t.check_constraint "status::text <> 'Verified'::text OR verified_at IS NOT NULL AND verified_by_id IS NOT NULL AND deployed_by_id IS NOT NULL AND verified_by_id <> owner_id AND verified_by_id <> registered_by_id AND verified_by_id <> deployed_by_id", name: "cyber_patch_independent_verification"
+    t.check_constraint "status::text = ANY (ARRAY['Missing'::character varying, 'Planned'::character varying, 'Scheduled'::character varying, 'Deployed'::character varying, 'Verified'::character varying]::text[])", name: "cyber_patch_exposure_status"
+  end
+
+  create_table "cyber_patch_verifications", force: :cascade do |t|
+    t.bigint "cyber_patch_exposure_id", null: false
+    t.bigint "verified_by_id", null: false
+    t.string "result", null: false
+    t.text "evidence", null: false
+    t.datetime "verified_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_patch_exposure_id"], name: "index_cyber_patch_verifications_on_cyber_patch_exposure_id"
+    t.index ["verified_by_id"], name: "index_cyber_patch_verifications_on_verified_by_id"
+    t.check_constraint "result::text = ANY (ARRAY['Passed'::character varying, 'Failed'::character varying]::text[])", name: "cyber_patch_verification_result"
+  end
+
+  create_table "cyber_patches", force: :cascade do |t|
+    t.string "reference", null: false
+    t.string "vendor", null: false
+    t.string "product", null: false
+    t.string "title", null: false
+    t.string "severity", null: false
+    t.text "description", null: false
+    t.text "applicability", null: false
+    t.date "released_on", null: false
+    t.bigint "registered_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["registered_by_id"], name: "index_cyber_patches_on_registered_by_id"
+    t.index ["vendor", "reference", "product"], name: "idx_cyber_patch_identity", unique: true
+    t.check_constraint "severity::text = ANY (ARRAY['Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "cyber_patch_severity"
+  end
+
+  create_table "cyber_risk_exceptions", force: :cascade do |t|
+    t.bigint "cyber_finding_id", null: false
+    t.bigint "requested_by_id", null: false
+    t.bigint "approved_by_id", null: false
+    t.text "rationale", null: false
+    t.datetime "approved_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_cyber_risk_exceptions_on_approved_by_id"
+    t.index ["cyber_finding_id"], name: "index_cyber_risk_exceptions_on_cyber_finding_id"
+    t.index ["requested_by_id"], name: "index_cyber_risk_exceptions_on_requested_by_id"
+    t.check_constraint "expires_at > approved_at AND expires_at <= (approved_at + 'P90D'::interval)", name: "cyber_exception_expiry"
+    t.check_constraint "requested_by_id <> approved_by_id", name: "cyber_exception_independence"
+  end
+
+  create_table "cyber_scan_targets", force: :cascade do |t|
+    t.bigint "cyber_scanner_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "authorised_by_id", null: false
+    t.text "rationale", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["authorised_by_id"], name: "index_cyber_scan_targets_on_authorised_by_id"
+    t.index ["cmdb_configuration_item_id"], name: "index_cyber_scan_targets_on_cmdb_configuration_item_id"
+    t.index ["cyber_scanner_id", "cmdb_configuration_item_id"], name: "idx_cyber_scan_target_identity", unique: true
+    t.index ["cyber_scanner_id"], name: "index_cyber_scan_targets_on_cyber_scanner_id"
+  end
+
+  create_table "cyber_scanners", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "provider", null: false
+    t.text "description", null: false
+    t.boolean "active", default: false, null: false
+    t.bigint "registered_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_cyber_scanners_on_code", unique: true
+    t.index ["registered_by_id"], name: "index_cyber_scanners_on_registered_by_id"
+  end
+
+  create_table "cyber_security_baselines", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.integer "version", null: false
+    t.text "description", null: false
+    t.string "status", default: "Draft", null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.datetime "approved_at"
+    t.text "approval_rationale"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_cyber_security_baselines_on_approved_by_id"
+    t.index ["code", "version"], name: "idx_cyber_baseline_version", unique: true
+    t.index ["code"], name: "idx_cyber_baseline_active", unique: true, where: "((status)::text = 'Approved'::text)"
+    t.index ["registered_by_id"], name: "index_cyber_security_baselines_on_registered_by_id"
+    t.check_constraint "status::text <> 'Approved'::text OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> registered_by_id", name: "cyber_baseline_independent_approval"
+    t.check_constraint "status::text = ANY (ARRAY['Draft'::character varying, 'Approved'::character varying, 'Retired'::character varying]::text[])", name: "cyber_baseline_status"
+    t.check_constraint "version > 0", name: "cyber_baseline_version_positive"
+  end
+
+  create_table "cyber_security_observations", force: :cascade do |t|
+    t.bigint "cyber_assessment_run_id", null: false
+    t.string "fingerprint", null: false
+    t.string "asset_identity", null: false
+    t.string "identity_type", null: false
+    t.string "vulnerability_reference", null: false
+    t.string "title", null: false
+    t.text "description", null: false
+    t.text "remediation_guidance", null: false
+    t.decimal "cvss_score", precision: 3, scale: 1
+    t.text "evidence", null: false
+    t.jsonb "source_payload", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_assessment_run_id", "fingerprint"], name: "idx_cyber_observation_identity", unique: true
+    t.index ["cyber_assessment_run_id"], name: "index_cyber_security_observations_on_cyber_assessment_run_id"
+    t.check_constraint "cvss_score IS NULL OR cvss_score >= 0::numeric AND cvss_score <= 10::numeric", name: "cyber_observation_cvss"
+    t.check_constraint "identity_type::text = ANY (ARRAY['canonical_key'::character varying, 'fqdn'::character varying, 'ci_id'::character varying]::text[])", name: "cyber_observation_identity_type"
+  end
+
+  create_table "cyber_verifications", force: :cascade do |t|
+    t.bigint "cyber_finding_id", null: false
+    t.bigint "verified_by_id", null: false
+    t.string "result", null: false
+    t.text "evidence", null: false
+    t.datetime "verified_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cyber_finding_id"], name: "index_cyber_verifications_on_cyber_finding_id"
+    t.index ["verified_by_id"], name: "index_cyber_verifications_on_verified_by_id"
+    t.check_constraint "result::text = ANY (ARRAY['Passed'::character varying, 'Failed'::character varying]::text[])", name: "cyber_verification_result"
+  end
+
+  create_table "cyber_vulnerabilities", force: :cascade do |t|
+    t.string "reference", null: false
+    t.string "title", null: false
+    t.text "description", null: false
+    t.text "remediation_guidance", null: false
+    t.decimal "cvss_score", precision: 3, scale: 1
+    t.string "severity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["reference"], name: "index_cyber_vulnerabilities_on_reference", unique: true
+    t.check_constraint "cvss_score IS NULL OR cvss_score >= 0::numeric AND cvss_score <= 10::numeric", name: "cyber_vulnerability_cvss_range"
+    t.check_constraint "severity::text = ANY (ARRAY['Informational'::character varying, 'Low'::character varying, 'Medium'::character varying, 'High'::character varying, 'Critical'::character varying]::text[])", name: "cyber_vulnerability_severity"
   end
 
   create_table "directory_configuration_audits", force: :cascade do |t|
@@ -2179,6 +2678,81 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_210433) do
   add_foreign_key "cmdb_service_dependencies", "cmdb_configuration_items"
   add_foreign_key "cmdb_source_references", "cmdb_configuration_items"
   add_foreign_key "cmdb_source_references", "cmdb_reconciliation_runs", column: "last_reconciliation_run_id"
+  add_foreign_key "cyber_assessment_events", "cyber_assessment_runs"
+  add_foreign_key "cyber_assessment_events", "cyber_scanners"
+  add_foreign_key "cyber_assessment_events", "users", column: "actor_id"
+  add_foreign_key "cyber_assessment_runs", "cyber_scanners"
+  add_foreign_key "cyber_assessment_runs", "users", column: "imported_by_id"
+  add_foreign_key "cyber_compliance_events", "cyber_compliance_results"
+  add_foreign_key "cyber_compliance_events", "cyber_findings"
+  add_foreign_key "cyber_compliance_events", "cyber_security_baselines"
+  add_foreign_key "cyber_compliance_events", "users", column: "actor_id"
+  add_foreign_key "cyber_compliance_results", "cmdb_configuration_items"
+  add_foreign_key "cyber_compliance_results", "cyber_compliance_rules"
+  add_foreign_key "cyber_compliance_results", "cyber_compliance_runs"
+  add_foreign_key "cyber_compliance_results", "infrastructure_configuration_resources"
+  add_foreign_key "cyber_compliance_results", "infrastructure_configuration_runs"
+  add_foreign_key "cyber_compliance_rules", "cyber_security_baselines"
+  add_foreign_key "cyber_compliance_runs", "cyber_security_baselines"
+  add_foreign_key "cyber_compliance_runs", "users", column: "assessed_by_id"
+  add_foreign_key "cyber_finding_events", "cyber_findings"
+  add_foreign_key "cyber_finding_events", "users", column: "actor_id"
+  add_foreign_key "cyber_finding_links", "cyber_findings"
+  add_foreign_key "cyber_finding_links", "users", column: "linked_by_id"
+  add_foreign_key "cyber_findings", "cmdb_configuration_items"
+  add_foreign_key "cyber_findings", "cyber_vulnerabilities"
+  add_foreign_key "cyber_findings", "users", column: "closed_by_id"
+  add_foreign_key "cyber_findings", "users", column: "owner_id"
+  add_foreign_key "cyber_findings", "users", column: "registered_by_id"
+  add_foreign_key "cyber_findings", "users", column: "remediation_submitted_by_id"
+  add_foreign_key "cyber_incident_events", "cyber_incidents"
+  add_foreign_key "cyber_incident_events", "users", column: "actor_id"
+  add_foreign_key "cyber_incident_evidences", "cyber_incidents"
+  add_foreign_key "cyber_incident_evidences", "users", column: "recorded_by_id"
+  add_foreign_key "cyber_incident_links", "cyber_incidents"
+  add_foreign_key "cyber_incident_links", "users", column: "linked_by_id"
+  add_foreign_key "cyber_incidents", "users", column: "closed_by_id"
+  add_foreign_key "cyber_incidents", "users", column: "owner_id"
+  add_foreign_key "cyber_incidents", "users", column: "registered_by_id"
+  add_foreign_key "cyber_observation_resolutions", "cmdb_configuration_items"
+  add_foreign_key "cyber_observation_resolutions", "cyber_findings"
+  add_foreign_key "cyber_observation_resolutions", "cyber_security_observations"
+  add_foreign_key "cyber_observation_resolutions", "users", column: "resolved_by_id"
+  add_foreign_key "cyber_patch_campaigns", "users", column: "approved_by_id"
+  add_foreign_key "cyber_patch_campaigns", "users", column: "closed_by_id"
+  add_foreign_key "cyber_patch_campaigns", "users", column: "owner_id"
+  add_foreign_key "cyber_patch_campaigns", "users", column: "registered_by_id"
+  add_foreign_key "cyber_patch_events", "cyber_patch_campaigns"
+  add_foreign_key "cyber_patch_events", "cyber_patch_exposures"
+  add_foreign_key "cyber_patch_events", "cyber_patches"
+  add_foreign_key "cyber_patch_events", "users", column: "actor_id"
+  add_foreign_key "cyber_patch_exceptions", "cyber_patch_exposures"
+  add_foreign_key "cyber_patch_exceptions", "users", column: "approved_by_id"
+  add_foreign_key "cyber_patch_exceptions", "users", column: "requested_by_id"
+  add_foreign_key "cyber_patch_exposures", "change_requests"
+  add_foreign_key "cyber_patch_exposures", "cmdb_configuration_items"
+  add_foreign_key "cyber_patch_exposures", "cyber_findings"
+  add_foreign_key "cyber_patch_exposures", "cyber_patch_campaigns"
+  add_foreign_key "cyber_patch_exposures", "cyber_patches"
+  add_foreign_key "cyber_patch_exposures", "users", column: "deployed_by_id"
+  add_foreign_key "cyber_patch_exposures", "users", column: "owner_id"
+  add_foreign_key "cyber_patch_exposures", "users", column: "registered_by_id"
+  add_foreign_key "cyber_patch_exposures", "users", column: "verified_by_id"
+  add_foreign_key "cyber_patch_verifications", "cyber_patch_exposures"
+  add_foreign_key "cyber_patch_verifications", "users", column: "verified_by_id"
+  add_foreign_key "cyber_patches", "users", column: "registered_by_id"
+  add_foreign_key "cyber_risk_exceptions", "cyber_findings"
+  add_foreign_key "cyber_risk_exceptions", "users", column: "approved_by_id"
+  add_foreign_key "cyber_risk_exceptions", "users", column: "requested_by_id"
+  add_foreign_key "cyber_scan_targets", "cmdb_configuration_items"
+  add_foreign_key "cyber_scan_targets", "cyber_scanners"
+  add_foreign_key "cyber_scan_targets", "users", column: "authorised_by_id"
+  add_foreign_key "cyber_scanners", "users", column: "registered_by_id"
+  add_foreign_key "cyber_security_baselines", "users", column: "approved_by_id"
+  add_foreign_key "cyber_security_baselines", "users", column: "registered_by_id"
+  add_foreign_key "cyber_security_observations", "cyber_assessment_runs"
+  add_foreign_key "cyber_verifications", "cyber_findings"
+  add_foreign_key "cyber_verifications", "users", column: "verified_by_id"
   add_foreign_key "directory_configuration_audits", "directory_domains"
   add_foreign_key "directory_configuration_audits", "directory_forests"
   add_foreign_key "directory_discovery_events", "directory_discovery_runs"

@@ -1,0 +1,130 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h1 class="h3">Patch exposure profile</h1>
+    <p class="mb-0">
+      <%= @exposure.cyber_patch.reference %> —
+      <%= @exposure.cyber_patch.title %>
+    </p>
+  </div>
+
+  <%= link_to "Patch management",
+    enterprise_cyber_patches_path,
+    class: "btn btn-outline-primary mb-4" %>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <dl class="row">
+        <% [:status, :priority, :cmdb_configuration_item_id,
+            :cyber_finding_id, :cyber_patch_campaign_id,
+            :change_request_id, :assessed_at, :due_at,
+            :scheduled_at, :deployed_at, :verified_at].each do |field| %>
+          <dt class="col-md-4"><%= field.to_s.humanize %></dt>
+          <dd class="col-md-8"><%= @exposure.public_send(field) %></dd>
+        <% end %>
+
+        <dt class="col-md-4">Owner</dt>
+        <dd class="col-md-8"><%= @exposure.owner.username %></dd>
+
+        <dt class="col-md-4">Applicability</dt>
+        <dd class="col-md-8">
+          <%= simple_format @exposure.cyber_patch.applicability %>
+        </dd>
+
+        <dt class="col-md-4">Assessment evidence</dt>
+        <dd class="col-md-8"><%= simple_format @exposure.evidence %></dd>
+
+        <dt class="col-md-4">Deployment evidence</dt>
+        <dd class="col-md-8">
+          <%= simple_format @exposure.deployment_evidence.to_s %>
+        </dd>
+      </dl>
+    </div>
+  </div>
+
+  <%= render "operations" %>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Independent verification history</div>
+    <div class="card-body">
+      <% @verifications.each do |verification| %>
+        <div class="border rounded p-3 mb-2">
+          <strong><%= verification.result %></strong>
+          <div><%= verification.verified_at %> |
+            <%= verification.verified_by.username %></div>
+          <%= simple_format verification.evidence %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Time-limited patch exceptions</div>
+    <div class="card-body">
+      <% @exceptions.each do |exception| %>
+        <div class="border rounded p-3 mb-3">
+          <strong><%= exception.status %></strong>
+          <div>Expires: <%= exception.expires_at %></div>
+          <div>
+            Current:
+            <%= exception.status == "Approved" &&
+                exception.expires_at > Time.current &&
+                exception.revoked_at.nil? &&
+                @exposure.status != "Verified" ? "Yes" : "No" %>
+          </div>
+          <%= simple_format exception.rationale %>
+          <%= simple_format exception.decision_rationale.to_s %>
+
+          <% if @can_approve &&
+                exception.status == "Requested" &&
+                ![@exposure.owner_id, @exposure.registered_by_id,
+                  exception.requested_by_id].include?(current_user.id) %>
+
+            <%= form_with url: operate_enterprise_cyber_patches_path,
+                local: true do |f| %>
+              <%= f.hidden_field :operation, value: "decide_exception" %>
+              <%= f.hidden_field :id, value: exception.id %>
+
+              <%= f.select :decision, %w[Approved Rejected],
+                {}, class: "form-select mb-2" %>
+
+              <%= f.text_area :rationale, required: true,
+                class: "form-control mb-2" %>
+
+              <%= f.submit "Record exception decision",
+                class: "btn btn-primary" %>
+            <% end %>
+
+          <% elsif @can_approve && exception.status == "Approved" %>
+
+            <%= form_with url: operate_enterprise_cyber_patches_path,
+                local: true do |f| %>
+              <%= f.hidden_field :operation, value: "revoke_exception" %>
+              <%= f.hidden_field :id, value: exception.id %>
+
+              <%= f.text_area :rationale, required: true,
+                class: "form-control mb-2" %>
+
+              <%= f.submit "Revoke exception",
+                class: "btn btn-warning" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Patch governance audit history</div>
+    <div class="card-body">
+      <% @events.each do |event| %>
+        <div class="border-bottom py-2">
+          <strong><%= event.action %></strong>
+          <div><%= event.occurred_at %> |
+            <%= event.actor.username %></div>
+          <%= simple_format event.rationale %>
+          <pre class="text-wrap"><%= JSON.pretty_generate(event.details) %></pre>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

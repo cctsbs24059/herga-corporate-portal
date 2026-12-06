@@ -6,6 +6,52 @@
 # ============================================================
 
 Rails.application.routes.draw do
+
+  resource :enterprise_cyber_intelligence,
+           only: [],
+           controller: "enterprise_cyber_intelligence" do
+    get :index, path: "", on: :collection
+    get :export, on: :collection
+  end
+
+
+  resources :enterprise_cyber_patches,
+    only: %i[index show] do
+    collection do
+      post :operate
+    end
+  end
+
+
+  resources :enterprise_cyber_incidents,
+    only: %i[index new create show] do
+    member do
+      post :operate
+    end
+  end
+
+
+  resources :enterprise_cyber_compliance, only: %i[index show] do
+    collection do
+      post :operate
+    end
+  end
+
+
+  resources :enterprise_cyber_assessments, only: %i[index show] do
+    collection do
+      post :operate
+    end
+  end
+
+
+  resources :enterprise_cybersecurity,
+            only: %i[index new create show] do
+    member do
+      post :operate
+    end
+  end
+
   get "enterprise_grc_reporting", to: "enterprise_grc_reporting#index", as: :enterprise_grc_reporting
   get "enterprise_grc_reporting/export", to: "enterprise_grc_reporting#export", as: :export_enterprise_grc_reporting
 

@@ -1,0 +1,114 @@
+<div class="container-fluid mt-3">
+  <div class="card border-primary mb-3">
+    <div class="card-body">
+      <h5>HERGA Executive Security Intelligence</h5>
+      <p class="text-muted">
+        Consolidated cybersecurity posture, CMDB exposure,
+        remediation performance and GRC risk traceability.
+      </p>
+
+      <%= link_to "Open Executive Security Dashboard",
+          enterprise_cyber_intelligence_path,
+          class: "btn btn-primary" %>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid pt-3">
+  <%= link_to "Enterprise Security Assessments",
+      enterprise_cyber_assessments_path,
+      class: "btn btn-outline-primary" %>
+</div>
+
+<% provide(:title, "Enterprise Cybersecurity") %>
+
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h2>HERGA Enterprise Cybersecurity</h2>
+    <p class="mb-0">Vulnerability management and enterprise security exposure</p>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <%= link_to "Enterprise ITSM", enterprise_itsm_path,
+        class: "btn btn-outline-secondary" %>
+    <%= link_to "Enterprise GRC", enterprise_grc_index_path,
+        class: "btn btn-outline-secondary" %>
+    <% if @can_manage %>
+      <%= link_to "Register cybersecurity record",
+          new_enterprise_cybersecurity_path,
+          class: "btn btn-primary" %>
+    <% end %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% @report.except(:priority_distribution, :status_distribution).each do |name, value| %>
+      <div class="col-md-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="text-muted"><%= name.to_s.humanize %></div>
+            <div class="display-6"><%= value %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Enterprise vulnerability findings
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Finding</th><th>Vulnerability</th>
+            <th>CMDB ID</th><th>Priority</th>
+            <th>Status</th><th>Due</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @findings.each do |finding| %>
+            <tr>
+              <td><%= link_to finding.finding_number,
+                  enterprise_cybersecurity_path(finding) %></td>
+              <td><%= finding.cyber_vulnerability.reference %></td>
+              <td><%= finding.cmdb_configuration_item_id %></td>
+              <td><%= finding.priority %></td>
+              <td><%= finding.status %></td>
+              <td><%= finding.due_at.to_date %></td>
+            </tr>
+          <% end %>
+          <% if @findings.empty? %>
+            <tr><td colspan="6" class="text-muted p-4">
+              No vulnerability findings registered.
+            </td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-dark text-white">
+      Enterprise vulnerability catalogue
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead><tr>
+          <th>Reference</th><th>Title</th>
+          <th>CVSS</th><th>Severity</th>
+        </tr></thead>
+        <tbody>
+          <% @vulnerabilities.each do |item| %>
+            <tr>
+              <td><%= item.reference %></td>
+              <td><%= item.title %></td>
+              <td><%= item.cvss_score || "Not scored" %></td>
+              <td><%= item.severity %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,251 @@
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3">HERGA Enterprise Security Assessments</h1>
+      <p class="text-muted">
+        Scanner governance, assessment ingestion and CMDB reconciliation
+      </p>
+    </div>
+
+    <%= link_to "Vulnerability register",
+        enterprise_cybersecurity_index_path,
+        class: "btn btn-outline-secondary" %>
+  </div>
+
+  <div class="mb-3">
+    <%= link_to "Security configuration and compliance",
+      enterprise_cyber_compliance_index_path,
+      class: "btn btn-primary" %>
+  </div>
+
+  <div class="alert alert-info">
+    Import-only assessment platform. No active scanning is initiated.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% @report.each do |name, value| %>
+      <div class="col-md-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= name.to_s.humanize %></div>
+            <div class="h3 mb-0"><%= value %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% approver = (Array(current_portal_roles).map(&:to_sym) &
+      [:portal_admin, :security_admin]).any? %>
+
+  <% manager = (Array(current_portal_roles).map(&:to_sym) &
+      [:portal_admin, :security_admin, :infrastructure_admin]).any? %>
+
+  <% if approver %>
+    <div class="card mb-4">
+      <div class="card-header">Register assessment source</div>
+      <div class="card-body">
+        <%= form_with url: operate_enterprise_cyber_assessments_path,
+                      method: :post, local: true do |f| %>
+          <%= hidden_field_tag :operation, "register_scanner" %>
+
+          <div class="row g-3">
+            <div class="col-md-3">
+              <%= label_tag :code, "Scanner code" %>
+              <%= text_field_tag :code, nil,
+                  class: "form-control", required: true %>
+            </div>
+
+            <div class="col-md-5">
+              <%= label_tag :name, "Scanner name" %>
+              <%= text_field_tag :name, nil,
+                  class: "form-control", required: true %>
+            </div>
+
+            <div class="col-md-4">
+              <%= label_tag :provider %>
+              <%= select_tag :provider,
+                  options_for_select(CyberScanner::PROVIDERS),
+                  class: "form-select" %>
+            </div>
+
+            <div class="col-12">
+              <%= label_tag :description %>
+              <%= text_area_tag :description, nil,
+                  class: "form-control", required: true %>
+            </div>
+          </div>
+
+          <%= submit_tag "Register scanner",
+              class: "btn btn-primary mt-3" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <h2 class="h5">Enterprise scanner inventory</h2>
+
+  <% @scanners.each do |scanner| %>
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <strong><%= scanner.code %> — <%= scanner.name %></strong>
+        <span class="badge <%= scanner.active? ?
+            'bg-success' : 'bg-secondary' %>">
+          <%= scanner.active? ? "Active" : "Inactive" %>
+        </span>
+      </div>
+
+      <div class="card-body">
+        <p><%= scanner.description %></p>
+        <p>Provider: <%= scanner.provider %></p>
+
+        <% if approver %>
+          <%= form_with url: operate_enterprise_cyber_assessments_path,
+                        method: :post, local: true do %>
+            <%= hidden_field_tag :scanner_id, scanner.id %>
+            <%= hidden_field_tag :operation,
+                scanner.active? ? "deactivate" : "activate" %>
+
+            <%= text_field_tag :rationale, nil,
+                placeholder: "Activation governance rationale",
+                class: "form-control mb-2", required: true %>
+
+            <%= submit_tag scanner.active? ? "Deactivate" : "Activate",
+                class: "btn btn-outline-primary btn-sm" %>
+          <% end %>
+
+          <hr>
+
+          <%= form_with url: operate_enterprise_cyber_assessments_path,
+                        method: :post, local: true do %>
+            <%= hidden_field_tag :operation, "authorise_target" %>
+            <%= hidden_field_tag :scanner_id, scanner.id %>
+
+            <%= number_field_tag :configuration_item_id, nil,
+                placeholder: "CMDB configuration item ID",
+                class: "form-control mb-2",
+                min: 1, required: true %>
+
+            <%= text_field_tag :rationale, nil,
+                placeholder: "Assessment scope rationale",
+                class: "form-control mb-2", required: true %>
+
+            <%= submit_tag "Authorise target",
+                class: "btn btn-outline-primary btn-sm" %>
+          <% end %>
+        <% end %>
+
+        <div class="table-responsive mt-3">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>CMDB ID</th>
+                <th>Scope</th>
+                <th>Rationale</th>
+                <th>Governance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% scanner.cyber_scan_targets.order(:id).limit(100).each do |target| %>
+                <tr>
+                  <td><%= target.cmdb_configuration_item_id %></td>
+                  <td><%= target.active? ? "Authorised" : "Revoked" %></td>
+                  <td><%= target.rationale %></td>
+                  <td>
+                    <% if approver && target.active? %>
+                      <%= form_with url: operate_enterprise_cyber_assessments_path,
+                                    method: :post, local: true do %>
+                        <%= hidden_field_tag :operation, "revoke_target" %>
+                        <%= hidden_field_tag :target_id, target.id %>
+                        <%= text_field_tag :rationale, nil,
+                            placeholder: "Revocation rationale",
+                            class: "form-control form-control-sm mb-1",
+                            required: true %>
+                        <%= submit_tag "Revoke",
+                            class: "btn btn-outline-danger btn-sm" %>
+                      <% end %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+
+        <% if manager && scanner.active? %>
+          <hr>
+          <%= form_with url: operate_enterprise_cyber_assessments_path,
+                        method: :post, local: true,
+                        multipart: true do %>
+            <%= hidden_field_tag :operation, "import" %>
+            <%= hidden_field_tag :scanner_id, scanner.id %>
+
+            <%= label_tag :assessment_format,
+                "Assessment source format" %>
+
+            <%= select_tag :assessment_format,
+                options_for_select(
+                  Cybersecurity::AssessmentAdapter::FORMATS,
+                  scanner.provider
+                ),
+                class: "form-select mb-2" %>
+
+            <%= label_tag :assessed_at,
+                "Original assessment timestamp (ISO 8601)" %>
+
+            <%= text_field_tag :assessed_at, nil,
+                placeholder: "2026-12-06T10:00:00Z",
+                class: "form-control mb-2" %>
+
+            <p class="small text-muted">
+              Required for native scanner formats.
+              Generic JSON uses its embedded assessment timestamp.
+              Enter the original assessment time, not the upload time.
+            </p>
+
+            <%= label_tag :assessment_file,
+                "Security assessment source file" %>
+
+            <%= file_field_tag :assessment_file,
+                accept: ".json,.xml,.nessus",
+                class: "form-control mb-2", required: true %>
+
+            <%= submit_tag "Import assessment",
+                class: "btn btn-primary" %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card mt-4">
+    <div class="card-header">Assessment execution history</div>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Execution</th>
+            <th>Scanner</th>
+            <th>Assessment time</th>
+            <th>Status</th>
+            <th>Observations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @assessments.each do |assessment| %>
+            <tr>
+              <td>
+                <%= link_to assessment.execution_id,
+                    enterprise_cyber_assessment_path(assessment) %>
+              </td>
+              <td><%= assessment.cyber_scanner.code %></td>
+              <td><%= assessment.assessed_at %></td>
+              <td><%= assessment.status %></td>
+              <td><%= assessment.observation_count %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

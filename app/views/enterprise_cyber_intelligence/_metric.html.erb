@@ -1,0 +1,23 @@
+<div class="col-xl-3 col-lg-4 col-md-6 mb-3">
+  <div class="card h-100 shadow-sm border-0">
+    <div class="card-body">
+      <div class="text-muted small mb-2">
+        <%= label %>
+      </div>
+
+      <h3 class="mb-1">
+        <% if value.nil? %>
+          N/A
+        <% else %>
+          <%= number_with_delimiter(value) %><%= local_assigns[:suffix] %>
+        <% end %>
+      </h3>
+
+      <% if local_assigns[:description].present? %>
+        <small class="text-muted">
+          <%= description %>
+        </small>
+      <% end %>
+    </div>
+  </div>
+</div>
