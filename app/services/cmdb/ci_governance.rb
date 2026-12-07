@@ -121,6 +121,17 @@ module Cmdb
 
           before = snapshot(item)
 
+          if target == "Active"
+            begin
+              LifecycleEnforcement.new(
+                actor: @actor,
+                roles: @roles
+              ).verify_activation!(item: item)
+            rescue LifecycleEnforcement::EnforcementError => error
+              raise GovernanceConflict, error.message
+            end
+          end
+
           ensure_retirement_allowed!(item) if target == "Retired"
 
           if target != "Active"

@@ -1,0 +1,140 @@
+<% summary = authenticated_assurance.fetch(:summary) %>
+
+<div class="container-fluid mt-4 mb-4"
+     id="authenticated-resource-assurance">
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-dark text-white">
+      <h5 class="mb-0">Authenticated Microsoft Resource Evidence</h5>
+    </div>
+
+    <div class="card-body">
+      <div class="row g-3">
+        <% [
+          ["Authorised resources", :authorised_resources],
+          ["Authenticated evidence", :authenticated_resources],
+          ["Current evidence", :current_resources],
+          ["Exact resource identities", :exact_resource_identities],
+          ["Positive resource states", :positive_resource_states],
+          ["Non-positive resource states", :non_positive_resource_states],
+          ["Eligible for administrative review", :eligible_ci_activations]
+        ].each do |label, key| %>
+
+          <div class="col-md-4 col-xl-2">
+            <div class="card h-100">
+              <div class="card-body">
+                <div class="small text-muted"><%= label %></div>
+                <div class="h3 mb-0">
+                  <%= number_with_delimiter(summary.fetch(key)) %>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        <% end %>
+      </div>
+
+      <div class="alert alert-warning mt-3 mb-0">
+        Authenticated evidence is not an end-to-end availability
+        assessment. Installed features and running virtual machines
+        do not establish business service health. Lifecycle changes
+        require separate administrative approval.
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header bg-dark text-white">
+      Business Service Authenticated Evidence Coverage
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Business service</th>
+            <th>Lifecycle</th>
+            <th>Dependencies</th>
+            <th>Authorised resources</th>
+            <th>Authenticated resources</th>
+            <th>Current positive states</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% authenticated_assurance.fetch(:business_services).each do |service| %>
+            <tr>
+              <td><%= service.fetch(:name) %></td>
+              <td><%= service.fetch(:status) %></td>
+              <td><%= service.fetch(:dependencies) %></td>
+              <td><%= service.fetch(:authorised_resources) %></td>
+              <td><%= service.fetch(:authenticated_resources) %></td>
+              <td><%= service.fetch(:current_positive_states) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-dark text-white">
+      Authenticated Resource Observation Register
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Configuration item</th>
+            <th>Infrastructure host</th>
+            <th>Provider</th>
+            <th>Lifecycle</th>
+            <th>Evidence assessment</th>
+            <th>Observed at</th>
+            <th>Lifecycle review</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% authenticated_assurance.fetch(:resources).each do |resource| %>
+            <tr>
+              <td>
+                <%= link_to resource.fetch(:name),
+                    enterprise_cmdb_item_path(
+                      resource.fetch(:configuration_item_id)
+                    ) %>
+              </td>
+              <td><%= resource[:host] || "Not observed" %></td>
+              <td><%= resource[:provider] || "Not observed" %></td>
+              <td><%= resource.fetch(:lifecycle_status) %></td>
+              <td>
+                <span class="badge <%= resource[:current_positive_state] ?
+                    "bg-success" : "bg-secondary" %>">
+                  <%= resource.fetch(:classification) %>
+                </span>
+              </td>
+              <td><%= resource[:observed_at] || "No evidence" %></td>
+              <td>
+                <% if resource[:eligible_for_activation_review] %>
+                  <span class="badge bg-primary">
+                    Eligible for administrative review
+                  </span>
+                <% else %>
+                  <span class="badge bg-secondary">
+                    Not eligible
+                  </span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="small text-muted mt-3">
+    Report generated:
+    <%= authenticated_assurance.fetch(:generated_at) %>
+  </p>
+</div>

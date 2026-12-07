@@ -1,0 +1,195 @@
+<% readiness = local_assigns.fetch(:readiness) %>
+<% summary = readiness.fetch(:summary) %>
+
+<section id="enterprise-business-service-readiness"
+         class="card shadow-sm mb-4">
+
+  <div class="card-header bg-dark text-white">
+    <h4 class="mb-1">Enterprise Business Service Governance</h4>
+    <small>Lifecycle, dependency integrity and activation readiness</small>
+  </div>
+
+  <div class="card-body">
+
+    <div class="alert alert-info">
+      This is a read-only governance assessment.
+      Readiness does not constitute activation approval.
+      Dependency linkage does not establish a service outage.
+    </div>
+
+    <div class="row g-3 mb-4">
+      <% [
+        ["Registered services", summary[:registered_services]],
+        ["Active services", summary[:active_services]],
+        ["Registered dependencies", summary[:registered_dependencies]],
+        ["Ready for review", summary[:services_ready_for_review]],
+        ["Governance blockers", summary[:services_with_governance_blockers]],
+        ["Monitoring linkage", summary[:services_with_monitoring_linkage]]
+      ].each do |label, value| %>
+        <div class="col-md-4 col-xl-2">
+          <div class="card h-100">
+            <div class="card-body">
+              <small class="text-muted"><%= label %></small>
+              <h3 class="mb-0"><%= value %></h3>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>Business Service Lifecycle Register</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-striped align-middle">
+        <thead>
+          <tr>
+            <th>Business service</th>
+            <th>Lifecycle</th>
+            <th>Criticality</th>
+            <th>Dependencies</th>
+            <th>Active dependencies</th>
+            <th>Readiness assessment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% readiness.fetch(:services).each do |service| %>
+            <tr>
+              <td><%= service[:name] %></td>
+              <td><%= service[:status] %></td>
+              <td><%= service[:criticality] %></td>
+              <td><%= service[:dependency_count] %></td>
+              <td><%= service[:active_dependency_count] %></td>
+              <td>
+                <%= service.dig(:readiness, :classification) %>
+
+                <% service.dig(:readiness, :blockers).each do |blocker| %>
+                  <small class="d-block text-danger">
+                    <%= blocker %>
+                  </small>
+                <% end %>
+
+                <% service.dig(:readiness, :observations).each do |observation| %>
+                  <small class="d-block text-muted">
+                    <%= observation %>
+                  </small>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Business Service Ownership and Recovery Governance</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered align-middle">
+        <thead>
+          <tr>
+            <th>Business service</th>
+            <th>Business owner</th>
+            <th>Technical owner</th>
+            <th>Support group</th>
+            <th>RTO (minutes)</th>
+            <th>RPO (minutes)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% readiness.fetch(:services).each do |service| %>
+            <tr>
+              <td><%= service[:name] %></td>
+              <% [
+                :business_owner,
+                :technical_owner,
+                :support_group,
+                :recovery_time_minutes,
+                :recovery_point_minutes
+              ].each do |attribute| %>
+                <td>
+                  <% value = service[attribute] %>
+                  <% if value.nil? || value.to_s.strip.empty? %>
+                    <span class="text-warning">Not established</span>
+                  <% else %>
+                    <%= value %>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Dependency and Monitoring Coverage</h5>
+
+    <% if readiness[:traversal_truncated] %>
+      <div class="alert alert-warning">
+        Dependency traversal reached a configured boundary.
+        Monitoring linkage results may be incomplete.
+      </div>
+    <% end %>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered">
+        <thead>
+          <tr>
+            <th>Business service</th>
+            <th>Dependency lifecycle</th>
+            <th>Invalid dependencies</th>
+            <th>Direct links</th>
+            <th>Indirect links</th>
+            <th>Monitored infrastructure</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% readiness.fetch(:services).each do |service| %>
+            <tr>
+              <td><%= service[:name] %></td>
+              <td>
+                <% service[:dependency_status_distribution].each do |status, count| %>
+                  <small class="d-block">
+                    <%= status %>: <%= count %>
+                  </small>
+                <% end %>
+              </td>
+              <td><%= service[:invalid_dependency_count] %></td>
+              <td><%= service[:direct_monitoring_links] %></td>
+              <td><%= service[:indirect_monitoring_links] %></td>
+              <td>
+                <% service[:monitored_configuration_items].each do |item| %>
+                  <small class="d-block"><%= item[:name] %></small>
+                <% end %>
+
+                <% if service[:monitored_configuration_items].empty? %>
+                  <span class="text-muted">Not established</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Activation Governance Controls</h5>
+
+    <dl class="row">
+      <dt class="col-sm-6">Automatic service activation</dt>
+      <dd class="col-sm-6">Disabled</dd>
+
+      <dt class="col-sm-6">Automatic dependency activation</dt>
+      <dd class="col-sm-6">Disabled</dd>
+
+      <dt class="col-sm-6">Automatic incident creation</dt>
+      <dd class="col-sm-6">Disabled</dd>
+
+      <dt class="col-sm-6">Confirmed business service outage</dt>
+      <dd class="col-sm-6">Not established</dd>
+    </dl>
+
+    <small class="text-muted">
+      Generated: <%= readiness[:generated_at].utc %>.
+      Preliminary governance assessment only.
+    </small>
+
+  </div>
+</section>

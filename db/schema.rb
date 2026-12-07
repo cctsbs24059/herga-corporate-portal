@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_192922) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_193404) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -342,6 +342,74 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_192922) do
     t.index ["source_ci_id"], name: "index_cmdb_relationships_on_source_ci_id"
     t.index ["target_ci_id"], name: "index_cmdb_relationships_on_target_ci_id"
     t.check_constraint "source_ci_id <> target_ci_id", name: "cmdb_relationship_no_self_reference"
+  end
+
+  create_table "cmdb_resource_collector_scopes", force: :cascade do |t|
+    t.bigint "enterprise_collector_target_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "cmdb_source_reference_id", null: false
+    t.bigint "registered_by_id", null: false
+    t.bigint "approved_by_id"
+    t.string "status", default: "Pending", null: false
+    t.text "rationale", null: false
+    t.datetime "approved_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_cmdb_resource_collector_scopes_on_approved_by_id"
+    t.index ["cmdb_configuration_item_id"], name: "idx_crcs_configuration_item"
+    t.index ["cmdb_source_reference_id"], name: "idx_crcs_source_reference"
+    t.index ["enterprise_collector_target_id", "cmdb_source_reference_id"], name: "uidx_crcs_target_reference", unique: true
+    t.index ["enterprise_collector_target_id"], name: "idx_crcs_collector_target"
+    t.index ["registered_by_id"], name: "index_cmdb_resource_collector_scopes_on_registered_by_id"
+    t.check_constraint "status::text <> 'Active'::text OR approved_by_id IS NOT NULL AND approved_at IS NOT NULL AND approved_by_id <> registered_by_id AND revoked_at IS NULL", name: "chk_crcs_independent_approval"
+    t.check_constraint "status::text <> 'Revoked'::text OR revoked_at IS NOT NULL", name: "chk_crcs_revocation"
+    t.check_constraint "status::text = ANY (ARRAY['Pending'::character varying, 'Active'::character varying, 'Revoked'::character varying]::text[])", name: "chk_crcs_status"
+  end
+
+  create_table "cmdb_resource_evidence_executions", force: :cascade do |t|
+    t.bigint "enterprise_monitoring_collector_id", null: false
+    t.bigint "enterprise_monitoring_target_id", null: false
+    t.bigint "submitted_by_id", null: false
+    t.string "execution_identifier", null: false
+    t.string "source_sha256", limit: 64, null: false
+    t.string "platform", null: false
+    t.integer "schema_version", null: false
+    t.datetime "observed_at", null: false
+    t.datetime "received_at", null: false
+    t.integer "observation_count", null: false
+    t.text "raw_content", null: false
+    t.string "signature", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enterprise_monitoring_collector_id", "execution_identifier"], name: "uidx_cree_collector_execution", unique: true
+    t.index ["enterprise_monitoring_collector_id"], name: "idx_cree_collector"
+    t.index ["enterprise_monitoring_target_id"], name: "idx_cree_target"
+    t.index ["submitted_by_id"], name: "index_cmdb_resource_evidence_executions_on_submitted_by_id"
+    t.check_constraint "observation_count > 0", name: "chk_cree_observation_count"
+    t.check_constraint "observed_at <= received_at", name: "chk_cree_observation_timestamp"
+    t.check_constraint "source_sha256::text ~ '^[0-9a-f]{64}$'::text", name: "chk_cree_source_digest"
+  end
+
+  create_table "cmdb_resource_evidence_observations", force: :cascade do |t|
+    t.bigint "cmdb_resource_evidence_execution_id", null: false
+    t.bigint "cmdb_resource_collector_scope_id", null: false
+    t.bigint "cmdb_configuration_item_id", null: false
+    t.bigint "cmdb_source_reference_id", null: false
+    t.string "source_record_type", null: false
+    t.string "external_identifier", null: false
+    t.string "canonical_key", null: false
+    t.datetime "observed_at", null: false
+    t.jsonb "observation", default: {}, null: false
+    t.string "verification_status", default: "AuthenticatedPendingVerification", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cmdb_configuration_item_id"], name: "idx_creo_configuration_item"
+    t.index ["cmdb_resource_collector_scope_id"], name: "idx_creo_scope"
+    t.index ["cmdb_resource_evidence_execution_id", "cmdb_source_reference_id"], name: "uidx_creo_execution_reference", unique: true
+    t.index ["cmdb_resource_evidence_execution_id"], name: "idx_creo_execution"
+    t.index ["cmdb_source_reference_id"], name: "idx_creo_source_reference"
+    t.check_constraint "verification_status::text = 'AuthenticatedPendingVerification'::text", name: "chk_creo_initial_verification_status"
   end
 
   create_table "cmdb_service_dependencies", force: :cascade do |t|
@@ -2927,6 +2995,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_192922) do
   add_foreign_key "cmdb_relationships", "cmdb_configuration_items", column: "source_ci_id"
   add_foreign_key "cmdb_relationships", "cmdb_configuration_items", column: "target_ci_id"
   add_foreign_key "cmdb_relationships", "cmdb_relationship_types"
+  add_foreign_key "cmdb_resource_collector_scopes", "cmdb_configuration_items"
+  add_foreign_key "cmdb_resource_collector_scopes", "cmdb_source_references"
+  add_foreign_key "cmdb_resource_collector_scopes", "enterprise_collector_targets"
+  add_foreign_key "cmdb_resource_collector_scopes", "users", column: "approved_by_id"
+  add_foreign_key "cmdb_resource_collector_scopes", "users", column: "registered_by_id"
+  add_foreign_key "cmdb_resource_evidence_executions", "enterprise_monitoring_collectors"
+  add_foreign_key "cmdb_resource_evidence_executions", "enterprise_monitoring_targets"
+  add_foreign_key "cmdb_resource_evidence_executions", "users", column: "submitted_by_id"
+  add_foreign_key "cmdb_resource_evidence_observations", "cmdb_configuration_items"
+  add_foreign_key "cmdb_resource_evidence_observations", "cmdb_resource_collector_scopes"
+  add_foreign_key "cmdb_resource_evidence_observations", "cmdb_resource_evidence_executions"
+  add_foreign_key "cmdb_resource_evidence_observations", "cmdb_source_references"
   add_foreign_key "cmdb_service_dependencies", "cmdb_business_services"
   add_foreign_key "cmdb_service_dependencies", "cmdb_configuration_items"
   add_foreign_key "cmdb_source_references", "cmdb_configuration_items"

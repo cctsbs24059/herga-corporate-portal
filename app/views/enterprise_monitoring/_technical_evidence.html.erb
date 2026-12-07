@@ -1,0 +1,53 @@
+<% report = local_assigns.fetch(:technical_evidence_report) %>
+
+<section class="card mb-4">
+  <div class="card-header bg-dark text-white">
+    Enterprise Technical Evidence
+  </div>
+
+  <div class="card-body">
+    <p class="text-muted">
+      Discovery observations are evaluated separately from
+      authenticated operational evidence.
+    </p>
+
+    <div class="row g-3">
+      <% {
+        "Resources assessed" => report[:resources_assessed],
+        "Observations resolved" => report[:observations_resolved],
+        "Current observations" => report[:current_observations],
+        "Eligible for review" => report[:eligible_for_review]
+      }.each do |label, value| %>
+        <div class="col-md-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="h3 mb-0"><%= value %></div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="table-responsive mt-3">
+      <table class="table table-sm table-striped">
+        <thead>
+          <tr>
+            <th>Evidence blocker</th>
+            <th class="text-end">Resources</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% report.fetch(:blocker_distribution).each do |name, count| %>
+            <tr>
+              <td><%= name %></td>
+              <td class="text-end"><%= count %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small text-muted mb-0">
+      Automatic activation and dependency approval are prohibited.
+    </p>
+  </div>
+</section>

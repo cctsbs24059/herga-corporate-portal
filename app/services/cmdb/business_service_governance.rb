@@ -74,7 +74,16 @@ module Cmdb
 
           before = snapshot(service)
 
-          ensure_activation_ready!(service) if target == "Active"
+          if target == "Active"
+            begin
+              LifecycleEnforcement.new(
+                actor: @actor,
+                roles: @roles
+              ).verify_service_activation!(service: service)
+            rescue LifecycleEnforcement::EnforcementError => error
+              raise GovernanceConflict, error.message
+            end
+          end
 
           if target == "Retired" &&
              service.cmdb_service_dependencies.active.exists?
@@ -116,6 +125,26 @@ module Cmdb
         )
 
       gaps << "Approved active CI dependency" unless approved.exists?
+
+      if service.cmdb_service_dependencies.where(
+        status: "Inactive"
+      ).exists?
+        gaps << "Unresolved dependency review candidates"
+      end
+
+      invalid_active = service.cmdb_service_dependencies.active
+        .joins(:cmdb_configuration_item)
+        .where(
+          "cmdb_configuration_items.status <> ? OR " \
+          "COALESCE(cmdb_service_dependencies.metadata ->> 'review_state', '') <> ?",
+          "Active",
+          "Approved"
+        )
+
+      if invalid_active.exists?
+        gaps << "Unapproved or inactive dependency endpoint"
+      end
+
 
       required_unavailable = service.cmdb_service_dependencies.active
         .where(dependency_type: "Required")

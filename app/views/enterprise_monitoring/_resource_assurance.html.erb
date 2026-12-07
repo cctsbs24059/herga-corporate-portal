@@ -1,0 +1,190 @@
+<% summary = assurance.fetch(:summary) %>
+
+<div class="container-fluid mt-4 mb-4"
+     id="enterprise-resource-assurance">
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-dark text-white">
+      <h5 class="mb-0">Enterprise Resource Assurance</h5>
+    </div>
+
+    <div class="card-body">
+      <p class="text-muted">
+        Resource identity, technical evidence and business
+        service dependency governance.
+      </p>
+
+      <div class="row g-3">
+        <% [
+          ["Resources assessed", :resources_assessed],
+          ["Complete identities", :complete_identity_contracts],
+          ["Resources with observations", :resources_with_observations],
+          ["Evidence gate satisfied", :evidence_gate_satisfied],
+          ["Eligible CI activations", :eligible_ci_activations],
+          ["Eligible dependency approvals", :eligible_dependency_approvals]
+        ].each do |label, key| %>
+
+          <div class="col-md-4 col-xl-2">
+            <div class="card h-100">
+              <div class="card-body">
+                <div class="small text-muted"><%= label %></div>
+                <div class="h3 mb-0">
+                  <%= number_with_delimiter(summary.fetch(key)) %>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        <% end %>
+      </div>
+
+      <div class="alert alert-warning mt-3 mb-0">
+        Persisted resource identity does not establish
+        current operational availability. Lifecycle
+        activation and dependency approval require
+        separate authorised administrative review.
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-light">
+          Evidence Classification
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Classification</th>
+                <th class="text-end">Resources</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% summary.fetch(:classification_distribution).sort.each do |name, count| %>
+                <tr>
+                  <td><%= name %></td>
+                  <td class="text-end"><%= count %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-light">
+          Evidence Blockers
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Blocker</th>
+                <th class="text-end">Resources</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% summary.fetch(:blocker_distribution).sort_by { |name, count| [-count, name] }.each do |name, count| %>
+                <tr>
+                  <td><%= name %></td>
+                  <td class="text-end"><%= count %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header bg-dark text-white">
+      Business Service Resource Readiness
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Business service</th>
+            <th>Status</th>
+            <th>Criticality</th>
+            <th>Dependencies</th>
+            <th>Complete identities</th>
+            <th>Evidence gate satisfied</th>
+            <th>Active dependencies</th>
+            <th>Eligible approvals</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% assurance.fetch(:business_services).each do |service| %>
+            <tr>
+              <td><%= service.fetch(:name) %></td>
+              <td><%= service.fetch(:status) %></td>
+              <td><%= service.fetch(:criticality) %></td>
+              <td><%= service.fetch(:dependencies) %></td>
+              <td><%= service.fetch(:complete_identity_contracts) %></td>
+              <td><%= service.fetch(:evidence_gate_satisfied) %></td>
+              <td><%= service.fetch(:active_dependencies) %></td>
+              <td><%= service.fetch(:eligible_dependency_approvals) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-dark text-white">
+      Resource Exception and Remediation Register
+    </div>
+
+    <div class="card-body">
+      <p class="small text-muted mb-0">
+        Showing up to 50 resources with outstanding evidence
+        blockers. The complete register is available through
+        the administrative reporting task.
+      </p>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Configuration item</th>
+            <th>Resource type</th>
+            <th>Lifecycle</th>
+            <th>Evidence classification</th>
+            <th>Blockers</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% assurance.fetch(:resources).select { |row| row.fetch(:blockers).any? }.first(50).each do |resource| %>
+            <tr>
+              <td>
+                <%= link_to resource.fetch(:configuration_item_name),
+                    enterprise_cmdb_item_path(resource.fetch(:configuration_item_id)) %>
+              </td>
+              <td><%= resource.fetch(:resource_types).join(", ") %></td>
+              <td><%= resource.fetch(:lifecycle_status) %></td>
+              <td><%= resource.fetch(:classification) %></td>
+              <td class="small">
+                <%= resource.fetch(:blockers).join(", ") %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="small text-muted mt-3">
+    Report generated: <%= assurance.fetch(:generated_at) %>
+  </p>
+</div>

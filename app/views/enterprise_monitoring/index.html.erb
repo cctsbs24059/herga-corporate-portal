@@ -168,3 +168,50 @@
     Report generated: <%= @report[:generated_at] %>
   </p>
 </div>
+
+<%= render "enterprise_monitoring/estate_analytics" %>
+
+<%= render "enterprise_monitoring/performance_analytics" %>
+
+<% if Array(current_portal_roles).map(&:to_s).include?("portal_admin") %>
+  <%= render "enterprise_monitoring/executive_intelligence",
+      intelligence: EnterpriseMonitoring::ExecutiveIntelligence.new(
+        actor: current_user,
+        roles: current_portal_roles
+      ).call %>
+<% end %>
+
+<% if Array(current_portal_roles).map(&:to_s).include?("portal_admin") %>
+  <%= render "enterprise_monitoring/business_service_readiness",
+      readiness: EnterpriseMonitoring::BusinessServiceReadiness.new(
+        actor: current_user,
+        roles: current_portal_roles
+      ).call %>
+<% end %>
+
+<%= render "enterprise_monitoring/command_centre" %>
+
+<% if Array(current_portal_roles).map(&:to_s).include?("portal_admin") %>
+  <%= render "enterprise_monitoring/lifecycle_governance" %>
+<% end %>
+
+<% if Array(current_portal_roles).map(&:to_s).include?("portal_admin") %>
+  <%= render "enterprise_monitoring/microsoft_lifecycle_verification" %>
+<% end %>
+
+<% if Array(current_portal_roles).map(&:to_s).include?("portal_admin") %>
+  <%= render "enterprise_monitoring/resource_assurance",
+      assurance: Cmdb::EnterpriseResourceAssurance.new(
+        actor: current_user,
+        roles: current_portal_roles
+      ).call %>
+<% end %>
+
+
+<% if Array(current_portal_roles).map(&:to_s).include?("portal_admin") %>
+  <%= render "enterprise_monitoring/authenticated_resource_assurance",
+      authenticated_assurance: Cmdb::AuthenticatedResourceAssurance.new(
+        actor: current_user,
+        roles: current_portal_roles
+      ).call %>
+<% end %>

@@ -57,11 +57,16 @@ module Cmdb
                       "Retired dependency endpoint"
               end
 
-              if service.status == "Active" &&
-                 item.status != "Active"
-
-                raise GovernanceConflict,
-                      "Active service requires an active CI"
+              begin
+                LifecycleEnforcement.new(
+                  actor: @actor,
+                  roles: @roles
+                ).verify_dependency!(
+                  item: item,
+                  service: service
+                )
+              rescue LifecycleEnforcement::EnforcementError => error
+                raise GovernanceConflict, error.message
               end
 
               dependency.assign_attributes(
