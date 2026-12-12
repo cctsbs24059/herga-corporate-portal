@@ -75,7 +75,7 @@ gem "pundit", "~> 2.5"
 
 gem "pagy", "~> 43.8"
 
-gem "rubocop", "~> 1.92", group: :development
+gem "rubocop", "~> 1.93", group: :development
 
 gem "dotenv-rails", "~> 3.2", groups: [:development, :test]
 
