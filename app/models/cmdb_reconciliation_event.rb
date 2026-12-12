@@ -21,7 +21,17 @@ class CmdbReconciliationEvent < ApplicationRecord
             },
             allow_nil: true
 
+  before_update :prevent_modification
+  before_destroy :prevent_modification
+
   scope :recent, -> {
     order(occurred_at: :desc, id: :desc)
   }
+
+  private
+
+  def prevent_modification
+    raise ActiveRecord::ReadOnlyRecord,
+          "Historical CMDB evidence is append-only"
+  end
 end

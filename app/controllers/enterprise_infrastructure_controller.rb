@@ -7,26 +7,26 @@ class EnterpriseInfrastructureController < ApplicationController
 
   DATASETS = {
     "services" => {
-      model: "InfrastructureServiceInstance",
+      model: InfrastructureServiceInstance,
       title: "Enterprise Service Inventory",
       type_column: nil
     },
     "topology" => {
-      model: "InfrastructureTopologyResource",
+      model: InfrastructureTopologyResource,
       title: "Virtualisation and Infrastructure Topology",
       type_column: "resource_type"
     },
     "configurations" => {
-      model: "InfrastructureConfigurationResource",
+      model: InfrastructureConfigurationResource,
       title: "Enterprise Service Configuration Inventory",
       type_column: "resource_type"
     }
-  }.freeze
+  }.transform_values(&:freeze).freeze
 
   RUN_DATASETS = {
-    "services" => "InfrastructureServiceDiscoveryRun",
-    "topology" => "InfrastructureTopologyRun",
-    "configurations" => "InfrastructureConfigurationRun"
+    "services" => InfrastructureServiceDiscoveryRun,
+    "topology" => InfrastructureTopologyRun,
+    "configurations" => InfrastructureConfigurationRun
   }.freeze
 
   def index
@@ -124,13 +124,13 @@ class EnterpriseInfrastructureController < ApplicationController
   def discovery
     @dataset = params[:dataset].presence || "services"
 
-    model_name = RUN_DATASETS.fetch(@dataset) do
+    model = RUN_DATASETS.fetch(@dataset) do
       raise ActiveRecord::RecordNotFound
     end
 
     @status = params[:status].to_s
 
-    records = model_name.constantize.all
+    records = model.all
 
     if %w[Successful Partial Failed Pending Running].include?(@status)
       records = records.where(status: @status)
@@ -149,7 +149,7 @@ class EnterpriseInfrastructureController < ApplicationController
       raise ActiveRecord::RecordNotFound
     end
 
-    @model = @definition.fetch(:model).constantize
+    @model = @definition.fetch(:model)
     @title = @definition.fetch(:title)
   end
 

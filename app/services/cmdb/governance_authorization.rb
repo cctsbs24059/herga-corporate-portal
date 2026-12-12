@@ -7,8 +7,8 @@ module Cmdb
     PERMISSION = :infrastructure_manage
 
     def self.authorize!(actor:, roles:)
-      unless Rails.env.development?
-        raise AccessDenied, "Development environment required"
+      unless GovernanceEnvironmentPolicy.allowed?
+        raise AccessDenied, "Governance operations are disabled in this environment"
       end
 
       unless actor.is_a?(User) &&

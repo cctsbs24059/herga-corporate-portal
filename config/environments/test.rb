@@ -6,6 +6,14 @@
 # Never use production databases for automated tests.
 
 Rails.application.configure do
+
+  # Test schemas are provisioned explicitly by controlled administration.
+  # Never permit automatic destructive schema reconstruction.
+  config.active_record.maintain_test_schema = false
+
+  # Restricted PostgreSQL fixture execution.
+  # Database foreign-key constraints remain enforced.
+  config.active_record.verify_foreign_keys_for_fixtures = false
   # Disable code reloading during tests.
   config.enable_reloading = false
 

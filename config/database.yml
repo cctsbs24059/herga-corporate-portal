@@ -1,3 +1,4 @@
+<% require Rails.root.join("config/herga_database_security").to_s %>
 
 # PostgreSQL configuration for HERGA Corporate Portal
 
@@ -10,28 +11,48 @@ default: &default
   host: <%= ENV.fetch("HERGA_DB_HOST") %>
   port: 5432
 
-  username: <%= ENV.fetch("HERGA_DB_USER") %>
-  password: <%= ENV.fetch("HERGA_DB_PASSWORD") %>
+  username: <%= (%w[development test].include?(Rails.env.to_s) ? nil : ENV.fetch("HERGA_DB_USER")) %>
+  password: <%= (%w[development test].include?(Rails.env.to_s) ? nil : ENV.fetch("HERGA_DB_PASSWORD")) %>
 
 development:
   primary:
     <<: *default
+    host: 10.1.10.7
+    port: 5432
     database: herga_portal_development
-
+    username: <%= HergaDatabaseSecurity.username("development") %>
+    password: <%= HergaDatabaseSecurity.password("development") %>
+    url: <%= HergaDatabaseSecurity.url("development", "primary") %>
   queue:
     <<: *default
+    host: 10.1.10.7
+    port: 5432
     database: herga_portal_development_queue
+    username: <%= HergaDatabaseSecurity.username("development") %>
+    password: <%= HergaDatabaseSecurity.password("development") %>
+    url: <%= HergaDatabaseSecurity.url("development", "queue") %>
     migrations_paths: db/queue_migrate
+    schema_dump: queue_schema.rb
 
 test:
   primary:
     <<: *default
-    database: herga_portal_test
-
+    host: 10.1.10.7
+    port: 5432
+    database: herga_portal_isolated_test
+    username: <%= HergaDatabaseSecurity.username("test") %>
+    password: <%= HergaDatabaseSecurity.password("test") %>
+    url: <%= HergaDatabaseSecurity.url("test", "primary") %>
   queue:
     <<: *default
-    database: herga_portal_test_queue
+    host: 10.1.10.7
+    port: 5432
+    database: herga_portal_isolated_queue_test
+    username: <%= HergaDatabaseSecurity.username("test") %>
+    password: <%= HergaDatabaseSecurity.password("test") %>
+    url: <%= HergaDatabaseSecurity.url("test", "queue") %>
     migrations_paths: db/queue_migrate
+    schema_dump: queue_schema.rb
 
 production:
   primary: &primary_production

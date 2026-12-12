@@ -1,7 +1,7 @@
 module Changes
   class Authorization
     def self.authorize!(actor:, roles:, permission: :change_read)
-      unless Rails.env.development? &&
+      unless GovernanceEnvironmentPolicy.allowed? &&
              actor.is_a?(User) &&
              actor.persisted? &&
              User.exists?(actor.id) &&

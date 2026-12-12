@@ -6,7 +6,7 @@ module Itsm
     ].freeze
 
     def self.authorize!(actor:, roles:, permission:)
-      unless Rails.env.development? &&
+      unless GovernanceEnvironmentPolicy.allowed? &&
              actor.is_a?(User) &&
              actor.persisted? &&
              User.exists?(actor.id)

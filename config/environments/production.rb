@@ -1,6 +1,20 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
+
+  # HERGA private-network deployment configuration.
+  config.force_ssl = ENV["HERGA_FORCE_SSL"] == "true"
+
+  # Only enable behind a trusted TLS-terminating reverse proxy.
+  config.assume_ssl =
+    config.force_ssl && ENV["HERGA_ASSUME_SSL"] == "true"
+
+  # Deployment-specific Host header allowlist.
+  allowed_hosts = ENV.fetch("HERGA_ALLOWED_HOSTS", "")
+    .split(",").map(&:strip).reject(&:empty?).uniq
+
+  config.hosts = allowed_hosts if allowed_hosts.any?
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Code is not reloaded between requests.
@@ -25,11 +39,9 @@ Rails.application.configure do
   config.active_storage.service = :local
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # config.assume_ssl = true
-
+  # HERGA deployment controls configure assume_ssl below.
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  # config.force_ssl = true
-
+  # HERGA deployment controls configure force_ssl below.
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 

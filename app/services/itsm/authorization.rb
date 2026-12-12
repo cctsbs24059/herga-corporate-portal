@@ -1,8 +1,8 @@
 module Itsm
   class Authorization
     def self.authorize!(actor:, roles:, manage: false)
-      unless Rails.env.development?
-        raise AccessDenied, "Development operation only"
+      unless GovernanceEnvironmentPolicy.allowed?
+        raise AccessDenied, "ITSM operations are disabled in this environment"
       end
 
       unless actor.is_a?(User) &&

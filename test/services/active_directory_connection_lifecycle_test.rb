@@ -194,29 +194,35 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
       flunk "User lookup must not execute after failed bind"
     end
 
+    # Resolve the authenticator before mocking ENV.fetch.
+    # Its class-level configuration must not depend on test order.
+    authenticator = ActiveDirectoryAuthenticator
+
+    original_fetch = ENV.method(:fetch)
+
     ENV.stub(
       :fetch,
-      lambda do |key, *|
+      lambda do |key, *args, &block|
         case key
         when "HERGA_AD_SERVICE_USER"
           "svc-herga-portal@example.test"
         when "HERGA_AD_SERVICE_PASSWORD"
           "test-password"
         else
-          raise KeyError, key
+          original_fetch.call(key, *args, &block)
         end
       end
     ) do
-      ActiveDirectoryAuthenticator.stub(
+      authenticator.stub(
         :connection,
         ldap
       ) do
-        ActiveDirectoryAuthenticator.stub(
+        authenticator.stub(
           :find_user,
           lookup
         ) do
 
-          assert_nil ActiveDirectoryAuthenticator.current_roles(
+          assert_nil authenticator.current_roles(
             "test.user"
           )
 
