@@ -1,0 +1,169 @@
+<% if impact.present? %>
+  <% graph = impact.fetch(:graph) %>
+
+  <section class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white">
+      <h5 class="mb-0">Dependency and Business Impact Assessment</h5>
+    </div>
+
+    <div class="card-body">
+      <h6><%= impact[:root_configuration_item][:name] %></h6>
+
+      <p class="text-muted">
+        Advisory assessment — actual disruption not established.
+      </p>
+
+      <div class="row g-3 mb-4">
+        <% [
+          ["Direct CI exposure", graph[:direct_count]],
+          ["Indirect CI exposure", graph[:indirect_count]],
+          ["Registered service candidates",
+            impact[:registered_service_candidates]],
+          ["Operational service candidates",
+            impact[:operational_service_candidates]]
+        ].each do |label, value| %>
+          <div class="col-md-3">
+            <div class="border rounded p-3 h-100">
+              <div class="small text-muted"><%= label %></div>
+              <div class="fs-3 fw-semibold"><%= value %></div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <% unless graph[:traversal_available] %>
+        <div class="alert alert-warning">
+          Traversal unavailable:
+          <%= graph[:unavailable_reason] %>
+        </div>
+      <% end %>
+
+      <% if graph[:truncated] ||
+            impact[:service_associations_truncated] %>
+        <div class="alert alert-warning">
+          Assessment limits reached. Results are incomplete.
+        </div>
+      <% end %>
+
+      <% if graph[:cycle_detected] %>
+        <div class="alert alert-warning">
+          Dependency cycles detected. Repeated nodes were excluded.
+        </div>
+      <% end %>
+
+      <h6>Potentially exposed configuration items</h6>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>Configuration item</th>
+              <th>Lifecycle</th>
+              <th>Criticality</th>
+              <th>Exposure</th>
+              <th>Dependency path</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% graph[:affected_candidates].each do |item| %>
+              <tr>
+                <td>
+                  <%= link_to item[:name],
+                    enterprise_integration_context_path(
+                      kind: "configuration_item",
+                      record_id: item[:configuration_item_id]
+                    ) %>
+                </td>
+                <td><%= item[:status] %></td>
+                <td><%= item[:criticality] %></td>
+                <td><%= item[:exposure] %></td>
+                <td>
+                  <%= item[:path].join(" → ") %>
+                  <details>
+                    <summary class="small">Relationship evidence</summary>
+                    <% item[:path_evidence].each do |segment| %>
+                      <% segment[:relationships].each do |relationship| %>
+                        <div class="small">
+                          #<%= relationship[:relationship_id] %>
+                          <%= relationship[:relationship_type] %>
+                          (<%= relationship[:source_system] %>)
+                        </div>
+                      <% end %>
+                    <% end %>
+                  </details>
+                </td>
+              </tr>
+            <% end %>
+
+            <% if graph[:affected_candidates].empty? %>
+              <tr>
+                <td colspan="5" class="text-muted">
+                  No candidates identified within the assessed scope.
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <h6>Business service exposure</h6>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Status</th>
+              <th>Criticality</th>
+              <th>Registered</th>
+              <th>Operational</th>
+              <th>Assessment</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% impact[:business_services].each do |service| %>
+              <tr>
+                <td><%= service[:name] %></td>
+                <td><%= service[:status] %></td>
+                <td><%= service[:criticality] %></td>
+                <td><%= service[:registered_dependencies] %></td>
+                <td><%= service[:operational_dependencies] %></td>
+                <td><%= service[:assessment].humanize %></td>
+              </tr>
+            <% end %>
+
+            <% if impact[:business_services].empty? %>
+              <tr>
+                <td colspan="6" class="text-muted">
+                  No registered service candidates identified.
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="alert alert-secondary">
+        <strong>Incident priority readiness:</strong>
+        <%= impact[:priority_advice][:assessment].humanize %>
+
+        <% if impact[:priority_advice][:reasons].any? %>
+          <ul class="mb-0 mt-2">
+            <% impact[:priority_advice][:reasons].each do |reason| %>
+              <li><%= reason %></li>
+            <% end %>
+          </ul>
+        <% end %>
+      </div>
+
+      <details>
+        <summary>Assessment qualifications</summary>
+        <ul class="mt-2 mb-0">
+          <% impact[:qualifications].each do |qualification| %>
+            <li><%= qualification %></li>
+          <% end %>
+        </ul>
+      </details>
+    </div>
+  </section>
+<% end %>

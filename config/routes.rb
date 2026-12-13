@@ -602,6 +602,15 @@ Rails.application.routes.draw do
   # ==========================================================
 
   # Stage 5i WP5 - Enterprise Infrastructure Management
+  # Enterprise integration read-only reporting.
+  get "enterprise_integration",
+      to: "enterprise_integration#index",
+      as: :enterprise_integration
+
+  get "enterprise_integration/context",
+      to: "enterprise_integration#context",
+      as: :enterprise_integration_context
+
   get "enterprise_infrastructure",
       to: "enterprise_infrastructure#index",
       as: :enterprise_infrastructure

@@ -1,15 +1,19 @@
 # frozen_string_literal: true
 
 # HERGA Corporate Portal
-# Stage 13 - Controlled Governance Environment Policy
+# Controlled governance environment eligibility.
 #
-# This policy controls environment eligibility only.
-# It does not authenticate users or grant application permissions.
+# Environment eligibility does not authenticate users or
+# grant application permissions.
 
 class GovernanceEnvironmentPolicy
   ENABLEMENT_KEY = "HERGA_PRODUCTION_GOVERNANCE_ENABLED".freeze
 
   def self.allowed?
+    if Rails.env.test?
+      return GovernanceTransactionalAssurance.active?
+    end
+
     permitted?(
       environment: Rails.env.to_s,
       production_enabled: ENV[ENABLEMENT_KEY]

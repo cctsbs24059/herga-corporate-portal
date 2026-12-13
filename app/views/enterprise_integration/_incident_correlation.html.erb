@@ -1,0 +1,145 @@
+<div class="card shadow-sm mb-4">
+  <div class="card-header">
+    <strong>Governed Incident Correlation</strong>
+    <span class="badge bg-secondary ms-2">Preview</span>
+  </div>
+
+  <div class="card-body">
+    <div class="alert alert-info">
+      Incident proposals and related tickets require review.
+      Automatic incident creation and correlation are disabled.
+    </div>
+
+    <div class="row g-3 mb-4">
+      <% {
+        "Governance events excluded" =>
+          correlation[:governance_events_excluded],
+        "Operational events" =>
+          correlation[:operational_event_count],
+        "Monitoring alerts" =>
+          correlation[:monitoring_alert_count],
+        "ITSM incidents" =>
+          correlation[:itsm_incident_count],
+        "Escalation records" =>
+          correlation[:escalation_record_count],
+        "Evidence records assessed" =>
+          correlation[:assessed_records]
+      }.each do |label, value| %>
+        <div class="col-6 col-lg-4">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <h3 class="mb-0"><%= number_with_delimiter(value) %></h3>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h6>Decision distribution</h6>
+
+    <% if correlation[:decision_distribution].empty? %>
+      <p class="text-muted">
+        No operational evidence records available for assessment.
+      </p>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>Decision</th>
+              <th>Records</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% correlation[:decision_distribution].each do |decision, count| %>
+              <tr>
+                <td><%= decision.underscore.humanize %></td>
+                <td><%= count %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <h6 class="mt-4">Monitoring governance actions</h6>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Records</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% correlation[:governance_actions].each do |action, count| %>
+            <tr>
+              <td><%= action %></td>
+              <td><%= count %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if correlation[:decisions].any? %>
+      <h6 class="mt-4">Incident decision preview</h6>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>Evidence</th>
+              <th>Severity</th>
+              <th>Configuration item</th>
+              <th>Related tickets</th>
+              <th>Decision</th>
+              <th>Rationale</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <% correlation[:decisions].each do |item| %>
+              <tr>
+                <td>
+                  <%= item[:source_kind] %>
+                  #<%= item[:source_record_id] %>
+                </td>
+                <td><%= item[:severity] || "Not established" %></td>
+                <td>
+                  <% if item[:configuration_item_id] %>
+                    <%= link_to "CI ##{item[:configuration_item_id]}",
+                        enterprise_integration_context_path(
+                          kind: "configuration_item",
+                          record_id: item[:configuration_item_id]
+                        ) %>
+                  <% else %>
+                    Unresolved
+                  <% end %>
+                </td>
+                <td>
+                  <%= item[:candidate_ticket_ids].presence&.join(", ") ||
+                      "None identified" %>
+                </td>
+                <td><%= item[:decision].underscore.humanize %></td>
+                <td><%= item[:reason] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <p class="small text-muted">
+      Latest <%= correlation[:sample_limit_per_source] %>
+      records per operational evidence source are assessed.
+      Aggregate source counts are not restricted to this sample.
+    </p>
+
+    <ul class="small text-muted mb-0">
+      <% correlation[:qualifications].each do |qualification| %>
+        <li><%= qualification %></li>
+      <% end %>
+    </ul>
+  </div>
+</div>

@@ -1,0 +1,206 @@
+<% command = @dashboard.fetch(:operational_command_centre) %>
+
+<div class="card border-dark mb-4">
+  <div class="card-header bg-dark text-white py-3">
+    <h4 class="mb-1">Enterprise Operational Command Centre</h4>
+    <div class="small">
+      HERGA Corporate Portal | Operational Intelligence
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="alert alert-secondary">
+      <strong>Operational assurance:</strong>
+      Enterprise availability has not been established by
+      inventory and relationship evidence alone.
+      This interface is advisory and read-only.
+    </div>
+
+    <h5>Enterprise estate overview</h5>
+
+    <div class="row g-3 mb-4">
+      <% command.fetch(:estate).each do |key, count| %>
+        <div class="col-sm-6 col-md-4 col-xl-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted">
+              <%= key.to_s.humanize %>
+            </div>
+            <div class="fs-4 fw-bold">
+              <%= number_with_delimiter(count) %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>Enterprise evidence and relationship coverage</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-striped align-middle">
+        <thead>
+          <tr>
+            <th>Domain</th>
+            <th>Indicator</th>
+            <th>Total</th>
+            <th>Covered</th>
+            <th>Uncovered</th>
+            <th>Coverage</th>
+            <th>Assessment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% command.fetch(:coverage).each do |metric| %>
+            <tr>
+              <td><%= metric[:domain] %></td>
+              <td><%= metric[:label] %></td>
+              <td><%= number_with_delimiter(metric[:total]) %></td>
+              <td><%= number_with_delimiter(metric[:covered]) %></td>
+              <td><%= number_with_delimiter(metric[:uncovered]) %></td>
+              <td>
+                <% if metric[:percentage].nil? %>
+                  <span class="text-muted">Not assessed</span>
+                <% else %>
+                  <progress
+                    value="<%= metric[:percentage] %>"
+                    max="100"
+                    class="w-100"
+                    aria-label="<%= metric[:label] %>">
+                  </progress>
+                  <small>
+                    <%= number_with_precision(
+                          metric[:percentage], precision: 2
+                        ) %>%
+                  </small>
+                <% end %>
+              </td>
+              <td>
+                <% if metric[:state] == "EvidenceGap" %>
+                  <span class="badge bg-warning text-dark">
+                    Evidence gap
+                  </span>
+                <% elsif metric[:state] == "CoverageComplete" %>
+                  <span class="badge bg-success">
+                    Coverage complete
+                  </span>
+                <% else %>
+                  <span class="badge bg-secondary">
+                    Not assessed
+                  </span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Management attention register</h5>
+
+    <p class="small text-muted">
+      <%= command[:management_attention_categories] %>
+      review categories. Categories may overlap.
+      Operational severity has not been assigned.
+    </p>
+
+    <% if command[:management_attention].empty? %>
+      <p class="text-muted">
+        No review categories identified by the current policy.
+        This does not establish operational health.
+      </p>
+    <% else %>
+      <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Management attention</th>
+              <th>Population</th>
+              <th>Review rationale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% command[:management_attention].each do |item| %>
+              <tr>
+                <td><%= item[:domain] %></td>
+                <td><%= item[:title] %></td>
+                <td class="fw-bold">
+                  <%= number_with_delimiter(item[:count]) %>
+                </td>
+                <td><%= item[:rationale] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <h5>Lifecycle and governance intelligence</h5>
+
+    <div class="row g-3 mb-4">
+      <% command.fetch(:lifecycle).each do |key, distribution| %>
+        <div class="col-md-6 col-xl-4">
+          <div class="border rounded p-3 h-100">
+            <h6><%= key.to_s.humanize %></h6>
+
+            <% if distribution.empty? %>
+              <p class="text-muted mb-0">
+                No registered records
+              </p>
+            <% else %>
+              <table class="table table-sm mb-0">
+                <tbody>
+                  <% distribution.each do |state, count| %>
+                    <tr>
+                      <td><%= state.presence || "Unspecified" %></td>
+                      <td class="text-end">
+                        <%= number_with_delimiter(count) %>
+                      </td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>ITSM operational readiness</h5>
+
+    <div class="row g-3 mb-4">
+      <% command.fetch(:workflow_population).each do |key, state| %>
+        <div class="col-md-4">
+          <div class="border rounded p-3">
+            <strong><%= key.to_s.humanize %></strong>
+            <div class="small text-muted">
+              <%= state == "NoRegisteredRecords" ?
+                    "No registered records" : "Records available" %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>Enterprise management navigation</h5>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <% command.fetch(:navigation).each do |item| %>
+        <%= link_to item[:label], item[:path],
+                    class: "btn btn-outline-secondary btn-sm" %>
+      <% end %>
+    </div>
+
+    <div class="alert alert-secondary mb-0">
+      <strong>Governance qualifications</strong>
+      <ul class="mt-2 mb-2">
+        <% command.fetch(:qualifications).each do |qualification| %>
+          <li><%= qualification %></li>
+        <% end %>
+      </ul>
+      <small>
+        Policy: <%= command[:policy_version] %> |
+        Generated: <%= command[:generated_at] %>
+      </small>
+    </div>
+  </div>
+</div>
