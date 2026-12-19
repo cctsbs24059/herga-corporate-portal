@@ -40,7 +40,7 @@ module Infrastructure
 
     test "protected statuses are counted separately" do
       assessment = Infrastructure::NotificationRetentionAssessment.new(retention_days: 365).call
-      assert_equal %w[Pending Sending Unknown].sum { |status| assessment[:protected_by_status].fetch(status, 0) }, assessment[:protected_notifications]
+      assert_equal %w[Pending Sending Unknown Suppressed].sum { |status| assessment[:protected_by_status].fetch(status, 0) }, assessment[:protected_notifications]
     end
   end
 end

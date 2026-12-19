@@ -28,6 +28,7 @@ module Infrastructure
       Pending
       Sending
       Unknown
+      Suppressed
     ].freeze
 
     def initialize(now: Time.current, retention_days: nil)

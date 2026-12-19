@@ -33,12 +33,24 @@ module EnterpriseMonitoring
       end
     end
 
+    def self.legacy_availability_eligible?(profile, ci)
+      return true unless %w[Connectivity Availability].include?(profile.monitoring_type)
+      refs = CmdbSourceReference.where(cmdb_configuration_item_id: ci.id,
+        source_system: "Infrastructure", source_record_type: "InfrastructureAsset",
+        status: "Active").limit(2).to_a
+      return false unless refs.one?
+
+      InfrastructureAsset.availability_eligible.where(id: refs.first.source_record_id, status: "Active").exists?
+    end
+
     def self.current_status(target, now: Time.current)
       return "Disabled" unless target.active? &&
         target.enterprise_monitoring_profile.active?
 
       return "Ineligible" unless
         eligible_ci?(target.cmdb_configuration_item)
+
+      return "Ineligible" unless legacy_availability_eligible?(target.enterprise_monitoring_profile, target.cmdb_configuration_item)
 
       observation = target.latest_observation
 

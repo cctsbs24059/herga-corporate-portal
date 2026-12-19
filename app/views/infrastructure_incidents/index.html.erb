@@ -368,6 +368,9 @@
               <td>
                 <span class="badge <%= status_class %>">
                   <%= incident.status %>
+                  <% if incident.incident_type == InfrastructureIncident::TYPE_ICMP && incident.infrastructure_asset && !incident.infrastructure_asset.availability_monitoring_eligible? %>
+                    <span class="badge bg-secondary">Policy excluded</span>
+                  <% end %>
                 </span>
               </td>
 

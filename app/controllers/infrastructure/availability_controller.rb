@@ -32,6 +32,8 @@ module Infrastructure
         assets = assets.where("hostname ILIKE :q OR fqdn ILIKE :q OR ip_address ILIKE :q", q: pattern)
       end
 
+      @excluded_scope_assets = assets.count - Infrastructure::AvailabilityPolicy.scope(assets).count
+      assets = Infrastructure::AvailabilityPolicy.scope(assets)
       all_assets = assets.select(:id, :hostname, :fqdn, :environment, :asset_type, :status).to_a
       ids = all_assets.map(&:id)
       @stats = {}
@@ -39,7 +41,7 @@ module Infrastructure
 
       if ids.any?
         relation = InfrastructureConnectivityResult.where(
-          infrastructure_asset_id: ids, checked_at: @period_start..@period_end
+          infrastructure_asset_id: ids, checked_at: @period_start..@period_end, availability_eligible: true
         )
         rows = relation.group(:infrastructure_asset_id).pluck(
           :infrastructure_asset_id,
@@ -65,7 +67,7 @@ module Infrastructure
       previous_start = @period_start - @period_days.days
       previous_rows = if ids.any?
         InfrastructureConnectivityResult
-          .where(infrastructure_asset_id: ids)
+          .where(infrastructure_asset_id: ids, availability_eligible: true)
           .where("checked_at >= ? AND checked_at < ?", previous_start, @period_start)
           .group(:infrastructure_asset_id)
           .pluck(

@@ -9,6 +9,7 @@ module Infrastructure
       return unless NotificationSettings.enabled?
 
       cutoff = NotificationSettings.activation_time
+      return if cutoff.nil?
 
       result = NotificationReconciler.new.call
 

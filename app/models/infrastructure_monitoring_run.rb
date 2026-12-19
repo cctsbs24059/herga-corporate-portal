@@ -20,6 +20,7 @@ class InfrastructureMonitoringRun < ApplicationRecord
             :unreachable_assets,
             :unknown_assets,
             :failed_checks,
+            :skipped_assets,
             numericality: {
               only_integer: true,
               greater_than_or_equal_to: 0

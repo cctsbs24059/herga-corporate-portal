@@ -108,6 +108,11 @@ module Infrastructure
               "ICMP=#{asset.icmp_status}"
             )
 
+          rescue Infrastructure::ConnectivityCheck::PolicyExcluded
+            record_progress!(run.id, execution_token: execution_token,
+                             processed: 1, skipped: 1)
+            Rails.logger.info("[Infrastructure] Run=#{run.id}, asset_id=#{asset_id}, policy excluded")
+
           rescue ExecutionOwnershipLost
             raise
 
@@ -180,7 +185,8 @@ module Infrastructure
       reachable: 0,
       unreachable: 0,
       unknown: 0,
-      failed: 0
+      failed: 0,
+      skipped: 0
     )
       now = Time.current
 
@@ -191,12 +197,14 @@ module Infrastructure
           "unreachable_assets = unreachable_assets + ?, " \
           "unknown_assets = unknown_assets + ?, " \
           "failed_checks = failed_checks + ?, " \
+          "skipped_assets = skipped_assets + ?, " \
           "heartbeat_at = ?, updated_at = ?",
           processed,
           reachable,
           unreachable,
           unknown,
           failed,
+          skipped,
           now,
           now
         ]

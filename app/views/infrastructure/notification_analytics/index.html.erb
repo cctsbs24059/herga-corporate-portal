@@ -27,6 +27,7 @@
       ["Graph accepted (current status)", @analytics[:statuses]["Accepted"]],
       ["Unknown outcomes (current status)", @analytics[:statuses]["Unknown"]],
       ["Pending", @analytics[:statuses]["Pending"]],
+      ["Policy suppressed", @analytics[:statuses]["Suppressed"]],
       ["Sending", @analytics[:statuses]["Sending"]],
       ["Acceptance share", "#{@analytics[:accepted_percentage]}%"]
     ].each do |label, value| %>
@@ -60,6 +61,6 @@
   </div>
   <div class="alert alert-info" role="note">
     <strong>Interpretation:</strong> Accepted means Microsoft Graph accepted a submission, not confirmed recipient delivery.
-    Unknown indicates an indeterminate outcome. Notification status and event breakdowns reflect records created in the selected period and their current statuses; attempt counts reflect attempts recorded during the period. Processing interval is calculated from recorded attempt and acceptance timestamps where valid, not end-to-end delivery time.
+    Unknown indicates an indeterminate outcome. Suppressed records were not submitted; delivery status percentages exclude them. Notification status and event breakdowns reflect records created in the selected period and their current statuses; attempt counts reflect attempts recorded during the period. Processing interval is calculated from recorded attempt and acceptance timestamps where valid, not end-to-end delivery time.
   </div>
 </div>

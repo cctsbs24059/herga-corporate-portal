@@ -76,7 +76,7 @@ module EnterpriseMonitoring
         ci = CmdbConfigurationItem.lock.find(configuration_item_id)
 
         conflict!("Configuration item is ineligible") unless
-          Health.eligible_ci?(ci)
+          Health.eligible_ci?(ci) && Health.legacy_availability_eligible?(profile, ci)
 
         target = profile.enterprise_monitoring_targets.find_or_initialize_by(
           cmdb_configuration_item: ci
@@ -138,7 +138,7 @@ module EnterpriseMonitoring
         conflict!("Missing or ambiguous infrastructure mapping") unless
           references.one?
 
-        asset = InfrastructureAsset.find_by(
+        asset = InfrastructureAsset.availability_eligible.find_by(
           id: references.first.source_record_id,
           status: "Active"
         )
@@ -147,9 +147,7 @@ module EnterpriseMonitoring
 
         case profile.monitoring_type
         when "Connectivity"
-          record = InfrastructureConnectivityResult.where(
-            infrastructure_asset_id: asset.id
-          ).order(checked_at: :desc, id: :desc).first
+          record = Infrastructure::AvailabilityPolicy.current_results(asset).order(checked_at: :desc, id: :desc).first
 
           conflict!("No connectivity evidence") unless record
 
@@ -164,9 +162,11 @@ module EnterpriseMonitoring
           )
 
         when "Availability"
-          record = InfrastructureAvailabilityAssessment.where(
-            infrastructure_asset_id: asset.id
-          ).order(period_end: :desc, id: :desc).first
+          assessments = InfrastructureAvailabilityAssessment.where(infrastructure_asset_id: asset.id)
+          if asset.availability_policy_changed_at
+            assessments = assessments.where("period_end > ?", asset.availability_policy_changed_at)
+          end
+          record = assessments.order(period_end: :desc, id: :desc).first
 
           conflict!("No availability evidence") unless record
 

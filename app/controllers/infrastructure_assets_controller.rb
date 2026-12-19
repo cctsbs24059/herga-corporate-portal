@@ -8,7 +8,7 @@ class InfrastructureAssetsController < ApplicationController
                 except: %i[index show history]
 
   before_action :set_asset, only: %i[
-    show history edit update retire check_connectivity
+    show history edit update retire check_connectivity update_availability_policy
   ]
 
   PER_PAGE = 25
@@ -49,19 +49,19 @@ class InfrastructureAssetsController < ApplicationController
                                        .maximum(:last_ad_sync_at)
 
     # Connectivity statistics
-    @reachable_assets = InfrastructureAsset
+    eligible = Infrastructure::AvailabilityPolicy.current_asset_snapshot
+    @reachable_assets = eligible
                         .where(icmp_status: "Reachable").count
 
-    @unreachable_assets = InfrastructureAsset
+    @unreachable_assets = eligible
                           .where(icmp_status: "Unreachable").count
 
-    @unknown_assets = InfrastructureAsset
-                      .where(icmp_status: "Unknown").count
+    @unknown_assets = InfrastructureAsset.availability_eligible.count - @reachable_assets - @unreachable_assets
 
-    @not_checked_assets = InfrastructureAsset
-                          .where(last_connectivity_check_at: nil).count
+    @not_checked_assets = InfrastructureAsset.availability_eligible.count -
+                          eligible.where.not(last_connectivity_check_at: nil).count
 
-    @last_connectivity_check = InfrastructureAsset
+    @last_connectivity_check = eligible
                                .maximum(:last_connectivity_check_at)
 
     # Monitoring history and current run
@@ -85,17 +85,18 @@ class InfrastructureAssetsController < ApplicationController
 
     # Persistent incident statistics, including acknowledged incidents.
     @incident_total = InfrastructureIncident.count
-    @open_incident_count = InfrastructureIncident.open_incidents.count
-    @acknowledged_incident_count = InfrastructureIncident.where(status: "Acknowledged").count
+    current_incidents = Infrastructure::AvailabilityPolicy.current_incidents
+    @open_incident_count = current_incidents.open_incidents.count
+    @acknowledged_incident_count = current_incidents.where(status: "Acknowledged").count
     @resolved_incident_count = InfrastructureIncident.resolved.count
-    @unresolved_incident_count = InfrastructureIncident.unresolved.count
-    @critical_incident_count = InfrastructureIncident.unresolved.where(severity: "Critical").count
-    @recent_incidents = InfrastructureIncident
+    @unresolved_incident_count = current_incidents.unresolved.count
+    @critical_incident_count = current_incidents.unresolved.where(severity: "Critical").count
+    @recent_incidents = current_incidents
                         .includes(:infrastructure_asset)
                         .recent.limit(10)
-    @open_incident_asset_ids = InfrastructureIncident.unresolved
+    @open_incident_asset_ids = current_incidents.unresolved
                                .distinct.pluck(:infrastructure_asset_id)
-    @unresolved_incidents_by_asset_id = InfrastructureIncident.unresolved
+    @unresolved_incidents_by_asset_id = current_incidents.unresolved
       .order(last_observed_at: :desc, id: :desc)
       .to_a.group_by(&:infrastructure_asset_id)
 
@@ -198,7 +199,7 @@ class InfrastructureAssetsController < ApplicationController
 
     # Health summary and per-asset status. Load only the 10 newest checks
     # per asset using PostgreSQL window functions (no N+1 queries).
-    monitored_assets = InfrastructureAsset.select(:id, :status).to_a
+    monitored_assets = InfrastructureAsset.select(:id, :status, :asset_type, :availability_monitoring_override, :availability_policy_changed_at).to_a
     asset_ids = monitored_assets.map(&:id)
     @health_by_asset_id = {}
     @health_counts = Hash.new(0)
@@ -207,7 +208,7 @@ class InfrastructureAssetsController < ApplicationController
     if asset_ids.any?
       ranked_checks = InfrastructureConnectivityResult
         .select("infrastructure_connectivity_results.*, ROW_NUMBER() OVER (PARTITION BY infrastructure_asset_id ORDER BY checked_at DESC, id DESC) AS health_row_number")
-        .where(infrastructure_asset_id: asset_ids)
+        .where(infrastructure_asset_id: asset_ids, availability_eligible: true)
       recent_checks = InfrastructureConnectivityResult
         .from("(#{ranked_checks.to_sql}) infrastructure_connectivity_results")
         .where("health_row_number <= ?", Infrastructure::HealthEvaluator::HISTORY_LIMIT)
@@ -223,7 +224,8 @@ class InfrastructureAssetsController < ApplicationController
 
       # Percentage of successful recorded ICMP checks, not elapsed-time uptime.
       counts = InfrastructureConnectivityResult
-        .where(infrastructure_asset_id: asset_ids)
+        .where(infrastructure_asset_id: InfrastructureAsset.availability_eligible.select(:id),
+               availability_eligible: true)
         .group(:infrastructure_asset_id, :icmp_status).count
       totals = Hash.new(0)
       successful = Hash.new(0)
@@ -318,6 +320,32 @@ class InfrastructureAssetsController < ApplicationController
     else
       render :edit, status: :unprocessable_entity
     end
+  end
+
+  def update_availability_policy
+    return unless portal_can?(:infrastructure_manage)
+
+    override = params[:availability_monitoring_override].to_s
+    reason = params[:policy_reason].to_s.strip
+    unless Infrastructure::AvailabilityPolicy::OVERRIDES.include?(override) &&
+           reason.present? && reason.length <= 1000
+      return redirect_to infrastructure_asset_path(@asset), alert: "Select a valid policy and enter a reason (maximum 1000 characters)."
+    end
+
+    @asset.with_lock do
+      previous = @asset.availability_monitoring_override
+      if previous != override
+        @asset.update!(availability_monitoring_override: override)
+        InfrastructureAvailabilityPolicyChange.create!(
+          infrastructure_asset: @asset, user: current_user,
+          previous_override: previous, new_override: override, reason: reason
+        )
+      end
+    end
+
+    redirect_to infrastructure_asset_path(@asset), notice: "Availability monitoring policy updated."
+  rescue ActiveRecord::RecordInvalid
+    redirect_to infrastructure_asset_path(@asset), alert: "Availability monitoring policy could not be saved."
   end
 
   def retire

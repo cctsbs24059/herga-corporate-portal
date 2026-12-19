@@ -651,6 +651,7 @@ Rails.application.routes.draw do
       get :history
       patch :retire
       post :check_connectivity
+      patch :update_availability_policy
     end
   end
 

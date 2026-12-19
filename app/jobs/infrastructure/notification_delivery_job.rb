@@ -19,15 +19,23 @@ module Infrastructure
       return if notification.occurred_at < cutoff
       return if notification.occurred_at > now
 
-      # Atomically claim a Pending notification.
-      claimed = InfrastructureNotification
-        .where(id: notification.id, status: "Pending")
-        .update_all(
-          status: "Sending",
-          attempted_at: now,
-          last_attempt_at: now,
-          updated_at: now
-        )
+      # Coordinate the claim with policy changes. Delivery already in flight
+      # cannot be recalled; deployment must quiesce the old workers first.
+      asset = AvailabilityNotificationPolicy.asset_for(
+        AvailabilityNotificationPolicy.source_for(notification)
+      )
+      claim = -> do
+        suppression = AvailabilityNotificationPolicy.reason(asset, notification.occurred_at)
+        if suppression
+          AvailabilityNotificationPolicy.suppress_pending!(notification, suppression)
+          0
+        else
+          InfrastructureNotification.where(id: notification.id, status: "Pending").update_all(
+            status: "Sending", attempted_at: now, last_attempt_at: now, updated_at: now
+          )
+        end
+      end
+      claimed = asset ? asset.with_lock { claim.call } : claim.call
 
       return unless claimed == 1
 

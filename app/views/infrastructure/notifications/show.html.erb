@@ -34,6 +34,14 @@
     </div>
   <% end %>
 
+  <% if @notification.status == "Suppressed" %>
+    <div class="alert alert-secondary">
+      <strong>Not submitted: availability policy suppression.</strong>
+      <%= @notification.policy_suppression_reason %>
+      (<%= @notification.policy_suppressed_at %>).
+      The notification remains in the audit history; it is not retried automatically.
+    </div>
+  <% end %>
   <!-- Notification summary -->
   <div class="card shadow-sm mb-4">
     <div class="card-header fw-semibold">

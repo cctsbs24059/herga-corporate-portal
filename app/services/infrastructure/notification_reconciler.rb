@@ -23,6 +23,7 @@ module Infrastructure
       # Recover interrupted delivery attempts.
       recovery = NotificationRecovery.new.call(now: now)
 
+      AvailabilityNotificationPolicy.sweep_pending!
       created = 0
 
       # --------------------------------------------------------
@@ -138,7 +139,10 @@ module Infrastructure
       return 0 if InfrastructureNotification.exists?(event_key: key)
 
       begin
+        asset = AvailabilityNotificationPolicy.asset_for(source)
         InfrastructureNotification.transaction(requires_new: true) do
+          asset&.lock!
+          suppression = AvailabilityNotificationPolicy.reason(asset, occurred_at)
           InfrastructureNotification.create!(
             event_key: key,
             source_type: source.class.name,
@@ -146,7 +150,9 @@ module Infrastructure
             event_type: event_type,
             recipient: NotificationSettings::RECIPIENT,
             occurred_at: occurred_at,
-            status: "Pending"
+            status: suppression ? "Suppressed" : "Pending",
+            policy_suppressed_at: suppression ? Time.current : nil,
+            policy_suppression_reason: suppression
           )
         end
 

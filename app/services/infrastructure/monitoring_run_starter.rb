@@ -14,7 +14,7 @@ module Infrastructure
       # --------------------------------------------------------
 
       asset_ids = InfrastructureAsset
-                  .where.not(status: "Retired")
+                  .availability_eligible
                   .order(:id)
                   .pluck(:id)
 

@@ -14,11 +14,14 @@ module Infrastructure
       counts = { created: 0, updated: 0, cleared: 0, unchanged: 0 }
       assessments.each do |assessment|
         asset = assessment.infrastructure_asset
-        next unless asset && asset.status == "Active"
+        next unless asset && asset.status == "Active" && asset.availability_monitoring_eligible?
 
         InfrastructureAvailabilityAlert.transaction do
           # Serialize changes for this asset across concurrent scheduler executions.
           asset.lock!
+          next unless asset.status == "Active" && asset.availability_monitoring_eligible?
+          next if asset.availability_policy_changed_at &&
+                  assessment.period_end <= asset.availability_policy_changed_at
           alert = InfrastructureAvailabilityAlert.unresolved
             .where(infrastructure_asset_id: asset.id).first
 

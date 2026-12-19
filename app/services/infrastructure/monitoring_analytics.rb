@@ -27,7 +27,8 @@ module Infrastructure
         row[key] += count
       end
 
-      InfrastructureConnectivityResult.where(checked_at: start_at...end_at)
+      InfrastructureConnectivityResult.where(checked_at: start_at...end_at, availability_eligible: true,
+        infrastructure_asset_id: InfrastructureAsset.availability_eligible.select(:id))
         .group("DATE(checked_at)", :icmp_status).count.each do |(date, status), count|
         row = @daily[date.to_date]
         next unless row
@@ -35,7 +36,8 @@ module Infrastructure
         row[key] += count
       end
 
-      InfrastructureAvailabilityAssessment.where(period_end: start_at...end_at)
+      InfrastructureAvailabilityAssessment.where(period_end: start_at...end_at,
+        infrastructure_asset_id: InfrastructureAsset.availability_eligible.select(:id))
         .group("DATE(period_end)", :assessment_status).count.each do |(date, status), count|
         row = @daily[date.to_date]
         next unless row
