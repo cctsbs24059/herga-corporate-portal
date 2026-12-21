@@ -45,7 +45,7 @@ class EnterpriseIntegrationExecutiveIndicatorPolicyTest < ActiveSupport::TestCas
   end
 
   test "invalid populations are rejected" do
-    [[-1, 0], [1, -1], [1, 2], [1.5, 1], ["1", 1]].each do |total, covered|
+    [ [ -1, 0 ], [ 1, -1 ], [ 1, 2 ], [ 1.5, 1 ], [ "1", 1 ] ].each do |total, covered|
       assert_raises(ArgumentError) do
         coverage(total, covered)
       end

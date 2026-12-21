@@ -20,27 +20,27 @@ module ActiveDirectory
     ).freeze
 
     REQUIRED_TEXT_ATTRIBUTES = {
-      sam_account_name: [:samaccountname, 256],
-      distinguished_name: [:distinguishedname, nil]
+      sam_account_name: [ :samaccountname, 256 ],
+      distinguished_name: [ :distinguishedname, nil ]
     }.freeze
 
     OPTIONAL_TEXT_ATTRIBUTES = {
-      user_principal_name: [:userprincipalname, 1024],
-      given_name: [:givenname, 255],
-      surname: [:sn, 255],
-      display_name: [:displayname, 255],
-      initials: [:initials, 64],
-      department: [:department, 255],
-      company: [:company, 255],
-      job_title: [:title, 255],
-      employee_id: [:employeeid, 255],
-      employee_number: [:employeenumber, 255],
-      manager_distinguished_name: [:manager, nil],
-      email: [:mail, 1024],
-      telephone_number: [:telephonenumber, 255],
-      mobile_number: [:mobile, 255],
-      office: [:physicaldeliveryofficename, 255],
-      description: [:description, nil]
+      user_principal_name: [ :userprincipalname, 1024 ],
+      given_name: [ :givenname, 255 ],
+      surname: [ :sn, 255 ],
+      display_name: [ :displayname, 255 ],
+      initials: [ :initials, 64 ],
+      department: [ :department, 255 ],
+      company: [ :company, 255 ],
+      job_title: [ :title, 255 ],
+      employee_id: [ :employeeid, 255 ],
+      employee_number: [ :employeenumber, 255 ],
+      manager_distinguished_name: [ :manager, nil ],
+      email: [ :mail, 1024 ],
+      telephone_number: [ :telephonenumber, 255 ],
+      mobile_number: [ :mobile, 255 ],
+      office: [ :physicaldeliveryofficename, 255 ],
+      description: [ :description, nil ]
     }.freeze
 
     INTEGER_ATTRIBUTES = {
@@ -170,7 +170,7 @@ module ActiveDirectory
 
       # Preserve distinguished names rather than rewriting
       # their internal spacing or escaped characters.
-      if [:distinguishedname, :manager].include?(attribute)
+      if [ :distinguishedname, :manager ].include?(attribute)
         value = value.strip
       else
         value = value.strip

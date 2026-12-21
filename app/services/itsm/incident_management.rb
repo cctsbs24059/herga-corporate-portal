@@ -206,7 +206,7 @@ module Itsm
       authorize!
       rationale = Audit.rationale!(rationale)
 
-      unless [true, false].include?(major_incident)
+      unless [ true, false ].include?(major_incident)
         raise WorkflowConflict, "Boolean designation required"
       end
 

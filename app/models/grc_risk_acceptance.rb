@@ -31,9 +31,9 @@ class GrcRiskAcceptance < ApplicationRecord
       errors.add(:grc_risk_assessment, "must be the latest assessment")
     end
 
-    if [grc_risk.owner_id,
+    if [ grc_risk.owner_id,
         grc_risk.registered_by_id,
-        grc_risk_assessment.assessed_by_id].include?(decided_by_id)
+        grc_risk_assessment.assessed_by_id ].include?(decided_by_id)
       errors.add(:decided_by, "must be independent")
     end
 
@@ -67,5 +67,4 @@ class GrcRiskAcceptance < ApplicationRecord
     errors.add(:base, "Historical GRC records are immutable")
     throw :abort
   end
-
 end

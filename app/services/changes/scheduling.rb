@@ -98,7 +98,7 @@ module Changes
 
       locked_transaction do
         change = ChangeRequest.lock.find(id)
-        require_status!(change, ["Scheduled"])
+        require_status!(change, [ "Scheduled" ])
 
         previous = snapshot(change)
 
@@ -122,7 +122,7 @@ module Changes
 
       locked_transaction do
         change = ChangeRequest.lock.find(id)
-        require_status!(change, ["Scheduled"])
+        require_status!(change, [ "Scheduled" ])
 
         now = Time.current
 
@@ -156,7 +156,7 @@ module Changes
     def complete!(id:, evidence:)
       outcome!(
         id: id,
-        from: ["Implementing"],
+        from: [ "Implementing" ],
         to: "Implemented",
         operation: "Completed",
         evidence: evidence
@@ -166,7 +166,7 @@ module Changes
     def fail!(id:, evidence:)
       outcome!(
         id: id,
-        from: ["Implementing"],
+        from: [ "Implementing" ],
         to: "Failed",
         operation: "Failed",
         evidence: evidence
@@ -174,13 +174,13 @@ module Changes
     end
 
     def rollback!(id:, successful:, evidence:)
-      unless [true, false].include?(successful)
+      unless [ true, false ].include?(successful)
         conflict!("Explicit rollback outcome required")
       end
 
       outcome!(
         id: id,
-        from: ["Failed"],
+        from: [ "Failed" ],
         to: successful ? "RolledBack" : "Failed",
         operation: successful ? "RolledBack" : "RollbackFailed",
         evidence: evidence
@@ -364,7 +364,7 @@ module Changes
       (
         Array(impact["confirmed_services"]).map { |service|
           service.fetch("service_id")
-        } + [change.cmdb_business_service_id]
+        } + [ change.cmdb_business_service_id ]
       ).compact.uniq
     end
 

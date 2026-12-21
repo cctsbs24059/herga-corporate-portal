@@ -33,9 +33,7 @@ require "net/ldap"
 require "openssl"
 
 module ActiveDirectory
-
   class UserDirectory
-
     # --------------------------------------------------------
     # ACTIVE DIRECTORY CONFIGURATION
     # --------------------------------------------------------
@@ -89,7 +87,6 @@ module ActiveDirectory
     # --------------------------------------------------------
 
     def initialize
-
       # Retrieve service account credentials.
       service_user = ENV.fetch(
         "HERGA_AD_SERVICE_USER"
@@ -110,7 +107,6 @@ module ActiveDirectory
       )
 
       @connected = false
-
     end
 
     # --------------------------------------------------------
@@ -128,7 +124,6 @@ module ActiveDirectory
     # MAX_RESULTS matching users.
 
     def users(query: nil)
-
       # Restrict results to Active Directory user objects.
       search_filter =
         Net::LDAP::Filter.eq(
@@ -194,7 +189,6 @@ module ActiveDirectory
       users.sort_by do |user|
         user.display_name.downcase
       end
-
     end
 
     # --------------------------------------------------------
@@ -210,7 +204,6 @@ module ActiveDirectory
     # Raises DirectoryError if LDAP fails.
 
     def find(username)
-
       # Validate the supplied username.
       unless username.to_s.match?(
         /\A[a-zA-Z0-9._-]+\z/
@@ -252,7 +245,6 @@ module ActiveDirectory
       user.groups = groups_for(entry.dn)
 
       user
-
     end
 
     # --------------------------------------------------------
@@ -266,11 +258,9 @@ module ActiveDirectory
     # --------------------------------------------------------
 
     def escape(value)
-
       Net::LDAP::Filter.escape(
         value.to_s
       )
-
     end
 
     # --------------------------------------------------------
@@ -278,7 +268,6 @@ module ActiveDirectory
     # --------------------------------------------------------
 
     def connect!
-
       return if @connected
 
       # Bind using the configured read-only account.
@@ -290,7 +279,6 @@ module ActiveDirectory
       end
 
       @connected = true
-
     end
 
     # --------------------------------------------------------
@@ -344,9 +332,7 @@ module ActiveDirectory
     # Returns an empty string when the value is unavailable.
 
     def attribute_value(entry, attribute)
-
       entry[attribute].first.to_s
-
     end
 
     # --------------------------------------------------------
@@ -354,7 +340,6 @@ module ActiveDirectory
     # --------------------------------------------------------
 
     def build_user(entry)
-
       # Retrieve account identity.
       username = attribute_value(
         entry,
@@ -425,7 +410,6 @@ module ActiveDirectory
 
         groups: []
       )
-
     end
 
     # --------------------------------------------------------
@@ -440,7 +424,6 @@ module ActiveDirectory
     # Results are limited to MAX_RESULTS.
 
     def groups_for(user_dn)
-
       filter =
         Net::LDAP::Filter.eq(
           "objectCategory",
@@ -466,9 +449,6 @@ module ActiveDirectory
       groups.reject(&:blank?)
             .uniq
             .sort
-
     end
-
   end
-
 end

@@ -103,7 +103,7 @@ class CreateDirectoryGroups < ActiveRecord::Migration[8.1]
     # ========================================================
 
     add_index :directory_groups,
-              [:directory_domain_id, :ad_object_guid],
+              [ :directory_domain_id, :ad_object_guid ],
               unique: true,
               name: "idx_directory_groups_domain_guid"
 
@@ -116,7 +116,7 @@ class CreateDirectoryGroups < ActiveRecord::Migration[8.1]
               name: "idx_directory_groups_sid"
 
     add_index :directory_groups,
-              [:directory_domain_id, :sam_account_name],
+              [ :directory_domain_id, :sam_account_name ],
               name: "idx_directory_groups_domain_sam"
 
     # ========================================================
@@ -140,7 +140,7 @@ class CreateDirectoryGroups < ActiveRecord::Migration[8.1]
               name: "idx_directory_groups_builtin"
 
     add_index :directory_groups,
-              [:directory_domain_id, :status],
+              [ :directory_domain_id, :status ],
               name: "idx_directory_groups_domain_status"
 
     add_index :directory_groups,

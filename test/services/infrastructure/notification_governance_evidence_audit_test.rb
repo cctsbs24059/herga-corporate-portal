@@ -9,7 +9,6 @@ require "logger"
 module Infrastructure
   class NotificationGovernanceEvidenceAuditTest <
     ActiveSupport::TestCase
-
     Audit = NotificationGovernanceEvidenceAudit
 
     setup do
@@ -24,7 +23,7 @@ module Infrastructure
 
       @audit = Audit.new(
         actor: "herga-test-auditor",
-        roles: [:auditor],
+        roles: [ :auditor ],
         request_id: "evidence-audit-test",
         logger: @logger,
         clock: -> { @time }
@@ -53,7 +52,7 @@ module Infrastructure
     end
 
     test "generated event identifies effective roles" do
-      assert_equal ["auditor"],
+      assert_equal [ "auditor" ],
                    generate_event[:roles]
     end
 
@@ -158,7 +157,7 @@ module Infrastructure
 
     test "unknown roles are excluded" do
       audit = build_audit(
-        roles: [:auditor, :unknown_role]
+        roles: [ :auditor, :unknown_role ]
       )
 
       result = audit.generated(
@@ -167,7 +166,7 @@ module Infrastructure
         data: @data
       )
 
-      assert_equal ["auditor"], result[:roles]
+      assert_equal [ "auditor" ], result[:roles]
     end
 
     test "nil roles produce an empty audit role array" do
@@ -300,7 +299,7 @@ module Infrastructure
       Audit.new(
         **{
           actor: "herga-test-auditor",
-          roles: [:auditor],
+          roles: [ :auditor ],
           request_id: "evidence-audit-test",
           logger: @logger,
           clock: -> { @time }
@@ -337,7 +336,7 @@ module Infrastructure
     def logged_event
       severity, message = @output.string.strip.split("|", 2)
 
-      [severity, JSON.parse(message)]
+      [ severity, JSON.parse(message) ]
     end
   end
 end

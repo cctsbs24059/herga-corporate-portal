@@ -19,11 +19,11 @@ module EnterpriseIntegration
           (covered * 100.0 / total).round(2),
         state: if total.zero?
           "NotAssessed"
-        elsif covered == total
+               elsif covered == total
           "EvidencePresent"
-        else
+               else
           "EvidenceGap"
-        end,
+               end,
         effectiveness_established: false,
         compliance_certified: false,
         read_only: true

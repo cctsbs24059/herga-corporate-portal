@@ -142,7 +142,7 @@ module Cybersecurity
         conflict!("Post-incident review required") unless
           incident.status == "UnderReview"
 
-        if [incident.owner_id, incident.registered_by_id]
+        if [ incident.owner_id, incident.registered_by_id ]
           .include?(@actor.id)
           conflict!("Independent closure authority required")
         end

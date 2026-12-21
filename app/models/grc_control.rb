@@ -74,7 +74,7 @@ class GrcControl < ApplicationRecord
       errors.add(:status, "requires approval and review evidence")
     end
 
-    if [owner_id, registered_by_id].include?(approved_by_id)
+    if [ owner_id, registered_by_id ].include?(approved_by_id)
       errors.add(:approved_by, "must be independent")
     end
   end

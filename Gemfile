@@ -77,7 +77,7 @@ gem "pagy", "~> 43.8"
 
 gem "rubocop", "~> 1.92", group: :development
 
-gem "dotenv-rails", "~> 3.2", groups: [:development, :test]
+gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
 
 # Net::LDAP provides encrypted Active Directory connectivity.
 gem "net-ldap"

@@ -65,7 +65,7 @@ class DirectoryComputersController < ApplicationController
     unless @computer
       redirect_to directory_computers_path,
                   alert: "Computer account not found."
-      return
+      nil
     end
 
   rescue ActiveDirectory::ComputerDirectory::DirectoryError,

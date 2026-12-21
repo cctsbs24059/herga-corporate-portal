@@ -27,7 +27,7 @@ class ItsmCategory < ApplicationRecord
       errors.add(:parent, "must have the same ticket type")
     end
 
-    visited = [id].compact
+    visited = [ id ].compact
     ancestor = parent
 
     while ancestor

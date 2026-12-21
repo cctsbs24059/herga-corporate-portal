@@ -254,7 +254,6 @@ module ActiveDirectory
       execute do |session, endpoint|
         reader = lambda do |filter:, attributes:, base:,
                             scope: Net::LDAP::SearchScope_BaseObject|
-
           unless filter.is_a?(Net::LDAP::Filter)
             raise ConfigurationError, "Invalid LDAP filter"
           end
@@ -377,7 +376,7 @@ module ActiveDirectory
 
         priority, weight, port, target = fields
 
-        numeric_fields = [priority, weight, port]
+        numeric_fields = [ priority, weight, port ]
 
         next unless numeric_fields.all? do |value|
           value.match?(/\A[0-9]{1,5}\z/)

@@ -40,14 +40,14 @@ module EnterpriseIntegration
     ].freeze
 
     RISK_RELATIONSHIPS = {
-      assessments: ["GrcRiskAssessment", :grc_risk],
-      treatments: ["GrcRiskTreatment", :grc_risk],
-      acceptances: ["GrcRiskAcceptance", :grc_risk],
-      controls: ["GrcRiskControl", :grc_risk],
-      configuration_items: ["GrcRiskConfigurationItem", :grc_risk],
-      business_services: ["GrcRiskBusinessService", :grc_risk],
-      tickets: ["GrcRiskTicket", :grc_risk],
-      changes: ["GrcRiskChange", :grc_risk]
+      assessments: [ "GrcRiskAssessment", :grc_risk ],
+      treatments: [ "GrcRiskTreatment", :grc_risk ],
+      acceptances: [ "GrcRiskAcceptance", :grc_risk ],
+      controls: [ "GrcRiskControl", :grc_risk ],
+      configuration_items: [ "GrcRiskConfigurationItem", :grc_risk ],
+      business_services: [ "GrcRiskBusinessService", :grc_risk ],
+      tickets: [ "GrcRiskTicket", :grc_risk ],
+      changes: [ "GrcRiskChange", :grc_risk ]
     }.freeze
 
     LINK_CONTRACTS = {
@@ -137,7 +137,7 @@ module EnterpriseIntegration
       self.class.verify_contract!
 
       populations = MODELS.to_h do |name|
-        [name, name.constantize.count]
+        [ name, name.constantize.count ]
       end
 
       distributions = MODELS.to_h do |name|
@@ -146,10 +146,10 @@ module EnterpriseIntegration
         values = DISTRIBUTION_COLUMNS.filter_map do |column|
           next unless model.column_names.include?(column)
 
-          [column, model.group(column).count]
+          [ column, model.group(column).count ]
         end.to_h
 
-        [name, values]
+        [ name, values ]
       end
 
       risk_coverage = risk_relationship_coverage(
@@ -226,7 +226,7 @@ module EnterpriseIntegration
         relation = model.joins(association)
 
         # Count only resolved endpoints for cross-module mappings.
-        endpoints = LINK_CONTRACTS.fetch(name, {}).keys - [association]
+        endpoints = LINK_CONTRACTS.fetch(name, {}).keys - [ association ]
 
         endpoints.each do |endpoint|
           relation = relation.joins(endpoint)
@@ -362,13 +362,13 @@ module EnterpriseIntegration
 
         relation = model.joins(association).where(foreign_key => ids)
 
-        endpoints = LINK_CONTRACTS.fetch(name, {}).keys - [association]
+        endpoints = LINK_CONTRACTS.fetch(name, {}).keys - [ association ]
 
         endpoints.each do |endpoint|
           relation = relation.joins(endpoint)
         end
 
-        [key, relation.group(foreign_key).count]
+        [ key, relation.group(foreign_key).count ]
       end
 
       risks.map do |risk|
@@ -378,7 +378,7 @@ module EnterpriseIntegration
         ].filter_map do |column|
           next unless risk.has_attribute?(column)
 
-          [column, risk[column]]
+          [ column, risk[column] ]
         end.to_h
 
         {

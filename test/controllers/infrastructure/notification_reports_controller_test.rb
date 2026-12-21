@@ -51,7 +51,7 @@ module Infrastructure
 
       ActiveDirectoryAuthenticator.stub(
         :current_roles,
-        [:employee]
+        [ :employee ]
       ) do
         get infrastructure_notification_reports_path
 
@@ -64,7 +64,7 @@ module Infrastructure
 
       ActiveDirectoryAuthenticator.stub(
         :current_roles,
-        [:employee]
+        [ :employee ]
       ) do
         get infrastructure_notification_reports_path(
           format: :csv,
@@ -196,11 +196,10 @@ module Infrastructure
 
       ActiveDirectoryAuthenticator.stub(
         :current_roles,
-        [:portal_admin]
+        [ :portal_admin ]
       ) do
         yield
       end
     end
   end
 end
-

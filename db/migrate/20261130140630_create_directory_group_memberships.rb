@@ -60,7 +60,7 @@ class CreateDirectoryGroupMemberships < ActiveRecord::Migration[8.1]
     end
 
     add_index :directory_group_memberships,
-              [:directory_group_id, :membership_type, :identity_key],
+              [ :directory_group_id, :membership_type, :identity_key ],
               unique: true,
               name: "idx_dgm_unique_relationship"
 

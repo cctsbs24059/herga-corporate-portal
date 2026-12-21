@@ -33,7 +33,6 @@ module Infrastructure
       InfrastructureIncident
         .where(first_detected_at: cutoff..now)
         .find_each do |incident|
-
         created += emit(
           "IncidentOpened",
           incident,
@@ -51,7 +50,6 @@ module Infrastructure
           status: "Resolved"
         )
         .find_each do |incident|
-
         created += emit(
           "IncidentRecovered",
           incident,
@@ -66,7 +64,6 @@ module Infrastructure
       InfrastructureAvailabilityAlert
         .where(first_detected_at: cutoff..now)
         .find_each do |alert|
-
         created += emit(
           "AvailabilityBreached",
           alert,
@@ -84,7 +81,6 @@ module Infrastructure
           status: "Cleared"
         )
         .find_each do |alert|
-
         created += emit(
           "AvailabilityRecovered",
           alert,
@@ -107,7 +103,6 @@ module Infrastructure
           )
           .where(first_detected_at: cutoff..eligible_at)
           .find_each do |incident|
-
           created += emit(
             "CriticalEscalation",
             incident,
@@ -170,7 +165,7 @@ module Infrastructure
         duplicate_event_key =
           record.is_a?(InfrastructureNotification) &&
           record.event_key == key &&
-          record.errors.attribute_names == [:event_key] &&
+          record.errors.attribute_names == [ :event_key ] &&
           record.errors.details[:event_key].present? &&
           record.errors.details[:event_key].all? do |detail|
             detail[:error] == :taken

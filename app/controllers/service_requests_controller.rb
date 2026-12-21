@@ -338,7 +338,7 @@ class ServiceRequestsController < ApplicationController
   def paginate(scope)
     @page = params[:page].to_s.to_i.clamp(1, 10_000)
     @total = scope.count
-    @pages = [(@total.to_f / PAGE_SIZE).ceil, 1].max
+    @pages = [ (@total.to_f / PAGE_SIZE).ceil, 1 ].max
 
     scope.offset(
       (@page - 1) * PAGE_SIZE

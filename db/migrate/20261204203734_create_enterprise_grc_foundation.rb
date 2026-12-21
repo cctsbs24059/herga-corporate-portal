@@ -38,7 +38,7 @@ class CreateEnterpriseGrcFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :grc_risks, :risk_number, unique: true
-    add_index :grc_risks, [:status, :next_review_at]
+    add_index :grc_risks, [ :status, :next_review_at ]
 
     add_check_constraint :grc_risks,
       "status IN ('Identified','Assessed','Treatment'," \
@@ -74,7 +74,7 @@ class CreateEnterpriseGrcFoundation < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    [:inherent, :residual].each do |prefix|
+    [ :inherent, :residual ].each do |prefix|
       add_check_constraint :grc_risk_assessments,
         "#{prefix}_likelihood BETWEEN 1 AND 5 AND " \
         "#{prefix}_impact BETWEEN 1 AND 5",
@@ -239,7 +239,7 @@ class CreateEnterpriseGrcFoundation < ActiveRecord::Migration[8.1]
       end
 
       add_index table,
-        [:grc_risk_id, "#{target}_id"],
+        [ :grc_risk_id, "#{target}_id" ],
         unique: true,
         name: "idx_#{table}_unique"
     end
@@ -261,7 +261,7 @@ class CreateEnterpriseGrcFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :grc_risk_events,
-      [:grc_risk_id, :occurred_at],
+      [ :grc_risk_id, :occurred_at ],
       name: "idx_grc_risk_event_history"
   end
 end

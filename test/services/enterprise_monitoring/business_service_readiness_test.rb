@@ -89,24 +89,24 @@ class BusinessServiceReadinessTest < Minitest::Test
 
   def test_direct_and_indirect_linkage
     traversal = {
-      nodes: [{
+      nodes: [ {
         configuration_item_id: 20,
         depth: 1,
-        relationship_path: [100]
-      }]
+        relationship_path: [ 100 ]
+      } ]
     }
 
     dependencies = {
-      10 => [{
+      10 => [ {
         dependency_id: 1,
         business_service_id: 99,
         dependency_status: "Inactive"
-      }],
-      20 => [{
+      } ],
+      20 => [ {
         dependency_id: 2,
         business_service_id: 99,
         dependency_status: "Active"
-      }]
+      } ]
     }
 
     links = EnterpriseMonitoring::BusinessServiceReadiness
@@ -117,9 +117,9 @@ class BusinessServiceReadinessTest < Minitest::Test
       )
 
     assert_equal 2, links.size
-    assert_equal ["Direct", "Indirect"], links.map { |r| r[:linkage] }
-    assert_equal ["Inactive", "Active"], links.map { |r| r[:dependency_status] }
-    assert_equal [100], links.last[:relationship_path]
+    assert_equal [ "Direct", "Indirect" ], links.map { |r| r[:linkage] }
+    assert_equal [ "Inactive", "Active" ], links.map { |r| r[:dependency_status] }
+    assert_equal [ 100 ], links.last[:relationship_path]
   end
 
   def test_unconnected_service
@@ -177,5 +177,4 @@ class BusinessServiceReadinessTest < Minitest::Test
     assert_equal "Lifecycle review required",
                  assess(status: "Inactive")[:classification]
   end
-
 end

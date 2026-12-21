@@ -58,7 +58,7 @@ namespace :cmdb do
 
     puts
     puts "Total unresolved evidence: #{exceptions.size}"
-    puts "Displayed evidence: #{[exceptions.size, 100].min}"
+    puts "Displayed evidence: #{[ exceptions.size, 100 ].min}"
   end
 
   desc "Traverse the enterprise CI dependency graph"

@@ -16,7 +16,6 @@
 # ============================================================
 
 class DirectoryDiscoveryRunsController < ApplicationController
-
   PER_PAGE = 25
   EVENT_PER_PAGE = 50
   MAX_SEARCH_LENGTH = 200
@@ -55,7 +54,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def index
-
     @heading = "Directory Discovery History"
 
     load_filters
@@ -80,7 +78,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
     @discovery_actors = User.where(
       id: @discovery_runs.map(&:initiated_by_id).compact.uniq
     ).index_by(&:id)
-
   end
 
   # ==========================================================
@@ -88,7 +85,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def show
-
     @heading = "Directory Discovery Execution"
 
     @forest = @discovery_run.directory_forest
@@ -120,7 +116,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
         @discovery_run.pending? ||
         @discovery_run.running?
       )
-
   end
 
   # ==========================================================
@@ -128,7 +123,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def create
-
     domain = DirectoryDomain.find(
       required_identifier(:directory_domain_id)
     )
@@ -171,7 +165,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
     redirect_to directory_domain_path(domain),
                 alert: "Directory discovery could not be registered.",
                 status: :see_other
-
   end
 
   # ==========================================================
@@ -179,7 +172,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def cancel
-
     ActiveDirectory::DiscoveryRunCancellation.new(
       run_id: @discovery_run.id,
       execution_token: @discovery_run.execution_token,
@@ -205,7 +197,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
                 alert: "Directory discovery cancellation " \
                        "could not be completed.",
                 status: :see_other
-
   end
 
   private
@@ -215,22 +206,18 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def discovery_scope
-
     DirectoryDiscoveryRun.where(
       discovery_type: DISCOVERY_TYPE
     )
-
   end
 
   def set_discovery_run
-
     @discovery_run = discovery_scope
       .includes(
         :directory_forest,
         :directory_domain
       )
       .find(required_identifier(:id))
-
   end
 
   # ==========================================================
@@ -238,7 +225,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def submit_discovery_run(run)
-
     ActiveDirectory::DiscoveryJobSubmission.new(
       run_id: run.id,
       execution_token: run.execution_token
@@ -280,7 +266,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
                 alert: "The discovery submission outcome is uncertain. " \
                        "Review the registered execution before retrying.",
                 status: :see_other
-
   end
 
   # ==========================================================
@@ -288,15 +273,12 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def scalar_parameter(name)
-
     value = params[name]
 
     value.is_a?(String) ? value : ""
-
   end
 
   def positive_identifier(name)
-
     value = scalar_parameter(name)
 
     return nil unless value.match?(
@@ -308,11 +290,9 @@ class DirectoryDiscoveryRunsController < ApplicationController
     return nil if identifier > 9_223_372_036_854_775_807
 
     identifier
-
   end
 
   def required_identifier(name)
-
     identifier = positive_identifier(name)
 
     unless identifier
@@ -323,15 +303,12 @@ class DirectoryDiscoveryRunsController < ApplicationController
     end
 
     identifier
-
   end
 
   def bounded_page(name)
-
     page = positive_identifier(name) || 1
 
-    [page, 100_000].min
-
+    [ page, 100_000 ].min
   end
 
   # ==========================================================
@@ -339,7 +316,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def load_filters
-
     @q = scalar_parameter(:q).strip.first(MAX_SEARCH_LENGTH)
 
     trigger = scalar_parameter(:trigger_type)
@@ -354,11 +330,9 @@ class DirectoryDiscoveryRunsController < ApplicationController
     @status = RUN_STATUSES.include?(status) ? status : nil
 
     @page = bounded_page(:page)
-
   end
 
   def load_filter_options
-
     @forests = DirectoryForest.order(:name, :id)
 
     @domains = DirectoryDomain.order(:dns_name, :id)
@@ -374,11 +348,9 @@ class DirectoryDiscoveryRunsController < ApplicationController
     @statuses = RUN_STATUSES
 
     @trigger_types = TRIGGER_TYPES
-
   end
 
   def filtered_discovery_runs
-
     runs = discovery_scope
 
     if @q.present?
@@ -433,7 +405,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
     end
 
     runs
-
   end
 
   # ==========================================================
@@ -441,7 +412,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def load_statistics
-
     counts = discovery_scope.group(:status).count
 
     @total_run_count = counts.values.sum
@@ -460,7 +430,6 @@ class DirectoryDiscoveryRunsController < ApplicationController
 
     @active_run_count =
       @pending_run_count + @running_run_count
-
   end
 
   # ==========================================================
@@ -468,13 +437,11 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def load_directory_permissions
-
     @can_manage_directory = portal_can?(:directory_manage)
 
     @can_discover_directory = portal_can?(:directory_discover)
 
     @can_view_directory_audit = portal_can?(:directory_audit_read)
-
   end
 
   # ==========================================================
@@ -482,12 +449,9 @@ class DirectoryDiscoveryRunsController < ApplicationController
   # ==========================================================
 
   def log_discovery_error(operation, error)
-
     Rails.logger.warn(
       "[Enterprise Directory] Discovery #{operation} " \
       "unsuccessful: #{error.class.name}"
     )
-
   end
-
 end

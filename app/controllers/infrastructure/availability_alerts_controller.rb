@@ -19,10 +19,10 @@ module Infrastructure
       )
 
       relation = case @status
-                 when "Unresolved" then relation.unresolved
-                 when "All" then relation
-                 else relation.where(status: @status)
-                 end
+      when "Unresolved" then relation.unresolved
+      when "All" then relation
+      else relation.where(status: @status)
+      end
 
       @alerts = relation.recent.limit(200)
       @active_count = InfrastructureAvailabilityAlert.where(status: "Active").count

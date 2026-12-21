@@ -37,7 +37,7 @@ accounts = {
 
   "hu500" => {
     description: "Portal Administrator",
-    roles: [:portal_admin],
+    roles: [ :portal_admin ],
     permissions: %i[
       portal_read
       infrastructure_read
@@ -51,7 +51,7 @@ accounts = {
 
   "hu100" => {
     description: "Employee",
-    roles: [:employee],
+    roles: [ :employee ],
     permissions: %i[
       portal_read
     ]
@@ -59,7 +59,7 @@ accounts = {
 
   "herga-test-infra" => {
     description: "Infrastructure Administrator",
-    roles: [:infrastructure_admin],
+    roles: [ :infrastructure_admin ],
     permissions: %i[
       portal_read
       infrastructure_read
@@ -69,7 +69,7 @@ accounts = {
 
   "herga-test-security" => {
     description: "Security Administrator",
-    roles: [:security_admin],
+    roles: [ :security_admin ],
     permissions: %i[
       portal_read
       infrastructure_read
@@ -81,7 +81,7 @@ accounts = {
 
   "herga-test-auditor" => {
     description: "Auditor",
-    roles: [:auditor],
+    roles: [ :auditor ],
     permissions: %i[
       portal_read
       infrastructure_read
@@ -170,7 +170,6 @@ end
 # ============================================================
 
 accounts.each do |username, expected|
-
   puts
   puts "=" * 85
   puts "ACCOUNT: #{username.upcase}"
@@ -235,7 +234,6 @@ accounts.each do |username, expected|
   denied_count = 0
 
   permissions.each do |permission|
-
     expected_granted =
       expected[:permissions].include?(permission)
 
@@ -274,13 +272,11 @@ accounts.each do |username, expected|
       permission_label(actual_granted),
       coloured_status(permission_match)
     )
-
   end
 
   puts "-" * 85
   puts "Granted permissions: #{granted_count}/#{permissions.size}"
   puts "Denied permissions:  #{denied_count}/#{permissions.size}"
-
 end
 
 # ============================================================

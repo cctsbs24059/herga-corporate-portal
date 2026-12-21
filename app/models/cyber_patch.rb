@@ -13,7 +13,7 @@ class CyberPatch < ApplicationRecord
     presence: true, length: { maximum: 200 }
 
   validates :reference, uniqueness: {
-    scope: [:vendor, :product]
+    scope: [ :vendor, :product ]
   }
 
   validates :title, presence: true,

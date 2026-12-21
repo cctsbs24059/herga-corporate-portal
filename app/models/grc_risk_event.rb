@@ -18,5 +18,4 @@ class GrcRiskEvent < ApplicationRecord
     errors.add(:base, "Historical GRC records are immutable")
     throw :abort
   end
-
 end

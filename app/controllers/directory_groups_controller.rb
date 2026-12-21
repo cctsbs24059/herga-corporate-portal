@@ -62,7 +62,7 @@ class DirectoryGroupsController < ApplicationController
     unless @group
       redirect_to directory_groups_path,
                   alert: "Security group not found."
-      return
+      nil
     end
 
   rescue ActiveDirectory::GroupDirectory::DirectoryError,

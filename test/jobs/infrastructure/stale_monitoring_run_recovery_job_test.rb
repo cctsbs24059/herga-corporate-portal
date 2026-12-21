@@ -12,7 +12,6 @@ require "minitest/mock"
 # ============================================================
 
 class Infrastructure::StaleMonitoringRunRecoveryJobTest < ActiveSupport::TestCase
-
   # ==========================================================
   # TEST SETUP
   # ==========================================================
@@ -134,5 +133,4 @@ class Infrastructure::StaleMonitoringRunRecoveryJobTest < ActiveSupport::TestCas
       )
     end
   end
-
 end

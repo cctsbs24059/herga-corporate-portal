@@ -40,7 +40,7 @@ class AddUserDiscoveryToDirectoryDiscoveryRuns < ActiveRecord::Migration[8.1]
                             name: "chk_directory_runs_type"
 
     add_check_constraint TABLE,
-                         type_expression(ORIGINAL_TYPES + ["Users"]),
+                         type_expression(ORIGINAL_TYPES + [ "Users" ]),
                          name: "chk_directory_runs_type"
 
     remove_check_constraint TABLE,
@@ -48,7 +48,7 @@ class AddUserDiscoveryToDirectoryDiscoveryRuns < ActiveRecord::Migration[8.1]
 
     add_check_constraint TABLE,
                          counter_expression(
-                           ORIGINAL_COUNTERS + ["users_discovered"]
+                           ORIGINAL_COUNTERS + [ "users_discovered" ]
                          ),
                          name: "chk_directory_runs_counters"
   end

@@ -3,7 +3,6 @@
 
 module ActiveDirectory
   class DiscoveryRunCancellation
-
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
     USER_DISCOVERY_TYPE = "Users".freeze
@@ -29,7 +28,6 @@ module ActiveDirectory
     # ========================================================
 
     def initialize(run_id:, execution_token:, actor: nil)
-
       @run_id = run_id
 
       @actor_id =
@@ -37,7 +35,6 @@ module ActiveDirectory
 
       @execution_token =
         execution_token.to_s.dup.freeze
-
     end
 
     # ========================================================
@@ -45,7 +42,6 @@ module ActiveDirectory
     # ========================================================
 
     def call
-
       snapshot = DirectoryDiscoveryRun.find(@run_id)
 
       verify_ownership!(snapshot)
@@ -55,7 +51,6 @@ module ActiveDirectory
       DirectoryDiscoveryRun.transaction(
         requires_new: true
       ) do
-
         forest = DirectoryForest.lock.find(
           snapshot.directory_forest_id
         )
@@ -114,7 +109,6 @@ module ActiveDirectory
         end
 
         run
-
       end
 
     rescue ActiveRecord::RecordNotFound
@@ -122,7 +116,6 @@ module ActiveDirectory
       raise ConfigurationError,
             "Directory discovery configuration is unavailable",
             cause: nil
-
     end
 
     private
@@ -132,7 +125,6 @@ module ActiveDirectory
     # ========================================================
 
     def verify_actor!
-
       unless @actor_id.present?
 
         raise ActorError,
@@ -150,7 +142,6 @@ module ActiveDirectory
       end
 
       actor
-
     end
 
     # ========================================================
@@ -158,7 +149,6 @@ module ActiveDirectory
     # ========================================================
 
     def verify_ownership!(run)
-
       expected = run.execution_token.to_s
 
       valid =
@@ -175,7 +165,6 @@ module ActiveDirectory
               "Invalid directory discovery execution token"
 
       end
-
     end
 
     # ========================================================
@@ -183,7 +172,6 @@ module ActiveDirectory
     # ========================================================
 
     def verify_discovery_type!(run)
-
       unless SUPPORTED_DISCOVERY_TYPES.include?(run.discovery_type) &&
              run.directory_domain_id.present?
 
@@ -191,7 +179,6 @@ module ActiveDirectory
               "Unsupported directory discovery cancellation"
 
       end
-
     end
 
     # ========================================================
@@ -199,7 +186,6 @@ module ActiveDirectory
     # ========================================================
 
     def verify_scope!(run, forest, domain)
-
       unless run.directory_forest_id == forest.id &&
              run.directory_domain_id == domain.id &&
              domain.directory_forest_id == forest.id
@@ -208,8 +194,6 @@ module ActiveDirectory
               "Directory discovery scope is invalid"
 
       end
-
     end
-
   end
 end

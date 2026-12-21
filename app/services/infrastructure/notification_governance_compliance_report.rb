@@ -107,7 +107,6 @@ module Infrastructure
         .order(:id)
         .limit(MAX_ROWS_PER_SECTION)
         .each do |policy|
-
         csv << [
           policy.id,
           safe(policy.reference),
@@ -144,7 +143,6 @@ module Infrastructure
         .order(:id)
         .limit(MAX_ROWS_PER_SECTION)
         .each do |event|
-
         csv << [
           event.id,
           event.notification_retention_policy_id,
@@ -178,7 +176,6 @@ module Infrastructure
         .order(:id)
         .limit(MAX_ROWS_PER_SECTION)
         .each do |hold|
-
         csv << [
           hold.id,
           hold.infrastructure_notification_id,
@@ -210,7 +207,6 @@ module Infrastructure
         .order(:id)
         .limit(MAX_ROWS_PER_SECTION)
         .each do |event|
-
         csv << [
           event.id,
           event.notification_legal_hold_id,

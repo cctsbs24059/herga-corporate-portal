@@ -31,12 +31,11 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin],
-    auditor: [:auditor],
-    multi_role_auditor: [:infrastructure_admin, :auditor]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ],
+    auditor: [ :auditor ],
+    multi_role_auditor: [ :infrastructure_admin, :auditor ]
   }.each do |name, roles|
-
     test "#{name} can review retention policy listing" do
       as_roles(roles) do
         get infrastructure_notification_retention_policies_path
@@ -58,10 +57,9 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   {
-    employee: [:employee],
-    infrastructure_admin: [:infrastructure_admin]
+    employee: [ :employee ],
+    infrastructure_admin: [ :infrastructure_admin ]
   }.each do |name, roles|
-
     test "#{name} cannot review retention policies" do
       as_roles(roles) do
         get infrastructure_notification_retention_policies_path
@@ -84,10 +82,9 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} can access new policy form" do
       as_roles(roles) do
         get new_infrastructure_notification_retention_policy_path
@@ -142,12 +139,11 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    employee: [:employee],
-    infrastructure_admin: [:infrastructure_admin],
-    auditor: [:auditor],
-    multi_role_auditor: [:infrastructure_admin, :auditor]
+    employee: [ :employee ],
+    infrastructure_admin: [ :infrastructure_admin ],
+    auditor: [ :auditor ],
+    multi_role_auditor: [ :infrastructure_admin, :auditor ]
   }.each do |name, roles|
-
     test "#{name} cannot access new policy form" do
       as_roles(roles) do
         get new_infrastructure_notification_retention_policy_path
@@ -206,10 +202,9 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} can independently approve draft" do
       as_roles(roles) do
         assert_difference -> { @policy.events.count }, 1 do
@@ -262,7 +257,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "creator comparison is case insensitive" do
     own_policy = create_policy(actor: @user.username.upcase)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_policy_unchanged(own_policy) do
         patch approve_infrastructure_notification_retention_policy_path(own_policy),
               params: {
@@ -285,7 +280,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
       version: 1
     )
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_policy_unchanged(legacy_policy) do
         patch approve_infrastructure_notification_retention_policy_path(legacy_policy),
               params: {
@@ -300,7 +295,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "incorrect approval reference is rejected" do
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_policy_unchanged(@policy) do
         patch approve_infrastructure_notification_retention_policy_path(@policy),
               params: {
@@ -315,7 +310,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "missing approval reference is rejected" do
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_policy_unchanged(@policy) do
         patch approve_infrastructure_notification_retention_policy_path(@policy)
 
@@ -327,7 +322,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "blank approval reference is rejected" do
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_policy_unchanged(@policy) do
         patch approve_infrastructure_notification_retention_policy_path(@policy),
               params: {
@@ -344,7 +339,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "approved policy cannot be approved again" do
     approve_policy(@policy)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_policy_unchanged(@policy) do
         patch approve_infrastructure_notification_retention_policy_path(@policy),
               params: {
@@ -363,10 +358,9 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} can suspend approved policy" do
       approve_policy(@policy)
 
@@ -404,7 +398,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "draft policy cannot be suspended" do
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_policy_unchanged(@policy) do
         patch suspend_infrastructure_notification_retention_policy_path(@policy)
 
@@ -418,7 +412,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "suspended policy cannot be suspended again" do
     suspend_policy(@policy)
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_policy_unchanged(@policy) do
         patch suspend_infrastructure_notification_retention_policy_path(@policy)
 
@@ -432,7 +426,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "suspended policy cannot be approved again" do
     suspend_policy(@policy)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_policy_unchanged(@policy) do
         patch approve_infrastructure_notification_retention_policy_path(@policy),
               params: {
@@ -451,10 +445,9 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} sees new policy button" do
       as_roles(roles) do
         get infrastructure_notification_retention_policies_path
@@ -489,7 +482,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "auditor cannot see new policy button" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get infrastructure_notification_retention_policies_path
 
       assert_response :success
@@ -499,7 +492,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "auditor cannot see approval form" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get infrastructure_notification_retention_policy_path(@policy)
 
       assert_response :success
@@ -513,7 +506,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "auditor cannot see suspension form" do
     approve_policy(@policy)
 
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get infrastructure_notification_retention_policy_path(@policy)
 
       assert_response :success
@@ -524,7 +517,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "multi role auditor remains read only" do
-    as_roles([:infrastructure_admin, :auditor]) do
+    as_roles([ :infrastructure_admin, :auditor ]) do
       get infrastructure_notification_retention_policy_path(@policy)
 
       assert_response :success
@@ -537,7 +530,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "creator sees independent approval restriction" do
     own_policy = create_policy(actor: @user.username)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       get infrastructure_notification_retention_policy_path(own_policy)
 
       assert_response :success
@@ -555,7 +548,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
       version: 1
     )
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       get infrastructure_notification_retention_policy_path(legacy_policy)
 
       assert_response :success
@@ -567,7 +560,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "suspended policy exposes no lifecycle management forms" do
     suspend_policy(@policy)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       get infrastructure_notification_retention_policy_path(@policy)
 
       assert_response :success
@@ -586,7 +579,6 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
     directory_unavailable: nil,
     no_portal_roles: []
   }.each do |name, roles|
-
     test "#{name} prevents policy listing access" do
       as_roles(roles) do
         get infrastructure_notification_retention_policies_path
@@ -647,7 +639,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "stale local administrator cannot approve policy" do
     @user.update!(admin: true)
 
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       assert_policy_unchanged(@policy) do
         patch approve_infrastructure_notification_retention_policy_path(@policy),
               params: {
@@ -662,7 +654,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "stale local administrator with auditor role remains read only" do
     @user.update!(admin: true)
 
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get infrastructure_notification_retention_policy_path(@policy)
 
       assert_response :success
@@ -675,7 +667,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "security administrator does not require local administrator flag" do
     assert_equal false, @user.admin
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       patch approve_infrastructure_notification_retention_policy_path(@policy),
             params: {
               approval_reference: @policy.reference
@@ -739,7 +731,7 @@ class NotificationRetentionPolicySecurityTest < ActionDispatch::IntegrationTest
   test "policy creation cannot inject approval metadata" do
     reference = unique_reference
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       post infrastructure_notification_retention_policies_path,
            params: {
              policy: {

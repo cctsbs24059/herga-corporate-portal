@@ -57,6 +57,6 @@ namespace :cmdb do
     end
 
     puts "Matching governance exceptions: #{scope.count}"
-    puts "Displayed exceptions: #{[scope.count, 100].min}"
+    puts "Displayed exceptions: #{[ scope.count, 100 ].min}"
   end
 end

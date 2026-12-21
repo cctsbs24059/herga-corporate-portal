@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 class DirectoryConfigurationAudit < ApplicationRecord
   belongs_to :directory_forest
   belongs_to :directory_domain, optional: true

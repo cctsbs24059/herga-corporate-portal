@@ -49,12 +49,12 @@ module ActiveDirectory
       primary = @primary_relationships
 
       observations = direct.map do |attributes|
-        [attributes, @direct_result.discovered_at]
+        [ attributes, @direct_result.discovered_at ]
       end
 
       observations.concat(
         primary.map do |attributes|
-          [attributes, @primary_discovered_at]
+          [ attributes, @primary_discovered_at ]
         end
       )
 
@@ -84,7 +84,7 @@ module ActiveDirectory
         end
 
         existing = @group.directory_group_memberships.lock.index_by do |row|
-          [row.membership_type, row.identity_key]
+          [ row.membership_type, row.identity_key ]
         end
 
         observations.each do |attributes, observed_at|
@@ -97,7 +97,7 @@ module ActiveDirectory
             raise ReconciliationError, "Membership identity mismatch"
           end
 
-          row = existing[[type, key]]
+          row = existing[[ type, key ]]
 
           managed = attributes.slice(*MEMBER_ATTRIBUTES)
 
@@ -182,7 +182,7 @@ module ActiveDirectory
         raise ReconciliationError, "Invalid primary relationships"
       end
 
-      [@direct_result.discovered_at, @primary_discovered_at].each do |time|
+      [ @direct_result.discovered_at, @primary_discovered_at ].each do |time|
         unless (time.is_a?(Time) ||
                 time.is_a?(ActiveSupport::TimeWithZone)) &&
                time <= 5.minutes.from_now

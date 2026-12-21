@@ -60,7 +60,7 @@ module HergaTestSchemaFreshness
         "Unapproved queue schema baseline version"
       )
 
-      return [version]
+      return [ version ]
     end
 
     require_condition!(

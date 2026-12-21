@@ -277,7 +277,7 @@ module ActiveDirectory
         bytes.byteslice(8, count * 4).unpack("V*")
 
       (
-        ["S", revision, authority] + subauthorities
+        [ "S", revision, authority ] + subauthorities
       ).join("-").freeze
     end
 

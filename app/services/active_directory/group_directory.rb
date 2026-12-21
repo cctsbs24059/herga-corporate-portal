@@ -122,7 +122,7 @@ module ActiveDirectory
       entries = search(
         base: BASE_DN,
         filter: filter,
-        attributes: GROUP_ATTRIBUTES + ["member"]
+        attributes: GROUP_ATTRIBUTES + [ "member" ]
       )
 
       return nil unless entries.length == 1

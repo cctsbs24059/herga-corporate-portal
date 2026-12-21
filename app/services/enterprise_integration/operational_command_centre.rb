@@ -37,7 +37,7 @@ module EnterpriseIntegration
 
     def call(dashboard:)
       estate = ESTATE_MODELS.to_h do |key, name|
-        [key, name.constantize.count]
+        [ key, name.constantize.count ]
       end
 
       coverage = coverage_indicators(dashboard)
@@ -175,7 +175,7 @@ module EnterpriseIntegration
       )
 
       reviews.compact.sort_by do |item|
-        [item.fetch(:domain), item.fetch(:title)]
+        [ item.fetch(:domain), item.fetch(:title) ]
       end
     end
 

@@ -47,7 +47,7 @@ class EnterpriseItsmReportingController < ApplicationController
 
     @page = params[:page].to_i.clamp(1, 10_000)
     @total = @history.fetch(:total)
-    @pages = [(@total.to_f / PAGE_SIZE).ceil, 1].max
+    @pages = [ (@total.to_f / PAGE_SIZE).ceil, 1 ].max
 
     @tickets = @history.fetch(:tickets)
                        .offset((@page - 1) * PAGE_SIZE)

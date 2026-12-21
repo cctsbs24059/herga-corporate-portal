@@ -74,7 +74,6 @@ module ActiveDirectory
         username: ENV.fetch("HERGA_AD_SERVICE_USER"),
         password: ENV.fetch("HERGA_AD_SERVICE_PASSWORD")
       ) do |ldap|
-
         # Fail closed if no valid LDAP session is available.
         next nil if ldap.nil?
 

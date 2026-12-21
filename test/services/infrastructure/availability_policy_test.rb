@@ -45,23 +45,23 @@ module Infrastructure
       run = InfrastructureMonitoringRun.create!(status: "Queued", total_assets: 1)
       Resolv.stub(:getaddresses, ->(*) { flunk "Excluded asset probed" }) do
         assert_no_difference "InfrastructureConnectivityResult.count" do
-          ConnectivityBatchJob.new.perform(run.id, [workstation.id])
+          ConnectivityBatchJob.new.perform(run.id, [ workstation.id ])
         end
       end
       run.reload
       assert_equal "Completed", run.status
       assert_equal 1, run.processed_assets
       assert_equal 1, run.skipped_assets
-      assert_equal [0, 0, 0, 0], [run.reachable_assets, run.unreachable_assets, run.unknown_assets, run.failed_checks]
+      assert_equal [ 0, 0, 0, 0 ], [ run.reachable_assets, run.unreachable_assets, run.unknown_assets, run.failed_checks ]
     end
 
     test "manual diagnostic for excluded client is retained but cannot create or clear incident" do
       workstation = asset("Windows Workstation")
       existing = incident(workstation)
-      Resolv.stub(:getaddresses, ["192.0.2.1"]) do
+      Resolv.stub(:getaddresses, [ "192.0.2.1" ]) do
         status = Object.new
         status.define_singleton_method(:success?) { true }
-        Open3.stub(:capture3, ["time=1.0 ms", "", status]) do
+        Open3.stub(:capture3, [ "time=1.0 ms", "", status ]) do
           assert_difference "InfrastructureConnectivityResult.count", 1 do
             ConnectivityCheck.new(workstation).call
           end

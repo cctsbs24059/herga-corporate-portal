@@ -13,7 +13,7 @@ module EnterpriseIntegration
       identity = dashboard.fetch(:source_identity)
       workflow = dashboard.fetch(:workflow_intelligence)
 
-      [dashboard, command, grc, readiness, identity, workflow].each do |source|
+      [ dashboard, command, grc, readiness, identity, workflow ].each do |source|
         unless source.fetch(:read_only) == true
           raise ArgumentError, "Unapproved executive reporting source"
         end

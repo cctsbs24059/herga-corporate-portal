@@ -79,7 +79,7 @@ module Cmdb
       return unless record
 
       reference = @references[
-        [record.class.name, record.id]
+        [ record.class.name, record.id ]
       ]
 
       return unless reference
@@ -142,7 +142,7 @@ module Cmdb
         return
       end
 
-      key = [source.id, target.id, type]
+      key = [ source.id, target.id, type ]
 
       evidence = {
         "source_record_type" => evidence_record.class.name,
@@ -166,7 +166,7 @@ module Cmdb
         target_ci_id: target.id,
         relationship_type: type,
         family: rule.split(".").first,
-        evidence: [evidence]
+        evidence: [ evidence ]
       }
 
       @statistics["relationships_discovered"] += 1
@@ -307,7 +307,7 @@ module Cmdb
       return if key.blank?
 
       matches = @topology_index.fetch(
-        [asset_id, type, normalize(key)],
+        [ asset_id, type, normalize(key) ],
         []
       )
 

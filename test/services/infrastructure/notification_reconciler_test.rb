@@ -12,7 +12,6 @@ require "test_helper"
 # ============================================================
 
 class InfrastructureNotificationReconcilerTest < ActiveSupport::TestCase
-
   # ==========================================================
   # 1. NOTIFICATION ACTIVATION CONTROLS
   # ==========================================================

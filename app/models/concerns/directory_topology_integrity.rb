@@ -71,7 +71,7 @@ module DirectoryTopologyIntegrity
     end
 
     if will_save_change_to_network?
-      infrastructure_assets.where.not(ip_address: [nil, ""]).find_each do |asset|
+      infrastructure_assets.where.not(ip_address: [ nil, "" ]).find_each do |asset|
         next if contains_address?(asset.ip_address)
 
         errors.add(:network, "would exclude infrastructure asset #{asset.id}")
@@ -94,7 +94,7 @@ module DirectoryTopologyIntegrity
     end
 
     forest_id = directory_domain&.directory_forest_id
-    [asset.directory_site, asset.directory_subnet].compact.each do |record|
+    [ asset.directory_site, asset.directory_subnet ].compact.each do |record|
       next if record.directory_forest_id == forest_id
 
       errors.add(:infrastructure_asset, "must belong to the same directory forest")

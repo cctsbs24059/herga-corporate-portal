@@ -423,7 +423,7 @@ class DirectoryDiscoveryRun < ApplicationRecord
 
     finish_time = completed_at || Time.current
 
-    [(finish_time - started_at).round, 0].max
+    [ (finish_time - started_at).round, 0 ].max
   end
 
   def duration_display
@@ -575,7 +575,7 @@ class DirectoryDiscoveryRun < ApplicationRecord
     previous_status = status_in_database
 
     allowed = {
-      "Pending" => ["Running", "Cancelled"],
+      "Pending" => [ "Running", "Cancelled" ],
       "Running" => TERMINAL_STATUSES
     }.fetch(previous_status, [])
 

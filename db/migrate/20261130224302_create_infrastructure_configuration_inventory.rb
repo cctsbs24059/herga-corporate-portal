@@ -62,7 +62,7 @@ class CreateInfrastructureConfigurationInventory < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_configuration_observations,
-              [:infrastructure_configuration_run_id, :target_hostname],
+              [ :infrastructure_configuration_run_id, :target_hostname ],
               unique: true,
               name: "idx_ic_obs_run_target"
 
@@ -92,7 +92,7 @@ class CreateInfrastructureConfigurationInventory < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_configuration_resources,
-              [:infrastructure_asset_id, :resource_type, :external_id],
+              [ :infrastructure_asset_id, :resource_type, :external_id ],
               unique: true,
               name: "idx_ic_res_identity"
 

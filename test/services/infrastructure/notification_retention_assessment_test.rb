@@ -17,7 +17,7 @@ module Infrastructure
     end
 
     test "out of range retention falls back to default" do
-      [0, 29, 3651].each do |days|
+      [ 0, 29, 3651 ].each do |days|
         assessment = Infrastructure::NotificationRetentionAssessment.new(retention_days: days).call
         assert_equal 365, assessment[:retention_days]
       end

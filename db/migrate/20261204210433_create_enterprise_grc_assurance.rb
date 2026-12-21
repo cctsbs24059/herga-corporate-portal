@@ -22,7 +22,7 @@ class CreateEnterpriseGrcAssurance < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :grc_control_test_plans, [:status, :next_test_at]
+    add_index :grc_control_test_plans, [ :status, :next_test_at ]
 
     add_check_constraint :grc_control_test_plans,
       "status IN ('Draft','Approved','Retired')",
@@ -128,7 +128,7 @@ class CreateEnterpriseGrcAssurance < ActiveRecord::Migration[8.1]
     end
 
     add_index :grc_findings, :finding_number, unique: true
-    add_index :grc_findings, [:status, :due_at]
+    add_index :grc_findings, [ :status, :due_at ]
 
     add_check_constraint :grc_findings,
       "severity IN ('Low','Medium','High','Critical')",
@@ -159,7 +159,7 @@ class CreateEnterpriseGrcAssurance < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :grc_remediation_actions, [:status, :due_at]
+    add_index :grc_remediation_actions, [ :status, :due_at ]
 
     add_check_constraint :grc_remediation_actions,
       "status IN ('Open','Completed')",

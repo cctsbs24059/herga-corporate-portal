@@ -43,7 +43,7 @@ class GrcControlTest < ApplicationRecord
   private
 
   def valid_sample
-    return unless [population_size, sample_size, exception_count].all?
+    return unless [ population_size, sample_size, exception_count ].all?
 
     if sample_size > population_size || exception_count > sample_size
       errors.add(:sample_size, "invalid population or exception count")

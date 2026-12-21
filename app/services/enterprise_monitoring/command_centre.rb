@@ -113,7 +113,6 @@ module EnterpriseMonitoring
       configuration_items = estate.fetch(:evidence)
         .group_by { |row| row.fetch(:ci_id) }
         .map do |ci_id, rows|
-
         related = exceptions.select do |row|
           row[:ci_id] == ci_id
         end

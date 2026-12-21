@@ -44,7 +44,7 @@ module EnterpriseIntegration
         provider = edge.fetch(:provider_id)
         dependent = edge.fetch(:dependent_id)
 
-        unless [provider, dependent].all? do |id|
+        unless [ provider, dependent ].all? do |id|
           id.is_a?(Integer) && id.positive?
         end
           raise ArgumentError, "Invalid dependency endpoint"
@@ -62,7 +62,7 @@ module EnterpriseIntegration
     def call
       distances = { @root_id => 0 }
       parents = {}
-      queue = [@root_id]
+      queue = [ @root_id ]
       truncated = false
 
       until queue.empty?
@@ -116,7 +116,7 @@ module EnterpriseIntegration
     private
 
     def path_for(id, parents)
-      path = [id]
+      path = [ id ]
 
       while parents.key?(id)
         id = parents.fetch(id)

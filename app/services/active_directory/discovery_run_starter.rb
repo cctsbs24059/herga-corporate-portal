@@ -23,7 +23,6 @@
 
 module ActiveDirectory
   class DiscoveryRunStarter
-
     DISCOVERY_TYPE = "Domain Controllers".freeze
 
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
@@ -118,7 +117,6 @@ module ActiveDirectory
 
     def call
       DirectoryDiscoveryRun.transaction(requires_new: true) do
-
         # Serialise discovery registration at forest level.
         forest = DirectoryForest.lock.find(@forest_id)
 
@@ -263,6 +261,5 @@ module ActiveDirectory
         }
       )
     end
-
   end
 end

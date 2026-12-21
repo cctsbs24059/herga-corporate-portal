@@ -69,13 +69,13 @@ module EnterpriseIntegration
 
     test "command centre preserves registered estate populations" do
       before = OperationalCommandCentre::ESTATE_MODELS.to_h do |key, name|
-        [key, name.constantize.count]
+        [ key, name.constantize.count ]
       end
 
       Dashboard.call
 
       after = OperationalCommandCentre::ESTATE_MODELS.to_h do |key, name|
-        [key, name.constantize.count]
+        [ key, name.constantize.count ]
       end
 
       assert_equal before, after

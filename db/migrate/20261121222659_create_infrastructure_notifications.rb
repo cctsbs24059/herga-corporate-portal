@@ -46,12 +46,12 @@ class CreateInfrastructureNotifications < ActiveRecord::Migration[8.1]
 
     # Efficient administrator reporting.
     add_index :infrastructure_notifications,
-              [:status, :created_at],
+              [ :status, :created_at ],
               name: "idx_infrastructure_notifications_status_created"
 
     # Escalation and delivery processing.
     add_index :infrastructure_notifications,
-              [:status, :next_attempt_at],
+              [ :status, :next_attempt_at ],
               name: "idx_infrastructure_notifications_delivery"
   end
 end

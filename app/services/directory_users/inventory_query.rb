@@ -10,7 +10,7 @@ module DirectoryUsers
     MAX_PAGE = 10_000
     MAX_DOMAIN_ID = 9_223_372_036_854_775_807
 
-    ALLOWED_PAGE_SIZES = [25, 50, 100].freeze
+    ALLOWED_PAGE_SIZES = [ 25, 50, 100 ].freeze
 
     SEARCH_ATTRIBUTES = %w[
       sam_account_name
@@ -178,7 +178,7 @@ module DirectoryUsers
           unknown: distribution.fetch(nil, 0)
         }.freeze
 
-        [attribute, values]
+        [ attribute, values ]
       end.freeze
     end
 

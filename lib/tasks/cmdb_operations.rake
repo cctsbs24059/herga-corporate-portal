@@ -87,7 +87,7 @@ namespace :cmdb do
   desc "Display persistent reconciliation exceptions"
   task reconciliation_exceptions: :environment do
     events = CmdbReconciliationEvent.where(
-      severity: ["Warning", "Error"]
+      severity: [ "Warning", "Error" ]
     ).order(
       occurred_at: :desc,
       id: :desc

@@ -55,36 +55,36 @@ class ActiveDirectoryRoleResolverTest < ActiveSupport::TestCase
 
   test "resolves portal administrator membership" do
     assert_equal(
-      [:portal_admin],
-      resolve_with(["HERGA-Portal-Admins"])
+      [ :portal_admin ],
+      resolve_with([ "HERGA-Portal-Admins" ])
     )
   end
 
   test "resolves infrastructure administrator membership" do
     assert_equal(
-      [:infrastructure_admin],
-      resolve_with(["HERGA-Portal-Infrastructure-Admins"])
+      [ :infrastructure_admin ],
+      resolve_with([ "HERGA-Portal-Infrastructure-Admins" ])
     )
   end
 
   test "resolves security administrator membership" do
     assert_equal(
-      [:security_admin],
-      resolve_with(["HERGA-Portal-Security-Admins"])
+      [ :security_admin ],
+      resolve_with([ "HERGA-Portal-Security-Admins" ])
     )
   end
 
   test "resolves auditor membership" do
     assert_equal(
-      [:auditor],
-      resolve_with(["HERGA-Portal-Auditors"])
+      [ :auditor ],
+      resolve_with([ "HERGA-Portal-Auditors" ])
     )
   end
 
   test "resolves employee membership" do
     assert_equal(
-      [:employee],
-      resolve_with(["HERGA-Portal-Users"])
+      [ :employee ],
+      resolve_with([ "HERGA-Portal-Users" ])
     )
   end
 
@@ -107,14 +107,14 @@ class ActiveDirectoryRoleResolverTest < ActiveSupport::TestCase
 
   test "fails closed when a configured group is missing" do
     assert_nil resolve_with(
-      ["HERGA-Portal-Admins"],
+      [ "HERGA-Portal-Admins" ],
       missing_group: "HERGA-Portal-Auditors"
     )
   end
 
   test "fails closed when membership verification fails" do
     assert_nil resolve_with(
-      ["HERGA-Portal-Admins"],
+      [ "HERGA-Portal-Admins" ],
       failed_group: "HERGA-Portal-Auditors"
     )
   end
@@ -159,7 +159,7 @@ class ActiveDirectoryRoleResolverTest < ActiveSupport::TestCase
 
   test "directory failure grants no permissions" do
     roles = resolve_with(
-      ["HERGA-Portal-Admins"],
+      [ "HERGA-Portal-Admins" ],
       failed_group: "HERGA-Portal-Users"
     )
 

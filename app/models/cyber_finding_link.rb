@@ -9,7 +9,7 @@ class CyberFindingLink < ApplicationRecord
 
   validates :target_type, inclusion: { in: TARGET_TYPES }
   validates :target_id, uniqueness: {
-    scope: [:cyber_finding_id, :target_type]
+    scope: [ :cyber_finding_id, :target_type ]
   }
   validates :rationale, presence: true,
             length: { minimum: 10, maximum: 20_000 }

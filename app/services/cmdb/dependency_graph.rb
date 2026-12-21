@@ -77,9 +77,9 @@ module Cmdb
       edges.each do |id, source, target, type|
         from, to =
           if @direction == "downstream"
-            [source, target]
+            [ source, target ]
           else
-            [target, source]
+            [ target, source ]
           end
 
         adjacency[from] << {
@@ -89,9 +89,9 @@ module Cmdb
         }
       end
 
-      visited = Set.new([root.id])
+      visited = Set.new([ root.id ])
 
-      queue = [[root.id, 0]]
+      queue = [ [ root.id, 0 ] ]
 
       results = []
 
@@ -119,7 +119,7 @@ module Cmdb
             reached_from_ci_id: current
           )
 
-          queue << [target, level + 1]
+          queue << [ target, level + 1 ]
         end
 
         break if truncated

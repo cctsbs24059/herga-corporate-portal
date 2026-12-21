@@ -46,9 +46,9 @@ module Infrastructure
 
         body = if message.multipart?
                  message.text_part&.body&.decoded
-               else
+        else
                  message.body.decoded
-               end
+        end
 
         raise "Notification email body is empty" if body.blank?
 

@@ -18,7 +18,6 @@ require "timeout"
 
 class InfrastructureNotificationDeliveryConcurrencyTest <
   ActiveSupport::TestCase
-
   self.use_transactional_tests = false
 
   setup do
@@ -221,4 +220,3 @@ class InfrastructureNotificationDeliveryConcurrencyTest <
     end
   end
 end
-

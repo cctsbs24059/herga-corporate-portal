@@ -8,18 +8,18 @@ module InfrastructureServices
         .where.not(status: "Retired")
 
       service_asset_ids = InfrastructureServiceObservation
-        .where(status: ["Successful", "Partial"])
+        .where(status: [ "Successful", "Partial" ])
         .where.not(infrastructure_asset_id: nil)
         .distinct.pluck(:infrastructure_asset_id)
 
       configuration_asset_ids = InfrastructureConfigurationObservation
-        .where(status: ["Successful", "Partial"])
+        .where(status: [ "Successful", "Partial" ])
         .where(identity_status: "Verified")
         .where.not(infrastructure_asset_id: nil)
         .distinct.pluck(:infrastructure_asset_id)
 
       topology_asset_ids = InfrastructureTopologyObservation
-        .where(status: ["Successful", "Partial"])
+        .where(status: [ "Successful", "Partial" ])
         .where.not(infrastructure_asset_id: nil)
         .distinct.pluck(:infrastructure_asset_id)
 

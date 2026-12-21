@@ -36,7 +36,6 @@ module Cmdb
         .where(cmdb_resource_collector_scope_id: scopes.map(&:id))
         .order(observed_at: :desc, id: :desc)
         .each do |observation|
-
         latest[observation.cmdb_resource_collector_scope_id] ||=
           observation
       end
@@ -269,26 +268,26 @@ module Cmdb
     end
 
     def self.verify_provider(record:, provider:, data:, expected_host:)
-      return [false, false] unless data.is_a?(Hash)
+      return [ false, false ] unless data.is_a?(Hash)
 
       normalize = ->(value) { value.to_s.strip.downcase }
 
       expected = normalize.call(expected_host)
 
-      return [false, false] if expected.empty?
+      return [ false, false ] if expected.empty?
 
-      return [false, false] unless
+      return [ false, false ] unless
         normalize.call(data["actual_host"]) == expected &&
         data["authentication_method"] == "Kerberos" &&
         data["collection_status"] == "Successful"
 
       observed = data["provider_record"]
 
-      return [false, false] unless observed.is_a?(Hash)
+      return [ false, false ] unless observed.is_a?(Hash)
 
       case provider
       when "WindowsFeatures"
-        return [false, false] unless
+        return [ false, false ] unless
           record.class.name == "InfrastructureServiceInstance"
 
         name = normalize.call(record.metadata["name"])
@@ -296,10 +295,10 @@ module Cmdb
         identity = name.present? &&
           name == normalize.call(observed["name"])
 
-        [identity, identity && observed["installed"] == true]
+        [ identity, identity && observed["installed"] == true ]
 
       when "VirtualMachines"
-        return [false, false] unless
+        return [ false, false ] unless
           record.class.name == "InfrastructureTopologyResource" &&
           record.resource_type == "VirtualMachine"
 
@@ -314,7 +313,7 @@ module Cmdb
         ]
 
       else
-        [false, false]
+        [ false, false ]
       end
     end
   end

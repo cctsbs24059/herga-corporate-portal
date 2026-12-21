@@ -27,7 +27,7 @@ class CreateEnterpriseSecurityIncidents < ActiveRecord::Migration[8.1]
     add_index :cyber_incidents,
       :incident_number, unique: true
 
-    add_index :cyber_incidents, [:status, :severity]
+    add_index :cyber_incidents, [ :status, :severity ]
 
     add_check_constraint :cyber_incidents,
       "severity IN ('Low','Medium','High','Critical')",
@@ -96,7 +96,7 @@ class CreateEnterpriseSecurityIncidents < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_incident_links,
-      [:cyber_incident_id, :target_type, :target_id],
+      [ :cyber_incident_id, :target_type, :target_id ],
       unique: true, name: "idx_cyber_incident_unique_link"
 
     add_check_constraint :cyber_incident_links,

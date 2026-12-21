@@ -2,7 +2,6 @@
 # frozen_string_literal: true
 
 class DirectoryDomainControllersController < ApplicationController
-
   PER_PAGE = 25
   MAX_SEARCH_LENGTH = 200
 
@@ -35,7 +34,7 @@ class DirectoryDomainControllersController < ApplicationController
     require_portal_permission(:directory_read)
   }
 
-  before_action :set_domain_controller, only: [:show]
+  before_action :set_domain_controller, only: [ :show ]
 
   before_action :load_directory_permissions
 
@@ -172,7 +171,7 @@ class DirectoryDomainControllersController < ApplicationController
 
     @page = positive_identifier(:page) || 1
 
-    @page = [@page, 100_000].min
+    @page = [ @page, 100_000 ].min
   end
 
   def scalar_parameter(name)

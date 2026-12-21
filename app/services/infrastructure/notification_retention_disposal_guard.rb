@@ -9,7 +9,7 @@ module Infrastructure
     end
 
     def assessment
-      reasons = ["Automated disposal is not implemented or authorised"]
+      reasons = [ "Automated disposal is not implemented or authorised" ]
       reasons << "Policy is not approved" unless @policy.status == "Approved"
       reasons << "Protected operational status" if %w[Pending Sending Unknown Suppressed].include?(@notification.status)
       if NotificationLegalHold.active.exists?(infrastructure_notification_id: @notification.id)

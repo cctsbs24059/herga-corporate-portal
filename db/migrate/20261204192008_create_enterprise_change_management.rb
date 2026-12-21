@@ -25,7 +25,7 @@ class CreateEnterpriseChangeManagement < ActiveRecord::Migration[8.1]
     end
 
     add_index :change_requests, :change_number, unique: true
-    add_index :change_requests, [:status, :change_type]
+    add_index :change_requests, [ :status, :change_type ]
 
     add_check_constraint :change_requests,
       "change_type IN ('Standard','Normal','Emergency')",
@@ -71,7 +71,7 @@ class CreateEnterpriseChangeManagement < ActiveRecord::Migration[8.1]
     end
 
     add_index :change_configuration_items,
-      [:change_request_id, :cmdb_configuration_item_id],
+      [ :change_request_id, :cmdb_configuration_item_id ],
       unique: true, name: "idx_change_unique_ci"
 
     create_table :change_ticket_links do |t|
@@ -82,7 +82,7 @@ class CreateEnterpriseChangeManagement < ActiveRecord::Migration[8.1]
     end
 
     add_index :change_ticket_links,
-      [:change_request_id, :itsm_ticket_id],
+      [ :change_request_id, :itsm_ticket_id ],
       unique: true, name: "idx_change_unique_ticket"
 
     create_table :change_events do |t|
@@ -99,6 +99,6 @@ class CreateEnterpriseChangeManagement < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :change_events, [:change_request_id, :occurred_at]
+    add_index :change_events, [ :change_request_id, :occurred_at ]
   end
 end

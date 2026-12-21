@@ -2,7 +2,6 @@ require "test_helper"
 
 class EnterpriseIntegrationImpactAssessmentTest <
   ActiveSupport::TestCase
-
   def qualified(**overrides)
     EnterpriseIntegration::ImpactAssessment.operational_dependency?(
       **{

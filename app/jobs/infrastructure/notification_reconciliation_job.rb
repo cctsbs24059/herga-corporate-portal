@@ -24,7 +24,6 @@ module Infrastructure
         .limit(100)
         .pluck(:id)
         .each do |id|
-
         NotificationDeliveryJob.perform_later(id)
       end
     end

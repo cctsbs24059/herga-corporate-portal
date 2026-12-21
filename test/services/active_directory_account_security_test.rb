@@ -11,12 +11,12 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
   # ENABLED ACTIVE DIRECTORY ACCOUNTS
   # ==========================================================
 
-  [512, 544, 66048, 66080].each do |value|
+  [ 512, 544, 66048, 66080 ].each do |value|
     test "enabled account control #{value}" do
       assert_equal(
         true,
         Auth.account_enabled?(
-          { useraccountcontrol: [value.to_s] }
+          { useraccountcontrol: [ value.to_s ] }
         )
       )
     end
@@ -26,12 +26,12 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
   # DISABLED ACTIVE DIRECTORY ACCOUNTS
   # ==========================================================
 
-  [514, 546, 66050, 66082].each do |value|
+  [ 514, 546, 66050, 66082 ].each do |value|
     test "disabled account control #{value}" do
       assert_equal(
         false,
         Auth.account_enabled?(
-          { useraccountcontrol: [value.to_s] }
+          { useraccountcontrol: [ value.to_s ] }
         )
       )
     end
@@ -44,13 +44,12 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
   [
     nil,
     [],
-    ["invalid"],
-    ["512", "514"],
-    ["-1"],
-    ["0"],
-    ["4294967296"]
+    [ "invalid" ],
+    [ "512", "514" ],
+    [ "-1" ],
+    [ "0" ],
+    [ "4294967296" ]
   ].each_with_index do |value, index|
-
     test "unverifiable account control #{index}" do
       assert_nil Auth.account_enabled?(
         { useraccountcontrol: value }
@@ -67,10 +66,9 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
     -2147483644,
     -2147483640
   ].each do |value|
-
     test "security group #{value}" do
       assert Auth.security_group?(
-        { grouptype: [value.to_s] }
+        { grouptype: [ value.to_s ] }
       )
     end
   end
@@ -87,10 +85,9 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
     "invalid",
     -2147483649
   ].each_with_index do |value, index|
-
     test "invalid or distribution group #{index}" do
       refute Auth.security_group?(
-        { grouptype: [value] }
+        { grouptype: [ value ] }
       )
     end
   end
@@ -108,12 +105,12 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
       "CN=Test,DC=herga,DC=net"
     )
 
-    entry[:grouptype] = ["2"]
+    entry[:grouptype] = [ "2" ]
 
     ldap = Object.new
 
     ldap.define_singleton_method(:search) do |**|
-      [entry]
+      [ entry ]
     end
 
     ldap.define_singleton_method(:get_operation_result) do
@@ -128,7 +125,7 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
       "CN=Test,DC=herga,DC=net"
     )
 
-    entry[:grouptype] = ["-2147483646"]
+    entry[:grouptype] = [ "-2147483646" ]
 
     ldap = Object.new
 
@@ -137,7 +134,7 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
     ldap.define_singleton_method(:search) do |**options|
       search_options = options
 
-      [entry]
+      [ entry ]
     end
 
     ldap.define_singleton_method(:get_operation_result) do
@@ -170,7 +167,7 @@ class ActiveDirectoryAccountSecurityTest < ActiveSupport::TestCase
     ldap.define_singleton_method(:search) do |**options|
       search_options = options
 
-      [entry]
+      [ entry ]
     end
 
     ldap.define_singleton_method(:get_operation_result) do

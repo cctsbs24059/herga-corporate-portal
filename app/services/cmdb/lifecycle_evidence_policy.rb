@@ -69,31 +69,31 @@ module Cmdb
 
       classification, confidence =
         if retired || lifecycle_status == "Retired"
-          ["Excluded - retired", "Not applicable"]
+          [ "Excluded - retired", "Not applicable" ]
 
         elsif lifecycle_status == "Active"
-          ["Existing active CI - preserve", "Existing governance"]
+          [ "Existing active CI - preserve", "Existing governance" ]
 
         elsif lifecycle_status != "Unknown"
-          ["Explicit lifecycle review required", "Unassessed"]
+          [ "Explicit lifecycle review required", "Unassessed" ]
 
         elsif unresolved.any? || conflicting.any?
-          ["Source reconciliation required", "Low"]
+          [ "Source reconciliation required", "Low" ]
 
         elsif valid.empty?
-          ["Authoritative evidence missing", "Low"]
+          [ "Authoritative evidence missing", "Low" ]
 
         elsif current.any?
-          ["Current evidence - governance review", "High"]
+          [ "Current evidence - governance review", "High" ]
 
         elsif stale
-          ["Telemetry refresh required", "Historical"]
+          [ "Telemetry refresh required", "Historical" ]
 
         elsif recent.any?
-          ["Recent source evidence - technical review", "Moderate"]
+          [ "Recent source evidence - technical review", "Moderate" ]
 
         else
-          ["Source-backed - technical verification required", "Historical"]
+          [ "Source-backed - technical verification required", "Historical" ]
         end
 
       {

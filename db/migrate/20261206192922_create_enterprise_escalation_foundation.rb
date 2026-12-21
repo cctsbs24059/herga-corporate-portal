@@ -68,8 +68,8 @@ class CreateEnterpriseEscalationFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_escalation_records,
-      [:enterprise_escalation_policy_id,
-       :enterprise_monitoring_alert_id],
+      [ :enterprise_escalation_policy_id,
+       :enterprise_monitoring_alert_id ],
       unique: true,
       name: "idx_eer_unique_escalation"
 

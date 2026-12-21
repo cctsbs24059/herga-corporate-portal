@@ -32,11 +32,11 @@ module Infrastructure
           percentage = determinate.positive? ? (BigDecimal(reachable.to_s) * 100 / determinate).round(2) : nil
           status = if percentage.nil?
                      "InsufficientData"
-                   elsif percentage < @threshold
+          elsif percentage < @threshold
                      "BelowThreshold"
-                   else
+          else
                      "MeetsThreshold"
-                   end
+          end
           now = Time.current
           row = {
             infrastructure_asset_id: asset.id, period_start: period_start, period_end: @period_end,
@@ -46,7 +46,7 @@ module Infrastructure
           }
 
           InfrastructureAvailabilityAssessment.upsert_all(
-            [row], unique_by: :index_infra_availability_assessments_unique_period,
+            [ row ], unique_by: :index_infra_availability_assessments_unique_period,
             update_only: %i[total_checks reachable_checks unreachable_checks unknown_checks
                             availability_percentage threshold_percentage assessment_status]
           )

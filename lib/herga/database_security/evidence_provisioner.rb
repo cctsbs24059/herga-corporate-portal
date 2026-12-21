@@ -13,7 +13,7 @@ module Herga
         enterprise_monitoring_events
         enterprise_operational_events
         enterprise_telemetry_samples
-      ].sort.freeze
+      ].sort.map(&:freeze).freeze
 
       FUNCTION_NAME =
         "public.herga_reject_evidence_mutation".freeze
@@ -37,9 +37,9 @@ module Herga
         runtime_role:
       )
         @connection = connection
-        @database = database.to_s
-        @owner_role = owner_role.to_s
-        @runtime_role = runtime_role.to_s
+        @database = database.to_s.dup.freeze
+        @owner_role = owner_role.to_s.dup.freeze
+        @runtime_role = runtime_role.to_s.dup.freeze
 
         verify_scope!
       end
@@ -65,8 +65,9 @@ module Herga
           verify_role_authority!
 
           TABLES.each do |table|
+            verify_table!(table)
             connection.execute(
-              "LOCK TABLE #{qualified(table)} " \
+              "LOCK TABLE public.#{connection.quote_column_name(table)} " \
               "IN ACCESS EXCLUSIVE MODE"
             )
           end
@@ -141,7 +142,7 @@ module Herga
       end
 
       def verify_role_authority!
-        [owner_role, runtime_role].each do |role|
+        [ owner_role, runtime_role ].each do |role|
           authority = connection.select_one(<<~SQL)
             SELECT
               rolsuper,
@@ -205,26 +206,19 @@ module Herga
           schema_create == false
       end
 
-      def qualified(table)
-        "public.#{connection.quote_column_name(table)}"
-      end
-
-      def relation(table)
-        connection.quote("public.#{table}")
-      end
-
-      def quoted_runtime
-        connection.quote_column_name(runtime_role)
+      def verify_table!(table)
+        raise "Unsafe reconstruction evidence table" unless TABLES.include?(table)
       end
 
       def verify_table_ownership!
         TABLES.each do |table|
+          verify_table!(table)
           metadata = connection.select_one(<<~SQL)
             SELECT
               pg_get_userbyid(relowner) AS owner,
               relkind
             FROM pg_class
-            WHERE oid = #{relation(table)}::regclass
+            WHERE oid = #{connection.quote("public.#{table}")}::regclass
           SQL
 
           raise "Unexpected ownership: #{table}" unless
@@ -250,27 +244,29 @@ module Herga
       end
 
       def privileges(table)
+        verify_table!(table)
         %w[
           SELECT INSERT UPDATE DELETE TRUNCATE TRIGGER
         ].to_h do |privilege|
           allowed = connection.select_value(<<~SQL)
             SELECT has_table_privilege(
               #{connection.quote(runtime_role)},
-              #{relation(table)},
+              #{connection.quote("public.#{table}")},
               #{connection.quote(privilege)}
             )
           SQL
 
-          [privilege, allowed]
+          [ privilege, allowed ]
         end
       end
 
       def verify_unprotected_contract!
         TABLES.each do |table|
+          verify_table!(table)
           count = connection.select_value(<<~SQL).to_i
             SELECT count(*)
             FROM pg_trigger
-            WHERE tgrelid = #{relation(table)}::regclass
+            WHERE tgrelid = #{connection.quote("public.#{table}")}::regclass
               AND NOT tgisinternal
           SQL
 
@@ -314,23 +310,24 @@ module Herga
 
       def create_triggers!
         TABLES.each do |table|
+          verify_table!(table)
           connection.execute <<~SQL
             CREATE TRIGGER #{TRIGGER_NAME}
             BEFORE UPDATE OR DELETE OR TRUNCATE
-            ON #{qualified(table)}
+            ON public.#{connection.quote_column_name(table)}
             FOR EACH STATEMENT
             EXECUTE FUNCTION #{FUNCTION_NAME}()
           SQL
 
           connection.execute <<~SQL
-            ALTER TABLE #{qualified(table)}
+            ALTER TABLE public.#{connection.quote_column_name(table)}
             ENABLE ALWAYS TRIGGER #{TRIGGER_NAME}
           SQL
 
           connection.execute <<~SQL
             REVOKE UPDATE, DELETE
-            ON TABLE #{qualified(table)}
-            FROM #{quoted_runtime}
+            ON TABLE public.#{connection.quote_column_name(table)}
+            FROM #{connection.quote_column_name(runtime_role)}
           SQL
         end
       end
@@ -390,6 +387,7 @@ module Herga
       end
 
       def verify_trigger!(table)
+        verify_table!(table)
         triggers = connection.select_all(<<~SQL).to_a
           SELECT
             t.tgname,
@@ -404,7 +402,7 @@ module Herga
             ON p.oid = t.tgfoid
           JOIN pg_namespace n
             ON n.oid = p.pronamespace
-          WHERE t.tgrelid = #{relation(table)}::regclass
+          WHERE t.tgrelid = #{connection.quote("public.#{table}")}::regclass
             AND NOT t.tgisinternal
         SQL
 

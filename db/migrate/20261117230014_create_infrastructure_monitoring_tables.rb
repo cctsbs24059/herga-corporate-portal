@@ -47,7 +47,7 @@ class CreateInfrastructureMonitoringTables < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_connectivity_results,
-              [:infrastructure_asset_id, :checked_at],
+              [ :infrastructure_asset_id, :checked_at ],
               name: "index_connectivity_results_on_asset_and_checked_at"
   end
 end

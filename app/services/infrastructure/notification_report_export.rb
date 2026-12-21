@@ -143,7 +143,6 @@ module Infrastructure
         .order(created_at: :desc, id: :desc)
         .limit(MAX_ROWS)
         .each do |record|
-
         output << safe_row([
           record.id,
           record.event_type,
@@ -177,7 +176,6 @@ module Infrastructure
         .order(attempted_at: :desc, id: :desc)
         .limit(MAX_ROWS)
         .each do |record|
-
         output << safe_row([
           record.id,
           record.infrastructure_notification_id,

@@ -23,7 +23,7 @@ class EnterpriseGovernanceClosure < ApplicationRecord
     subject = change_request || enterprise_release
     review = enterprise_implementation_review
 
-    unless [change_request, enterprise_release].compact.size == 1
+    unless [ change_request, enterprise_release ].compact.size == 1
       errors.add(:base, "Exactly one closure subject is required")
       return
     end
@@ -44,7 +44,7 @@ class EnterpriseGovernanceClosure < ApplicationRecord
       change_request.requested_by_id :
       enterprise_release.owner_id
 
-    if [review.reviewed_by_id, owner_id].include?(closed_by_id)
+    if [ review.reviewed_by_id, owner_id ].include?(closed_by_id)
       errors.add(:closed_by, "must be independent")
     end
   end

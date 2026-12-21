@@ -146,7 +146,7 @@ module Itsm
           exposure.fetch(:nearest_dependency_distance)
         ].min
 
-        row[:linked_root_ci_ids] |= [root_ci_id]
+        row[:linked_root_ci_ids] |= [ root_ci_id ]
       end
     end
   end

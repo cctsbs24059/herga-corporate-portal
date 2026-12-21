@@ -157,9 +157,9 @@ module Changes
     def with_subject(subject_type, id)
       model, key = case subject_type.to_s
       when "change"
-        [ChangeRequest, :change_request_id]
+        [ ChangeRequest, :change_request_id ]
       when "release"
-        [EnterpriseRelease, :enterprise_release_id]
+        [ EnterpriseRelease, :enterprise_release_id ]
       else
         conflict!("Invalid review subject")
       end

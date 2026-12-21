@@ -28,7 +28,7 @@ module Infrastructure
               # Do not regress an alert if an older assessment is replayed.
               if assessment.period_end >= alert.assessment_period_end
                 alert.update!(
-                  last_observed_at: [alert.last_observed_at, assessment.period_end].max,
+                  last_observed_at: [ alert.last_observed_at, assessment.period_end ].max,
                   assessment_period_end: assessment.period_end,
                   last_availability_percentage: assessment.availability_percentage,
                   threshold_percentage: assessment.threshold_percentage
@@ -58,7 +58,7 @@ module Infrastructure
           when "MeetsThreshold"
             if alert && assessment.period_end >= alert.assessment_period_end
               alert.update!(status: "Cleared", cleared_at: assessment.period_end,
-                            last_observed_at: [alert.last_observed_at, assessment.period_end].max,
+                            last_observed_at: [ alert.last_observed_at, assessment.period_end ].max,
                             assessment_period_end: assessment.period_end,
                             last_availability_percentage: assessment.availability_percentage,
                             threshold_percentage: assessment.threshold_percentage)

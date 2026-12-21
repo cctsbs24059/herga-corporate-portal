@@ -6,7 +6,6 @@
 # ============================================================
 
 class DirectoryGroup < ApplicationRecord
-
   # Enterprise group membership relationships.
   has_many :directory_group_memberships,
            inverse_of: :directory_group,

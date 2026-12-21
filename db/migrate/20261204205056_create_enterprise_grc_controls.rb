@@ -84,7 +84,7 @@ class CreateEnterpriseGrcControls < ActiveRecord::Migration[8.1]
     end
 
     add_index :grc_risk_controls,
-      [:grc_risk_id, :grc_control_id],
+      [ :grc_risk_id, :grc_control_id ],
       unique: true,
       name: "idx_grc_unique_risk_control"
 
@@ -119,7 +119,7 @@ class CreateEnterpriseGrcControls < ActiveRecord::Migration[8.1]
     end
 
     add_index :grc_control_assessments,
-      [:grc_control_id, :assessed_at],
+      [ :grc_control_id, :assessed_at ],
       name: "idx_grc_control_assessment_history"
 
     add_check_constraint :grc_control_assessments,
@@ -146,7 +146,7 @@ class CreateEnterpriseGrcControls < ActiveRecord::Migration[8.1]
     end
 
     add_index :grc_control_events,
-      [:grc_control_id, :occurred_at],
+      [ :grc_control_id, :occurred_at ],
       name: "idx_grc_control_event_history"
   end
 end

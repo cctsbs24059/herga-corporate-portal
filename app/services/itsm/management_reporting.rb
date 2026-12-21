@@ -18,7 +18,7 @@ module Itsm
 
       days = Integer(days)
 
-      unless [7, 30, 90, 365].include?(days)
+      unless [ 7, 30, 90, 365 ].include?(days)
         raise ArgumentError, "Invalid reporting period"
       end
 

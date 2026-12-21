@@ -44,7 +44,7 @@ class CreateEnterpriseMonitoringFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_monitoring_targets,
-      [:enterprise_monitoring_profile_id, :cmdb_configuration_item_id],
+      [ :enterprise_monitoring_profile_id, :cmdb_configuration_item_id ],
       unique: true, name: "idx_em_target_identity"
 
     create_table :enterprise_monitoring_observations do |t|
@@ -61,11 +61,11 @@ class CreateEnterpriseMonitoringFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_monitoring_observations,
-      [:enterprise_monitoring_target_id, :source_system, :source_record_id],
+      [ :enterprise_monitoring_target_id, :source_system, :source_record_id ],
       unique: true, name: "idx_em_observation_identity"
 
     add_index :enterprise_monitoring_observations,
-      [:enterprise_monitoring_target_id, :observed_at, :id],
+      [ :enterprise_monitoring_target_id, :observed_at, :id ],
       name: "idx_em_observation_chronology"
 
     add_check_constraint :enterprise_monitoring_observations,

@@ -39,7 +39,7 @@ module Cybersecurity
     def activate!(scanner_id:, active:, rationale:)
       authorize!(:approve)
 
-      unless [true, false].include?(active)
+      unless [ true, false ].include?(active)
         raise ImportError, "Invalid activation state"
       end
 
@@ -193,7 +193,7 @@ module Cybersecurity
         end
 
         correlated = normalised.map do |row|
-          [row, correlate(scanner, row)]
+          [ row, correlate(scanner, row) ]
         end
 
         partial = correlated.any? do |_row, result|
@@ -468,7 +468,7 @@ module Cybersecurity
 
       {
         fingerprint: Digest::SHA256.hexdigest(
-          JSON.generate([type, identity, reference])
+          JSON.generate([ type, identity, reference ])
         ),
         identity_type: type,
         asset_identity: identity,

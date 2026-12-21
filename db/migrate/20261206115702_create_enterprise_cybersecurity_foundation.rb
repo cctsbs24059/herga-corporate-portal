@@ -42,10 +42,10 @@ class CreateEnterpriseCybersecurityFoundation < ActiveRecord::Migration[8.1]
     add_index :cyber_findings, :finding_number, unique: true
 
     add_index :cyber_findings,
-      [:cyber_vulnerability_id, :cmdb_configuration_item_id],
+      [ :cyber_vulnerability_id, :cmdb_configuration_item_id ],
       unique: true, name: "idx_cyber_findings_unique_exposure"
 
-    add_index :cyber_findings, [:status, :due_at]
+    add_index :cyber_findings, [ :status, :due_at ]
 
     add_check_constraint :cyber_findings,
       "priority IN ('Low','Medium','High','Critical')",

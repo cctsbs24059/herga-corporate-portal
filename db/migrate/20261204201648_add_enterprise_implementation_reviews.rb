@@ -40,11 +40,11 @@ class AddEnterpriseImplementationReviews < ActiveRecord::Migration[8.1]
       name: "chk_pir_service_impact"
 
     add_index :enterprise_implementation_reviews,
-      [:change_request_id, :reviewed_at],
+      [ :change_request_id, :reviewed_at ],
       name: "idx_pir_change_history"
 
     add_index :enterprise_implementation_reviews,
-      [:enterprise_release_id, :reviewed_at],
+      [ :enterprise_release_id, :reviewed_at ],
       name: "idx_pir_release_history"
 
     create_table :enterprise_governance_closures do |t|

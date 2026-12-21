@@ -33,7 +33,7 @@ class GrcControlTestPlan < ApplicationRecord
     return unless status == "Approved"
 
     if approved_by_id.blank? || approved_at.blank? ||
-       [tester_id, created_by_id, grc_control&.owner_id].include?(approved_by_id)
+       [ tester_id, created_by_id, grc_control&.owner_id ].include?(approved_by_id)
       errors.add(:approved_by, "requires independent approval")
     end
   end

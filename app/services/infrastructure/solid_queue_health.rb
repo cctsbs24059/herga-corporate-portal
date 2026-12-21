@@ -48,11 +48,11 @@ module Infrastructure
 
       status = if !scheduler_healthy || !worker_healthy
                  "Unavailable"
-               elsif recent_failed_count.positive? || assessment_stale || !availability_task_registered
+      elsif recent_failed_count.positive? || assessment_stale || !availability_task_registered
                  "Degraded"
-               else
+      else
                  "Healthy"
-               end
+      end
 
       {
         status: status,

@@ -17,9 +17,9 @@ class CreateInfrastructureAvailabilityAssessments < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_availability_assessments,
-              [:infrastructure_asset_id, :period_start, :period_end],
+              [ :infrastructure_asset_id, :period_start, :period_end ],
               unique: true, name: "index_infra_availability_assessments_unique_period"
-    add_index :infrastructure_availability_assessments, [:period_end, :assessment_status],
+    add_index :infrastructure_availability_assessments, [ :period_end, :assessment_status ],
               name: "index_infra_availability_assessments_reporting"
   end
 end

@@ -53,19 +53,19 @@ class AddEnterpriseDirectoryToInfrastructureAssets < ActiveRecord::Migration[8.1
     # ==========================================================
 
     add_index :infrastructure_assets,
-              [:directory_domain_id, :hostname],
+              [ :directory_domain_id, :hostname ],
               name: "idx_infra_assets_domain_hostname"
 
     add_index :infrastructure_assets,
-              [:directory_domain_id, :ad_computer_account_name],
+              [ :directory_domain_id, :ad_computer_account_name ],
               name: "idx_infra_assets_domain_account"
 
     add_index :infrastructure_assets,
-              [:directory_domain_id, :status],
+              [ :directory_domain_id, :status ],
               name: "idx_infra_assets_domain_status"
 
     add_index :infrastructure_assets,
-              [:directory_site_id, :status],
+              [ :directory_site_id, :status ],
               name: "idx_infra_assets_site_status"
 
     add_index :infrastructure_assets,

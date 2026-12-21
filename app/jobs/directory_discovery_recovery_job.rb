@@ -15,7 +15,6 @@
 # ============================================================
 
 class DirectoryDiscoveryRecoveryJob < ApplicationJob
-
   queue_as :default
 
   self.log_arguments = false
@@ -27,7 +26,6 @@ class DirectoryDiscoveryRecoveryJob < ApplicationJob
   # ==========================================================
 
   def perform
-
     started_at = Process.clock_gettime(
       Process::CLOCK_MONOTONIC
     )
@@ -70,7 +68,6 @@ class DirectoryDiscoveryRecoveryJob < ApplicationJob
     raise RecoveryJobError,
           "Directory discovery recovery job could not complete",
           cause: nil
-
   end
 
   private
@@ -80,7 +77,6 @@ class DirectoryDiscoveryRecoveryJob < ApplicationJob
   # ==========================================================
 
   def log_recovery_result!(result, duration)
-
     message =
       "Directory discovery recovery completed: " \
       "examined=#{result.examined_count}, " \
@@ -99,7 +95,5 @@ class DirectoryDiscoveryRecoveryJob < ApplicationJob
       Rails.logger.info(message)
 
     end
-
   end
-
 end

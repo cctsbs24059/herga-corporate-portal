@@ -15,7 +15,6 @@ module EnterpriseMonitoring
 
     def call(configuration_item_id:, relationship_type_ids:,
              direction: "upstream", maximum_depth: 5)
-
       unless %w[upstream downstream].include?(direction)
         raise ArgumentError, "Invalid traversal direction"
       end
@@ -49,13 +48,13 @@ module EnterpriseMonitoring
 
       source_column, target_column =
         if direction == "upstream"
-          [:target_ci_id, :source_ci_id]
+          [ :target_ci_id, :source_ci_id ]
         else
-          [:source_ci_id, :target_ci_id]
+          [ :source_ci_id, :target_ci_id ]
         end
 
-      visited = Set.new([root.id])
-      frontier = [root.id]
+      visited = Set.new([ root.id ])
+      frontier = [ root.id ]
       records = []
       repeated_edges = 0
       truncated = false

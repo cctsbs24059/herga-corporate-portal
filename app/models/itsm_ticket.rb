@@ -1,5 +1,4 @@
 class ItsmTicket < ApplicationRecord
-
   after_create :enrol_service_level_objectives
 
   def enrol_service_level_objectives

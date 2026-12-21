@@ -26,17 +26,17 @@ module EnterpriseServiceDeskHelper
 
   def service_desk_badge(value)
     colour = case value
-             when "Met", "Active"
+    when "Met", "Active"
                "success"
-             when "Breached", "Overdue", "P1"
+    when "Breached", "Overdue", "P1"
                "danger"
-             when "Approaching breach", "P2"
+    when "Approaching breach", "P2"
                "warning text-dark"
-             when "Running"
+    when "Running"
                "primary"
-             else
+    else
                "secondary"
-             end
+    end
 
     content_tag(:span, value, class: "badge bg-#{colour}")
   end

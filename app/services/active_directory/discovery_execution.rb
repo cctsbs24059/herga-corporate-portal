@@ -248,7 +248,7 @@ module ActiveDirectory
 
         checkpoint!
 
-        [group.id, direct]
+        [ group.id, direct ]
       end
 
       with_execution_lock do |run, forest, domain|

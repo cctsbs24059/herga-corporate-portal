@@ -21,7 +21,7 @@ class LifecycleEvidencePolicyTest < Minitest::Test
       **{
         lifecycle_status: "Unknown",
         retired: false,
-        references: [reference],
+        references: [ reference ],
         telemetry: [],
         now: NOW
       }.merge(overrides)
@@ -34,7 +34,7 @@ class LifecycleEvidencePolicyTest < Minitest::Test
 
   def test_current_telemetry_supports_governance_review
     result = assess(
-      telemetry: [{ classification: "Current" }]
+      telemetry: [ { classification: "Current" } ]
     )
 
     assert result[:governance_review_candidate]
@@ -44,35 +44,35 @@ class LifecycleEvidencePolicyTest < Minitest::Test
   def test_stale_telemetry_requires_refresh
     assert_equal(
       "Telemetry refresh required",
-      assess(telemetry: [{ classification: "Stale" }])[:classification]
+      assess(telemetry: [ { classification: "Stale" } ])[:classification]
     )
   end
 
   def test_missing_source
     assert_equal(
       "Source reconciliation required",
-      assess(references: [reference(source_exists: false)])[:classification]
+      assess(references: [ reference(source_exists: false) ])[:classification]
     )
   end
 
   def test_source_system_mismatch
     assert_equal(
       "Source reconciliation required",
-      assess(references: [reference(source_system: "Other")])[:classification]
+      assess(references: [ reference(source_system: "Other") ])[:classification]
     )
   end
 
   def test_retired_source
     assert_equal(
       "Source reconciliation required",
-      assess(references: [reference(source_retired: true)])[:classification]
+      assess(references: [ reference(source_retired: true) ])[:classification]
     )
   end
 
   def test_inactive_source
     assert_equal(
       "Source reconciliation required",
-      assess(references: [reference(source_status: "Inactive")])[:classification]
+      assess(references: [ reference(source_status: "Inactive") ])[:classification]
     )
   end
 
@@ -100,28 +100,28 @@ class LifecycleEvidencePolicyTest < Minitest::Test
   def test_future_source_timestamp_not_recent
     assert_equal(
       0,
-      assess(references: [reference(observed_at: NOW + 60)])[:recent_reference_count]
+      assess(references: [ reference(observed_at: NOW + 60) ])[:recent_reference_count]
     )
   end
 
   def test_old_source_timestamp_not_recent
     assert_equal(
       0,
-      assess(references: [reference(observed_at: NOW - 172800)])[:recent_reference_count]
+      assess(references: [ reference(observed_at: NOW - 172800) ])[:recent_reference_count]
     )
   end
 
   def test_missing_timestamp_not_recent
     assert_equal(
       0,
-      assess(references: [reference(observed_at: nil)])[:recent_reference_count]
+      assess(references: [ reference(observed_at: nil) ])[:recent_reference_count]
     )
   end
 
   def test_conflicting_source_blocks_current_telemetry
     result = assess(
-      references: [reference(source_retired: true)],
-      telemetry: [{ classification: "Current" }]
+      references: [ reference(source_retired: true) ],
+      telemetry: [ { classification: "Current" } ]
     )
 
     refute result[:governance_review_candidate]
@@ -130,7 +130,7 @@ class LifecycleEvidencePolicyTest < Minitest::Test
   def test_inactive_reference_not_valid
     assert_equal(
       0,
-      assess(references: [reference(reference_status: "Inactive")])[:valid_reference_count]
+      assess(references: [ reference(reference_status: "Inactive") ])[:valid_reference_count]
     )
   end
 

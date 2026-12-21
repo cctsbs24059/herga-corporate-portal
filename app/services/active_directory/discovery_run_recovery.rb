@@ -18,7 +18,6 @@
 
 module ActiveDirectory
   class DiscoveryRunRecovery
-
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
     USER_DISCOVERY_TYPE = "Users".freeze
@@ -63,7 +62,6 @@ module ActiveDirectory
       pending_timeout: DEFAULT_PENDING_TIMEOUT,
       running_timeout: DEFAULT_RUNNING_TIMEOUT
     )
-
       @pending_timeout = validate_timeout!(
         pending_timeout
       )
@@ -71,7 +69,6 @@ module ActiveDirectory
       @running_timeout = validate_timeout!(
         running_timeout
       )
-
     end
 
     # ========================================================
@@ -79,7 +76,6 @@ module ActiveDirectory
     # ========================================================
 
     def call
-
       result = Result.new(
         examined_count: 0,
         cancelled_count: 0,
@@ -92,7 +88,6 @@ module ActiveDirectory
         .active_runs
         .where(discovery_type: SUPPORTED_DISCOVERY_TYPES)
         .find_each do |snapshot|
-
         result.examined_count += 1
 
         begin
@@ -125,11 +120,9 @@ module ActiveDirectory
           )
 
         end
-
       end
 
       result.freeze
-
     end
 
     private
@@ -139,7 +132,6 @@ module ActiveDirectory
     # ========================================================
 
     def validate_timeout!(value)
-
       unless value.is_a?(Numeric) ||
              value.is_a?(ActiveSupport::Duration)
 
@@ -158,7 +150,6 @@ module ActiveDirectory
       end
 
       seconds
-
     end
 
     # ========================================================
@@ -166,7 +157,6 @@ module ActiveDirectory
     # ========================================================
 
     def recover_run!(snapshot)
-
       return :skipped unless
         snapshot.directory_domain_id.present?
 
@@ -176,7 +166,6 @@ module ActiveDirectory
       DirectoryDiscoveryRun.transaction(
         requires_new: true
       ) do
-
         forest = DirectoryForest.lock.find(
           snapshot.directory_forest_id
         )
@@ -238,13 +227,11 @@ module ActiveDirectory
           :skipped
 
         end
-
       end
 
     rescue ActiveRecord::RecordNotFound
 
       :skipped
-
     end
 
     # ========================================================
@@ -252,7 +239,6 @@ module ActiveDirectory
     # ========================================================
 
     def verify_scope!(run, forest, domain)
-
       unless SUPPORTED_DISCOVERY_TYPES.include?(run.discovery_type) &&
              run.directory_forest_id == forest.id &&
              run.directory_domain_id == domain.id &&
@@ -262,7 +248,6 @@ module ActiveDirectory
               "Directory discovery recovery scope is invalid"
 
       end
-
     end
 
     # ========================================================
@@ -270,7 +255,6 @@ module ActiveDirectory
     # ========================================================
 
     def recovery_required?(run, now)
-
       if run.pending?
 
         pending_expired?(run, now)
@@ -284,21 +268,17 @@ module ActiveDirectory
         false
 
       end
-
     end
 
     def pending_expired?(run, now)
-
       reference_time = run.created_at
 
       return false unless reference_time.present?
 
       reference_time <= now - @pending_timeout
-
     end
 
     def running_expired?(run, now)
-
       reference_time =
         run.heartbeat_at ||
         run.started_at ||
@@ -307,7 +287,6 @@ module ActiveDirectory
       return false unless reference_time.present?
 
       reference_time <= now - @running_timeout
-
     end
 
     # ========================================================
@@ -315,7 +294,6 @@ module ActiveDirectory
     # ========================================================
 
     def recover_pending!(run, domain)
-
       run.record_event!(
         severity: "Warning",
         event_type: "Lifecycle",
@@ -333,7 +311,6 @@ module ActiveDirectory
       run.cancel!(
         reason: PENDING_RECOVERY_REASON
       )
-
     end
 
     # ========================================================
@@ -341,7 +318,6 @@ module ActiveDirectory
     # ========================================================
 
     def recover_running!(run, domain)
-
       run.record_event!(
         severity: "Error",
         event_type: "Failure",
@@ -357,8 +333,6 @@ module ActiveDirectory
       run.fail!(
         error_message: RUNNING_RECOVERY_REASON
       )
-
     end
-
   end
 end

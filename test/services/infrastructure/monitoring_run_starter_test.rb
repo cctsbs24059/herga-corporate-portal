@@ -8,7 +8,7 @@ require "securerandom"
 class Infrastructure::MonitoringRunStarterTest < ActiveSupport::TestCase
   setup do
     @starter = Infrastructure::MonitoringRunStarter.new
-    @asset_ids = [2, 3, 4]
+    @asset_ids = [ 2, 3, 4 ]
   end
 
   # ----------------------------------------------------------

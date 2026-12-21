@@ -33,7 +33,6 @@ module EnterpriseMonitoring
         .where(status: "Active")
         .order(:name)
         .map do |service|
-
         ci_ids = CmdbServiceDependency
           .where(
             cmdb_business_service_id: service.id,

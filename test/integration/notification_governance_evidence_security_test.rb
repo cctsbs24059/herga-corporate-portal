@@ -7,7 +7,6 @@ require "digest"
 
 class NotificationGovernanceEvidenceSecurityTest <
   ActionDispatch::IntegrationTest
-
   include Devise::Test::IntegrationHelpers
 
   ComplianceReport =
@@ -25,9 +24,9 @@ class NotificationGovernanceEvidenceSecurityTest <
   ].freeze
 
   AUTHORISED_ROLES = {
-    portal_administrator: [:portal_admin],
-    security_administrator: [:security_admin],
-    auditor: [:auditor],
+    portal_administrator: [ :portal_admin ],
+    security_administrator: [ :security_admin ],
+    auditor: [ :auditor ],
     multi_role_auditor: [
       :infrastructure_admin,
       :auditor
@@ -35,8 +34,8 @@ class NotificationGovernanceEvidenceSecurityTest <
   }.freeze
 
   DENIED_ROLES = {
-    infrastructure_administrator: [:infrastructure_admin],
-    employee: [:employee],
+    infrastructure_administrator: [ :infrastructure_admin ],
+    employee: [ :employee ],
     multi_role_employee: [
       :infrastructure_admin,
       :employee
@@ -59,7 +58,6 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   AUTHORISED_ROLES.each do |label, roles|
-
     test "#{label} can access compliance dashboard" do
       as_roles(roles) do
         get infrastructure_notification_governance_compliance_path
@@ -69,7 +67,6 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_select "#notification-governance-compliance"
       end
     end
-
   end
 
   # ==========================================================
@@ -77,7 +74,6 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   DENIED_ROLES.each do |label, roles|
-
     test "#{label} cannot access compliance dashboard" do
       as_roles(roles) do
         get infrastructure_notification_governance_compliance_path
@@ -87,7 +83,6 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_no_attachment
       end
     end
-
   end
 
   # ==========================================================
@@ -95,9 +90,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   AUTHORISED_ROLES.each do |label, roles|
-
     SECTIONS.each do |section|
-
       test "#{label} can export #{section} CSV" do
         as_roles(roles) do
           get csv_path(section)
@@ -105,9 +98,7 @@ class NotificationGovernanceEvidenceSecurityTest <
           assert_csv_response(section)
         end
       end
-
     end
-
   end
 
   # ==========================================================
@@ -115,9 +106,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   DENIED_ROLES.each do |label, roles|
-
     SECTIONS.each do |section|
-
       test "#{label} cannot export #{section} CSV" do
         as_roles(roles) do
           get csv_path(section)
@@ -127,9 +116,7 @@ class NotificationGovernanceEvidenceSecurityTest <
           assert_no_attachment
         end
       end
-
     end
-
   end
 
   # ==========================================================
@@ -137,7 +124,6 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   AUTHORISED_ROLES.each do |label, roles|
-
     test "#{label} can download governance evidence archive" do
       as_roles(roles) do
         get evidence_bundle_path
@@ -145,7 +131,6 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_bundle_response
       end
     end
-
   end
 
   # ==========================================================
@@ -153,7 +138,6 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   DENIED_ROLES.each do |label, roles|
-
     test "#{label} cannot download governance evidence archive" do
       as_roles(roles) do
         get evidence_bundle_path
@@ -163,7 +147,6 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_no_attachment
       end
     end
-
   end
 
   # ==========================================================
@@ -171,7 +154,6 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   AUTHORISED_ROLES.each do |label, roles|
-
     test "#{label} cannot export unsupported section" do
       as_roles(roles) do
         get csv_path("unsupported")
@@ -181,11 +163,10 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_no_attachment
       end
     end
-
   end
 
   test "unauthorised user is rejected before section validation" do
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       get csv_path("unsupported")
 
       assert_redirected_to root_path
@@ -195,7 +176,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   test "export section identifiers are case sensitive" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("SUMMARY")
 
       assert_response :bad_request
@@ -211,9 +192,8 @@ class NotificationGovernanceEvidenceSecurityTest <
   {
     unavailable_directory: nil,
     empty_roles: [],
-    unknown_role: [:unknown_role]
+    unknown_role: [ :unknown_role ]
   }.each do |label, roles|
-
     test "#{label} prevents compliance dashboard access" do
       as_roles(roles) do
         get infrastructure_notification_governance_compliance_path
@@ -225,7 +205,6 @@ class NotificationGovernanceEvidenceSecurityTest <
     end
 
     SECTIONS.each do |section|
-
       test "#{label} prevents #{section} CSV export" do
         as_roles(roles) do
           get csv_path(section)
@@ -235,7 +214,6 @@ class NotificationGovernanceEvidenceSecurityTest <
           assert_no_attachment
         end
       end
-
     end
 
     test "#{label} prevents evidence archive download" do
@@ -247,7 +225,6 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_no_attachment
       end
     end
-
   end
 
   # ==========================================================
@@ -257,7 +234,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   test "local administrator flag cannot grant dashboard access" do
     @user.update!(admin: true)
 
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       get infrastructure_notification_governance_compliance_path
 
       assert_redirected_to root_path
@@ -265,11 +242,10 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   SECTIONS.each do |section|
-
     test "local administrator flag cannot grant #{section} export" do
       @user.update!(admin: true)
 
-      as_roles([:employee]) do
+      as_roles([ :employee ]) do
         get csv_path(section)
 
         assert_redirected_to root_path
@@ -277,13 +253,12 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_no_attachment
       end
     end
-
   end
 
   test "local administrator flag cannot grant archive download" do
     @user.update!(admin: true)
 
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       get evidence_bundle_path
 
       assert_redirected_to root_path
@@ -307,7 +282,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   test "auditor does not require local administrator flag" do
     assert_equal false, @user.admin
 
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("summary")
 
       assert_csv_response("summary")
@@ -329,7 +304,6 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   SECTIONS.each do |section|
-
     test "guest cannot export #{section} CSV" do
       get csv_path(section)
 
@@ -337,7 +311,6 @@ class NotificationGovernanceEvidenceSecurityTest <
 
       assert_no_attachment
     end
-
   end
 
   test "guest cannot download evidence archive" do
@@ -357,7 +330,7 @@ class NotificationGovernanceEvidenceSecurityTest <
 
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:auditor]
+      [ :auditor ]
     ) do
       get csv_path("summary")
 
@@ -366,7 +339,7 @@ class NotificationGovernanceEvidenceSecurityTest <
 
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:employee]
+      [ :employee ]
     ) do
       get csv_path("summary")
 
@@ -381,7 +354,7 @@ class NotificationGovernanceEvidenceSecurityTest <
 
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:auditor]
+      [ :auditor ]
     ) do
       get evidence_bundle_path
 
@@ -390,7 +363,7 @@ class NotificationGovernanceEvidenceSecurityTest <
 
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:infrastructure_admin]
+      [ :infrastructure_admin ]
     ) do
       get evidence_bundle_path
 
@@ -405,7 +378,7 @@ class NotificationGovernanceEvidenceSecurityTest <
 
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:auditor]
+      [ :auditor ]
     ) do
       get csv_path("summary")
 
@@ -428,7 +401,7 @@ class NotificationGovernanceEvidenceSecurityTest <
 
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:auditor]
+      [ :auditor ]
     ) do
       get csv_path("summary")
 
@@ -446,7 +419,7 @@ class NotificationGovernanceEvidenceSecurityTest <
 
       assert_equal @user.username, username
 
-      [:auditor]
+      [ :auditor ]
     end
 
     ActiveDirectoryAuthenticator.stub(
@@ -472,7 +445,6 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   AUTHORISED_ROLES.each do |label, roles|
-
     test "#{label} sees authorised evidence export controls" do
       as_roles(roles) do
         get infrastructure_notification_governance_compliance_path
@@ -492,7 +464,6 @@ class NotificationGovernanceEvidenceSecurityTest <
         end
       end
     end
-
   end
 
   # ==========================================================
@@ -500,9 +471,8 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   SECTIONS.each do |section|
-
     test "#{section} CSV response prevents caching" do
-      as_roles([:auditor]) do
+      as_roles([ :auditor ]) do
         get csv_path(section)
 
         assert_response :success
@@ -510,11 +480,10 @@ class NotificationGovernanceEvidenceSecurityTest <
         assert_cache_protection
       end
     end
-
   end
 
   test "evidence archive response prevents caching" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get evidence_bundle_path
 
       assert_response :success
@@ -524,7 +493,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   test "invalid export response prevents caching" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("unsupported")
 
       assert_response :bad_request
@@ -534,7 +503,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   test "denied evidence response prevents caching" do
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       get evidence_bundle_path
 
       assert_redirected_to root_path
@@ -548,8 +517,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   test "unauthorised CSV request never constructs report" do
-    as_roles([:employee]) do
-
+    as_roles([ :employee ]) do
       forbidden_constructor = lambda do |*args, **kwargs|
         flunk "Unauthorised request constructed compliance report"
       end
@@ -566,8 +534,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   test "unauthorised archive request never constructs bundle" do
-    as_roles([:infrastructure_admin]) do
-
+    as_roles([ :infrastructure_admin ]) do
       forbidden_constructor = lambda do |*args, **kwargs|
         flunk "Unauthorised request constructed evidence bundle"
       end
@@ -584,8 +551,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   test "invalid section never constructs compliance report" do
-    as_roles([:auditor]) do
-
+    as_roles([ :auditor ]) do
       forbidden_constructor = lambda do |*args, **kwargs|
         flunk "Invalid export section constructed compliance report"
       end
@@ -606,8 +572,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   # ==========================================================
 
   test "CSV exports do not modify governance records" do
-    as_roles([:auditor]) do
-
+    as_roles([ :auditor ]) do
       before = governance_snapshot
 
       SECTIONS.each do |section|
@@ -621,8 +586,7 @@ class NotificationGovernanceEvidenceSecurityTest <
   end
 
   test "archive generation does not modify governance records" do
-    as_roles([:auditor]) do
-
+    as_roles([ :auditor ]) do
       before = governance_snapshot
 
       get evidence_bundle_path
@@ -786,12 +750,10 @@ class NotificationGovernanceEvidenceSecurityTest <
       Infrastructure::NotificationLegalHold,
       Infrastructure::NotificationLegalHoldEvent
     ].to_h do |model|
-
       [
         model.name,
         model.order(:id).map(&:attributes)
       ]
-
     end
   end
 end

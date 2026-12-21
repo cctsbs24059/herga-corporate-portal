@@ -7,7 +7,6 @@ require "securerandom"
 module Infrastructure
   class NotificationGovernanceComplianceReportTest <
     ActiveSupport::TestCase
-
     Report = NotificationGovernanceComplianceReport
 
     setup do

@@ -39,7 +39,7 @@ module ActiveDirectory
       cycle_detected = false
       truncated = false
 
-      stack = [[:enter, @group.id, 0]]
+      stack = [ [ :enter, @group.id, 0 ] ]
 
       until stack.empty?
         action, group_id, depth = stack.pop
@@ -64,7 +64,7 @@ module ActiveDirectory
         visited.add(group_id)
         active_path.add(group_id)
 
-        stack << [:exit, group_id, depth]
+        stack << [ :exit, group_id, depth ]
 
         groups.add(group_id) unless group_id == @group.id
 
@@ -92,7 +92,7 @@ module ActiveDirectory
             member = membership.member_directory_group
 
             if member&.active?
-              stack << [:enter, member.id, depth + 1]
+              stack << [ :enter, member.id, depth + 1 ]
             else
               unresolved.add(membership.id)
             end

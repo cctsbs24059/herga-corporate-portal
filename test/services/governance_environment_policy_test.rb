@@ -37,7 +37,7 @@ class GovernanceEnvironmentPolicyTest < Minitest::Test
   end
 
   def test_production_rejects_ambiguous_values
-    ["1", "yes", "TRUE", "True", " true", "true "].each do |value|
+    [ "1", "yes", "TRUE", "True", " true", "true " ].each do |value|
       refute permitted("production", value)
     end
   end

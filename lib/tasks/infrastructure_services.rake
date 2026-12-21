@@ -33,7 +33,7 @@ namespace :infrastructure_services do
     ).where.not(
       status: "Retired"
     ).where.not(
-      fqdn: [nil, ""]
+      fqdn: [ nil, "" ]
     ).order(:fqdn)
 
     output = Pathname.new(ENV.fetch("OUTPUT"))

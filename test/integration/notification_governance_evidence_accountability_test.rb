@@ -12,7 +12,6 @@ require "logger"
 
 class NotificationGovernanceEvidenceAccountabilityTest <
   ActionDispatch::IntegrationTest
-
   include Devise::Test::IntegrationHelpers
 
   Audit = Infrastructure::NotificationGovernanceEvidenceAudit
@@ -72,9 +71,8 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   # ==========================================================
 
   Report::SECTIONS.each do |section|
-
     test "#{section} export generates exactly one audit event" do
-      as_roles([:auditor]) do
+      as_roles([ :auditor ]) do
         get csv_path(section)
 
         assert_response :success
@@ -91,7 +89,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
     end
 
     test "#{section} audit digest matches actual response" do
-      as_roles([:auditor]) do
+      as_roles([ :auditor ]) do
         get csv_path(section)
 
         assert_response :success
@@ -105,11 +103,10 @@ class NotificationGovernanceEvidenceAccountabilityTest <
                      event.fetch("bytes")
       end
     end
-
   end
 
   test "CSV audit identifies authenticated actor" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("policies")
 
       assert_response :success
@@ -120,7 +117,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "CSV audit identifies verified effective roles" do
-    as_roles([:infrastructure_admin, :auditor]) do
+    as_roles([ :infrastructure_admin, :auditor ]) do
       get csv_path("policies")
 
       assert_response :success
@@ -131,7 +128,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "CSV audit request identifier matches response" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("summary")
 
       assert_response :success
@@ -142,7 +139,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "CSV audit timestamp is UTC" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("summary")
 
       assert_response :success
@@ -155,7 +152,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "CSV audit excludes actual policy contents" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("policies")
 
       assert_response :success
@@ -168,7 +165,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "CSV audit excludes legal hold reason" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("legal_holds")
 
       assert_response :success
@@ -185,7 +182,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   # ==========================================================
 
   test "archive download generates exactly one audit event" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get bundle_path
 
       assert_response :success
@@ -201,7 +198,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "archive audit digest matches downloaded bytes" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get bundle_path
 
       assert_response :success
@@ -217,7 +214,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "archive audit identifies actor roles and request" do
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       get bundle_path
 
       assert_response :success
@@ -225,7 +222,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
       event = single_event
 
       assert_equal @user.username, event.fetch("actor")
-      assert_equal ["security_admin"], event.fetch("roles")
+      assert_equal [ "security_admin" ], event.fetch("roles")
 
       assert_equal response.headers["X-Request-Id"],
                    event.fetch("request_id")
@@ -233,7 +230,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "archive audit excludes confidential record contents" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get bundle_path
 
       assert_response :success
@@ -251,7 +248,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   # ==========================================================
 
   test "invalid section produces rejected audit event" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("confidential-invalid-section")
 
       assert_response :bad_request
@@ -273,7 +270,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "oversized archive produces failed audit event" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       failing_constructor = lambda do |*args, **kwargs|
         raise Bundle::BundleTooLarge,
               "confidential-internal-error"
@@ -304,7 +301,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "denied CSV request produces no generated audit event" do
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       get csv_path("policies")
 
       assert_redirected_to root_path
@@ -314,7 +311,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "denied archive request produces no generated audit event" do
-    as_roles([:infrastructure_admin]) do
+    as_roles([ :infrastructure_admin ]) do
       get bundle_path
 
       assert_redirected_to root_path
@@ -338,7 +335,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   # ==========================================================
 
   test "downloaded policy CSV neutralises formula injection" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("policies")
 
       assert_response :success
@@ -350,7 +347,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "downloaded legal hold CSV neutralises formula injection" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get csv_path("legal_holds")
 
       assert_response :success
@@ -362,7 +359,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "downloaded archive contains neutralised policy name" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get bundle_path
 
       assert_response :success
@@ -379,7 +376,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "downloaded archive contains neutralised legal hold reason" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get bundle_path
 
       assert_response :success
@@ -396,7 +393,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "downloaded archive excludes notification recipient" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get bundle_path
 
       assert_response :success
@@ -412,7 +409,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "archive verification succeeds after CSV sanitisation" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get bundle_path
 
       assert_response :success
@@ -427,7 +424,7 @@ class NotificationGovernanceEvidenceAccountabilityTest <
   end
 
   test "populated evidence records remain unchanged after downloads" do
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       before_policy = @policy.attributes
       before_hold = @hold.attributes
       before_notification = @notification.attributes

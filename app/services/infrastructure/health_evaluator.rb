@@ -40,11 +40,11 @@ module Infrastructure
         latency = latest.icmp_response_ms
         status = if latency && latency >= CRITICAL_LATENCY_MS
                    "Critical"
-                 elsif latency && latency >= WARNING_LATENCY_MS
+        elsif latency && latency >= WARNING_LATENCY_MS
                    "Warning"
-                 else
+        else
                    "Healthy"
-                 end
+        end
         reason = status == "Healthy" ? "Latest ICMP check successful" : "ICMP latency threshold exceeded"
         result(status, reason, latency_ms: latency, last_checked_at: latest.checked_at)
       when "Unreachable"

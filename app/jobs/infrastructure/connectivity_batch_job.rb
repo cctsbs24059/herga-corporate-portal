@@ -144,7 +144,7 @@ module Infrastructure
           "#{e.message}"
         )
 
-        return
+        nil
 
       rescue StandardError => e
         Rails.logger.error(

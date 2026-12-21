@@ -51,7 +51,7 @@ class ExtendInfrastructureDirectoryIdentity < ActiveRecord::Migration[8.1]
                   }
 
     add_index :infrastructure_assets,
-              [:directory_domain_id, :ad_object_sid],
+              [ :directory_domain_id, :ad_object_sid ],
               unique: true,
               where: "directory_domain_id IS NOT NULL AND ad_object_sid IS NOT NULL",
               name: "idx_infra_assets_domain_sid"

@@ -5,10 +5,10 @@ module Grc
     LOCK_KEY = 9_202_612_040
 
     LINKS = {
-      "ci" => [CmdbConfigurationItem, GrcRiskConfigurationItem, :cmdb_configuration_item],
-      "service" => [CmdbBusinessService, GrcRiskBusinessService, :cmdb_business_service],
-      "ticket" => [ItsmTicket, GrcRiskTicket, :itsm_ticket],
-      "change" => [ChangeRequest, GrcRiskChange, :change_request]
+      "ci" => [ CmdbConfigurationItem, GrcRiskConfigurationItem, :cmdb_configuration_item ],
+      "service" => [ CmdbBusinessService, GrcRiskBusinessService, :cmdb_business_service ],
+      "ticket" => [ ItsmTicket, GrcRiskTicket, :itsm_ticket ],
+      "change" => [ ChangeRequest, GrcRiskChange, :change_request ]
     }.freeze
 
     def initialize(actor:, roles:)
@@ -261,8 +261,8 @@ module Grc
         assessment = require_assessment!(risk)
         require_current_assessment!(risk, assessment)
 
-        if [risk.owner_id, risk.registered_by_id,
-            assessment.assessed_by_id].include?(@actor.id)
+        if [ risk.owner_id, risk.registered_by_id,
+            assessment.assessed_by_id ].include?(@actor.id)
           raise AccessDenied, "Independent closure is required"
         end
 

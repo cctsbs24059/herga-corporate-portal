@@ -2,7 +2,7 @@
 
 module Infrastructure
   module AvailabilityPolicy
-    WORKSTATIONS = ["Windows Workstation", "Linux Workstation", "macOS Workstation"].freeze
+    WORKSTATIONS = [ "Windows Workstation", "Linux Workstation", "macOS Workstation" ].freeze
     OVERRIDES = %w[Inherit Enabled Excluded].freeze
 
     def self.eligible?(asset)

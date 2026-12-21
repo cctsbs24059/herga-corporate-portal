@@ -172,7 +172,7 @@ class DirectoryDomain < ApplicationRecord
 
   def ancestor_domains
     ancestors = []
-    visited = [id].compact
+    visited = [ id ].compact
 
     current = parent_domain
 
@@ -198,7 +198,7 @@ class DirectoryDomain < ApplicationRecord
   end
 
   def hierarchy_path
-    (ancestor_domains.reverse + [self])
+    (ancestor_domains.reverse + [ self ])
       .map(&:dns_name)
       .join(" > ")
   end

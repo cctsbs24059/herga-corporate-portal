@@ -1,8 +1,8 @@
 class CreateUsers < ActiveRecord::Migration[8.1]
-# Stores application identity information for AD users.
-#
-# No password column is created because passwords are
-# validated by Active Directory, not PostgreSQL.
+  # Stores application identity information for AD users.
+  #
+  # No password column is created because passwords are
+  # validated by Active Directory, not PostgreSQL.
   def change
     create_table :users do |t|
       t.string :username, null: false

@@ -19,7 +19,7 @@ class CreateEnterpriseSecurityCompliance < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_security_baselines,
-      [:code, :version], unique: true,
+      [ :code, :version ], unique: true,
       name: "idx_cyber_baseline_version"
 
     add_index :cyber_security_baselines, :code,
@@ -58,7 +58,7 @@ class CreateEnterpriseSecurityCompliance < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_compliance_rules,
-      [:cyber_security_baseline_id, :code],
+      [ :cyber_security_baseline_id, :code ],
       unique: true, name: "idx_cyber_rule_code"
 
     add_check_constraint :cyber_compliance_rules,
@@ -115,9 +115,9 @@ class CreateEnterpriseSecurityCompliance < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_compliance_results,
-      [:cyber_compliance_run_id,
+      [ :cyber_compliance_run_id,
        :cyber_compliance_rule_id,
-       :infrastructure_configuration_resource_id],
+       :infrastructure_configuration_resource_id ],
       unique: true, name: "idx_cyber_result_unique"
 
     add_check_constraint :cyber_compliance_results,

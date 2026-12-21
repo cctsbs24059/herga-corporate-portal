@@ -190,8 +190,8 @@ class InfrastructureAssetsController < ApplicationController
     end
 
     @total_count = assets.count
-    @total_pages = [(@total_count.to_f / PER_PAGE).ceil, 1].max
-    @page = [[params[:page].to_i, 1].max, @total_pages].min
+    @total_pages = [ (@total_count.to_f / PER_PAGE).ceil, 1 ].max
+    @page = [ [ params[:page].to_i, 1 ].max, @total_pages ].min
 
     @assets = assets.ordered
                     .limit(PER_PAGE)
@@ -256,7 +256,7 @@ class InfrastructureAssetsController < ApplicationController
 
   # Phase 2D.8.2.1 - Time-filtered per-asset monitoring history.
   def history
-    @period_days = [1, 7, 30].include?(params[:period].to_i) ? params[:period].to_i : 7
+    @period_days = [ 1, 7, 30 ].include?(params[:period].to_i) ? params[:period].to_i : 7
     @period_end = Time.current
     @period_start = @period_end - @period_days.days
 
@@ -285,8 +285,8 @@ class InfrastructureAssetsController < ApplicationController
     ].max
 
     @per_page = 25
-    @total_pages = [(@total_checks.to_f / @per_page).ceil, 1].max
-    @page = [[params[:page].to_i, 1].max, @total_pages].min
+    @total_pages = [ (@total_checks.to_f / @per_page).ceil, 1 ].max
+    @page = [ [ params[:page].to_i, 1 ].max, @total_pages ].min
     @connectivity_results = results.order(checked_at: :desc, id: :desc)
       .limit(@per_page).offset((@page - 1) * @per_page)
   end
@@ -308,7 +308,7 @@ class InfrastructureAssetsController < ApplicationController
   end
 
   def edit
-    return if manual_asset?
+    nil if manual_asset?
   end
 
   def update

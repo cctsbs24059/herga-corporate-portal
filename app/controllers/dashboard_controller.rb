@@ -8,11 +8,9 @@
 # authorisation are inherited from ApplicationController.
 
 class DashboardController < ApplicationController
-
   # GET /
   # GET /dashboard
   def index
-
     # Corporate dashboard heading.
     @heading = "HERGA Corporate Portal"
 
@@ -265,7 +263,5 @@ class DashboardController < ApplicationController
         status: "Planned"
       }
     ]
-
   end
-
 end

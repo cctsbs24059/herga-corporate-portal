@@ -333,7 +333,7 @@ class Infrastructure::StaleMonitoringRunRecoveryIntegrationTest < ActiveSupport:
 
     @created_job_ids << job.id
 
-    [run, job]
+    [ run, job ]
   end
 
   # ---------------------------------------------------------

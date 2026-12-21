@@ -25,7 +25,6 @@ require "securerandom"
 # ============================================================
 
 class InfrastructureNotificationDeliveryJobTest < ActiveSupport::TestCase
-
   setup do
     @now = Time.current
     @job = Infrastructure::NotificationDeliveryJob.new
@@ -523,5 +522,4 @@ class InfrastructureNotificationDeliveryJobTest < ActiveSupport::TestCase
       ENV[name] = original
     end
   end
-
 end
