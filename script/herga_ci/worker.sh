@@ -94,7 +94,12 @@ else
   mapfile -d '' -t files < <(find test/system -type f -name '*_test.rb' -print0 | LC_ALL=C sort -z)
   [[ ${#files[@]} -gt 0 ]] || { echo 'BLOCKING: no committed system tests; review coverage'; exit 1; }
 fi
-"$RUBY_BIN" -S bundle exec "$RUBY_BIN" bin/rails test "${files[@]}" 2>&1 | tee "$W/ci_test.log"
+if [[ "$MODE" == system-test ]]; then
+  "$RUBY_BIN" -S bundle exec "$RUBY_BIN" "$APP/script/herga_ci/chrome_session_isolation.rb" verify | tee "$W/chrome_session_isolation.log"
+  "$RUBY_BIN" -S bundle exec "$RUBY_BIN" -r "$APP/script/herga_ci/chrome_session_reset.rb" bin/rails test "${files[@]}" 2>&1 | tee "$W/ci_test.log"
+else
+  "$RUBY_BIN" -S bundle exec "$RUBY_BIN" bin/rails test "${files[@]}" 2>&1 | tee "$W/ci_test.log"
+fi
 python3 - "$W/ci_test.log" <<'PY'
 import sys,re,pathlib
 s=pathlib.Path(sys.argv[1]).read_text(errors='replace')

@@ -118,6 +118,9 @@
     "config/initializers/herga_test_database_guard.rb": "7f5eb1b63659dd0f8418d300ffa847df93dbd8c00870b7fb1ae440f752623c05",
     "db/queue_schema.rb": "d4dc9472d3f4d6d92abedd2a01d3835ef2a36dd95d436ee87ab2a10b19a841e5",
     "db/schema.rb": "f0cf240c6d4304ae3d05ff1955ead43051ec81061d2cdd13264fb9eb96090ef9",
+    "script/herga_ci/chrome_session_isolation.rb": "7fd92bd70ed96d16013be40a94b28ca616cdef69115596c4ed54a4dc04889258",
+    "script/herga_ci/chrome_session_reset.rb": "87a9be18d58c45602a5d091cbdd34eeca3c2c3930d2291fb1f6156a663e843c1",
+    "script/herga_ci/worker.sh": "230d3541a22356d12d57eb7067e214940325c0efa94c3e7e9bcd8bf05a7e6d57",
     "test/support/herga_fixture_integrity.rb": "6c2efa8910b5838124d1ec5775a4b974e499f946cc4095837c82c2aa0b9f1c70",
     "test/test_helper.rb": "0e6fdc8f258810736a5d04d4c30296f845717f73d420f50d391c05b56397ce18"
   }
