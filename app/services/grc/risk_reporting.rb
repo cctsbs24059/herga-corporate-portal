@@ -27,14 +27,14 @@ module Grc
 
       risks.each do |risk|
         assessment = risk.grc_risk_assessments.max_by do |item|
-          [item.assessed_at, item.id]
+          [ item.assessed_at, item.id ]
         end
 
         if assessment && risk.assessment_current?
           distribution[assessment.residual_level] += 1
 
           heatmap[
-            [assessment.residual_likelihood, assessment.residual_impact]
+            [ assessment.residual_likelihood, assessment.residual_impact ]
           ] += 1
 
           appetite = appetites[risk.grc_risk_category_id]

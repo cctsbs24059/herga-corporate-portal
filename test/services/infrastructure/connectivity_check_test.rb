@@ -220,7 +220,7 @@ class Infrastructure::ConnectivityCheckTest < ActiveSupport::TestCase
   # ----------------------------------------------------------
 
   def perform_check(run:, token:)
-    Resolv.stub(:getaddresses, ["192.0.2.10"]) do
+    Resolv.stub(:getaddresses, [ "192.0.2.10" ]) do
       Open3.stub(
         :capture3,
         [

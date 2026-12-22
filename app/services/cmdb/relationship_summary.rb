@@ -64,7 +64,7 @@ module Cmdb
       exceptions = result.fetch(:exceptions)
 
       exceptions.group_by do |entry|
-        [entry.fetch(:reason), entry.fetch(:rule)]
+        [ entry.fetch(:reason), entry.fetch(:rule) ]
       end.sort.each do |(reason, rule), entries|
         puts "#{reason} | #{rule}: #{entries.size}"
       end

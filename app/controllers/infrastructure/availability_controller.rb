@@ -32,6 +32,8 @@ module Infrastructure
         assets = assets.where("hostname ILIKE :q OR fqdn ILIKE :q OR ip_address ILIKE :q", q: pattern)
       end
 
+      @excluded_scope_assets = assets.count - Infrastructure::AvailabilityPolicy.scope(assets).count
+      assets = Infrastructure::AvailabilityPolicy.scope(assets)
       all_assets = assets.select(:id, :hostname, :fqdn, :environment, :asset_type, :status).to_a
       ids = all_assets.map(&:id)
       @stats = {}
@@ -39,7 +41,7 @@ module Infrastructure
 
       if ids.any?
         relation = InfrastructureConnectivityResult.where(
-          infrastructure_asset_id: ids, checked_at: @period_start..@period_end
+          infrastructure_asset_id: ids, checked_at: @period_start..@period_end, availability_eligible: true
         )
         rows = relation.group(:infrastructure_asset_id).pluck(
           :infrastructure_asset_id,
@@ -65,7 +67,7 @@ module Infrastructure
       previous_start = @period_start - @period_days.days
       previous_rows = if ids.any?
         InfrastructureConnectivityResult
-          .where(infrastructure_asset_id: ids)
+          .where(infrastructure_asset_id: ids, availability_eligible: true)
           .where("checked_at >= ? AND checked_at < ?", previous_start, @period_start)
           .group(:infrastructure_asset_id)
           .pluck(
@@ -114,7 +116,7 @@ module Infrastructure
       @breached_assets = all_assets.select do |asset|
         risk_for(@stats.fetch(asset.id, @empty_stats)) == "below"
       end.sort_by do |asset|
-        [@stats.fetch(asset.id, @empty_stats)[:availability], asset.hostname, asset.id]
+        [ @stats.fetch(asset.id, @empty_stats)[:availability], asset.hostname, asset.id ]
       end
       @new_breaches = @breached_assets.select do |asset|
         prior = @previous_stats[asset.id]
@@ -123,20 +125,20 @@ module Infrastructure
 
       @asset_rows = if @risk_filter == "all"
                       all_assets
-                    else
+      else
                       all_assets.select { |asset| risk_for(@stats.fetch(asset.id, @empty_stats)) == @risk_filter }
-                    end
+      end
 
       # Lowest measured availability first, no determinate data last.
       @asset_rows.sort_by! do |asset|
         stat = @stats.fetch(asset.id, @empty_stats)
-        [stat[:availability].nil? ? 1 : 0, stat[:availability] || 0.0,
-         -stat[:unreachable], asset.hostname, asset.id]
+        [ stat[:availability].nil? ? 1 : 0, stat[:availability] || 0.0,
+         -stat[:unreachable], asset.hostname, asset.id ]
       end
 
       @total_assets = @asset_rows.size
-      @total_pages = [(@total_assets.to_f / PER_PAGE).ceil, 1].max
-      @page = [[params[:page].to_i, 1].max, @total_pages].min
+      @total_pages = [ (@total_assets.to_f / PER_PAGE).ceil, 1 ].max
+      @page = [ [ params[:page].to_i, 1 ].max, @total_pages ].min
       @display_assets = @asset_rows.slice((@page - 1) * PER_PAGE, PER_PAGE) || []
 
       respond_to do |format|
@@ -166,16 +168,16 @@ module Infrastructure
 
     def export_csv
       CSV.generate(headers: true) do |csv|
-        csv << ["Asset ID", "Hostname", "FQDN", "Environment", "Asset Type", "Lifecycle Status",
+        csv << [ "Asset ID", "Hostname", "FQDN", "Environment", "Asset Type", "Lifecycle Status",
                 "Period Start (UTC)", "Period End (UTC)", "Threshold (%)", "Threshold Result",
                 "Availability (%)", "Total Checks", "Reachable", "Unreachable", "Unknown",
                 "Determinate Checks", "Average ICMP Latency (ms)",
-                "Previous Period Availability (%)", "Availability Change (pp)", "New Threshold Breach"]
+                "Previous Period Availability (%)", "Availability Change (pp)", "New Threshold Breach" ]
 
         # CSV exports the full filtered ranking, not only the visible page.
         @asset_rows.each do |asset|
           stat = @stats.fetch(asset.id, @empty_stats)
-          csv << [asset.id, csv_safe(asset.hostname), csv_safe(asset.fqdn),
+          csv << [ asset.id, csv_safe(asset.hostname), csv_safe(asset.fqdn),
                   csv_safe(asset.environment), csv_safe(asset.asset_type), csv_safe(asset.status),
                   @period_start.utc.iso8601, @period_end.utc.iso8601, @threshold,
                   risk_for(stat), stat[:availability], stat[:total], stat[:reachable],
@@ -184,7 +186,7 @@ module Infrastructure
                   @previous_stats[asset.id],
                   (stat[:availability] && @previous_stats[asset.id] ?
                     (stat[:availability] - @previous_stats[asset.id]).round(2) : nil),
-                  @new_breaches.any? { |breach| breach.id == asset.id } ? "Yes" : "No"]
+                  @new_breaches.any? { |breach| breach.id == asset.id } ? "Yes" : "No" ]
         end
       end
     end

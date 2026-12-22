@@ -58,7 +58,6 @@ applications = [
 
 # Create or update the application records.
 applications.each do |attributes|
-
   # Find an existing record by name.
   # If it does not exist, initialise a new record.
   application = PortalApplication.find_or_initialize_by(
@@ -67,7 +66,6 @@ applications.each do |attributes|
 
   # Apply the application attributes and save.
   application.update!(attributes)
-
 end
 
 # Display confirmation in the terminal.

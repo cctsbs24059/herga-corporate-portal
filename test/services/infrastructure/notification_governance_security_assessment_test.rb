@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 require "test_helper"
 
 module Infrastructure
@@ -9,8 +10,8 @@ module Infrastructure
       assert_equal false, result[:disposal_enabled]
       assert_kind_of Integer, result[:policy_count]
       assert_kind_of Integer, result[:active_hold_count]
-      assert_includes [true, false], result[:retention_audit_trigger_enabled]
-      assert_includes [true, false], result[:legal_hold_audit_trigger_enabled]
+      assert_includes [ true, false ], result[:retention_audit_trigger_enabled]
+      assert_includes [ true, false ], result[:legal_hold_audit_trigger_enabled]
     end
 
     test "assessment does not create or delete governance records" do

@@ -53,7 +53,7 @@ class AddGroupDiscoveryToDirectoryDiscoveryRuns < ActiveRecord::Migration[8.1]
                             name: "chk_directory_runs_type"
 
     add_check_constraint TABLE,
-                         type_expression(ORIGINAL_TYPES + ["Groups"]),
+                         type_expression(ORIGINAL_TYPES + [ "Groups" ]),
                          name: "chk_directory_runs_type"
 
     remove_check_constraint TABLE,
@@ -78,7 +78,7 @@ class AddGroupDiscoveryToDirectoryDiscoveryRuns < ActiveRecord::Migration[8.1]
     execute "LOCK TABLE directory_discovery_runs IN ACCESS EXCLUSIVE MODE"
     execute "LOCK TABLE directory_group_memberships IN ACCESS EXCLUSIVE MODE"
 
-    conditions = ["discovery_type = 'Groups'"]
+    conditions = [ "discovery_type = 'Groups'" ]
 
     conditions.concat(
       GROUP_COUNTERS.map do |attribute|

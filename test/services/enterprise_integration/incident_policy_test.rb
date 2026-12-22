@@ -47,25 +47,25 @@ module EnterpriseIntegration
     end
 
     test "related tickets require correlation review" do
-      result = assess(candidate_ticket_ids: [4, 7])
+      result = assess(candidate_ticket_ids: [ 4, 7 ])
 
       assert_equal "CorrelationReview", result[:decision]
-      assert_equal [4, 7], result[:candidate_ticket_ids]
+      assert_equal [ 4, 7 ], result[:candidate_ticket_ids]
     end
 
     test "existing escalation prevents unreviewed proposal" do
-      result = assess(existing_escalation_ticket_ids: [4])
+      result = assess(existing_escalation_ticket_ids: [ 4 ])
 
       assert_equal "CorrelationReview", result[:decision]
     end
 
     test "candidate ticket identifiers are deduplicated" do
       result = assess(
-        candidate_ticket_ids: [4, 7],
-        existing_escalation_ticket_ids: [4, 9]
+        candidate_ticket_ids: [ 4, 7 ],
+        existing_escalation_ticket_ids: [ 4, 9 ]
       )
 
-      assert_equal [4, 7, 9],
+      assert_equal [ 4, 7, 9 ],
         result[:candidate_ticket_ids]
     end
 

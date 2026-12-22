@@ -24,7 +24,7 @@ module EnterpriseMonitoring
       }
     }.freeze
 
-    WINDOWS = [1, 7, 30].freeze
+    WINDOWS = [ 1, 7, 30 ].freeze
 
     COLLECTION_INTERVAL = 300
     COMPLIANCE_OBJECTIVE = 99.0
@@ -121,12 +121,12 @@ module EnterpriseMonitoring
           observed_at: @start...@now
         ).order(:observed_at, :id).to_a.select do |sample|
           execution_keys[
-            [sample.collector_code, sample.execution_id]
+            [ sample.collector_code, sample.execution_id ]
           ] == sample.source_sha256
         end
 
         groups = samples.group_by do |sample|
-          [sample.metric_name, sample.dimension.to_s]
+          [ sample.metric_name, sample.dimension.to_s ]
         end
 
         groups.each do |identity, observations|
@@ -145,7 +145,7 @@ module EnterpriseMonitoring
           points = valid.group_by do |sample|
             slot_for(sample.observed_at)
           end.values.map do |group|
-            group.max_by { |sample| [sample.observed_at, sample.id] }
+            group.max_by { |sample| [ sample.observed_at, sample.id ] }
           end.sort_by(&:observed_at)
 
           values = points.map { |sample| sample.metric_value.to_f }
@@ -188,8 +188,6 @@ module EnterpriseMonitoring
               }
             end
           )
-
-
         end
       end
 
@@ -295,8 +293,8 @@ module EnterpriseMonitoring
 
       result.merge(
         classification: "Indicative forecast",
-        days_to_critical: [(95.0 - latest) / slope, 0].max,
-        days_to_full: [(100.0 - latest) / slope, 0].max
+        days_to_critical: [ (95.0 - latest) / slope, 0 ].max,
+        days_to_full: [ (100.0 - latest) / slope, 0 ].max
       )
     end
 
@@ -333,7 +331,7 @@ module EnterpriseMonitoring
         observed_at: forecast_start...@now
       ).order(:observed_at, :id).to_a.select do |sample|
         execution_keys[
-          [sample.collector_code, sample.execution_id]
+          [ sample.collector_code, sample.execution_id ]
         ] == sample.source_sha256 &&
           sample.metric_value.to_f.finite? &&
           sample.metric_value.to_f.between?(0, 100)
@@ -344,7 +342,7 @@ module EnterpriseMonitoring
           ((sample.observed_at - forecast_start) /
             COLLECTION_INTERVAL).floor
         end.values.map do |group|
-          group.max_by { |sample| [sample.observed_at, sample.id] }
+          group.max_by { |sample| [ sample.observed_at, sample.id ] }
         end.sort_by(&:observed_at)
 
         {
@@ -357,7 +355,7 @@ module EnterpriseMonitoring
         }.merge(
           self.class.forecast(
             points.map do |sample|
-              [sample.observed_at, sample.metric_value.to_f]
+              [ sample.observed_at, sample.metric_value.to_f ]
             end
           )
         )

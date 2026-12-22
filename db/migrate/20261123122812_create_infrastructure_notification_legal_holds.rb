@@ -18,7 +18,7 @@ class CreateInfrastructureNotificationLegalHolds < ActiveRecord::Migration[8.1]
     add_index :infrastructure_notification_legal_holds, :reference, unique: true,
               name: "idx_herga_legal_holds_reference"
     add_index :infrastructure_notification_legal_holds,
-              [:infrastructure_notification_id, :released_at],
+              [ :infrastructure_notification_id, :released_at ],
               name: "idx_herga_legal_holds_active"
     add_check_constraint :infrastructure_notification_legal_holds,
                          "(released_at IS NULL AND released_by IS NULL) OR (released_at IS NOT NULL AND released_by IS NOT NULL)",

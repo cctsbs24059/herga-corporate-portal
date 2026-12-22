@@ -442,7 +442,7 @@ class Infrastructure::MonitoringConcurrencyTest < ActiveSupport::TestCase
       true
     end
 
-    Resolv.stub(:getaddresses, ["192.0.2.10"]) do
+    Resolv.stub(:getaddresses, [ "192.0.2.10" ]) do
       Open3.stub(
         :capture3,
         [

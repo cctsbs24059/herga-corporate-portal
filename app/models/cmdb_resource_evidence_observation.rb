@@ -12,7 +12,7 @@ class CmdbResourceEvidenceObservation < ApplicationRecord
 
   validates :verification_status,
     inclusion: {
-      in: ["AuthenticatedPendingVerification"]
+      in: [ "AuthenticatedPendingVerification" ]
     }
 
   validates :cmdb_source_reference_id,

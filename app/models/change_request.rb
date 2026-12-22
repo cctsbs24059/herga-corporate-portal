@@ -1,5 +1,4 @@
 class ChangeRequest < ApplicationRecord
-
   belongs_to :change_maintenance_window, optional: true
 
   has_many :change_implementation_records,

@@ -44,4 +44,3 @@ class CreateInfrastructureAssets < ActiveRecord::Migration[8.1]
               name: "index_infrastructure_assets_on_lower_fqdn"
   end
 end
-

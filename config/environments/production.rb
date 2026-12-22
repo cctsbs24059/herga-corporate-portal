@@ -1,7 +1,6 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
-
   # HERGA private-network deployment configuration.
   config.force_ssl = ENV["HERGA_FORCE_SSL"] == "true"
 

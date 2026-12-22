@@ -18,6 +18,8 @@
 <div class="container-fluid"
      style="background:#f5f7fb;min-height:100vh;padding:24px 28px;">
 
+  <div class="alert alert-info"><strong><%= @excluded_assets %></strong> non-retired assets excluded by the current availability policy. Current incident and alert indicators omit policy-excluded availability sources; historical totals remain retained.</div>
+
   <%# ==================== PAGE HEADER ==================== %>
 
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3"
@@ -711,6 +713,7 @@
               <td style="padding:13px;">
                 <%= run.processed_assets %> /
                 <%= run.total_assets %>
+                <small class="d-block text-muted"><%= run.skipped_assets %> policy skipped</small>
               </td>
 
               <td style="padding:13px;">

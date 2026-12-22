@@ -27,7 +27,6 @@
 
 module Admin
   class PortalApplicationsController < ApplicationController
-
     # ============================================================
     # AUTHORIZATION
     # ============================================================
@@ -159,6 +158,5 @@ module Admin
         :position
       )
     end
-
   end
 end

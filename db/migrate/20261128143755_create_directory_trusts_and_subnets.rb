@@ -151,7 +151,7 @@ class CreateDirectoryTrustsAndSubnets < ActiveRecord::Migration[8.1]
     end
 
     add_index :directory_subnets,
-              [:directory_forest_id, :network],
+              [ :directory_forest_id, :network ],
               unique: true,
               name: "idx_directory_subnets_forest_network"
 

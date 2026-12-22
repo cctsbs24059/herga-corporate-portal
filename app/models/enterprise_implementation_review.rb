@@ -36,7 +36,7 @@ class EnterpriseImplementationReview < ApplicationRecord
   private
 
   def validate_subject
-    unless [change_request, enterprise_release].compact.size == 1
+    unless [ change_request, enterprise_release ].compact.size == 1
       errors.add(:base, "Exactly one review subject is required")
       return
     end

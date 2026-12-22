@@ -229,7 +229,7 @@ module ActiveDirectory
 
       subauthorities = raw.byteslice(8, count * 4).unpack("V*")
 
-      ["S", revision, authority, *subauthorities].join("-")
+      [ "S", revision, authority, *subauthorities ].join("-")
     end
   end
 end

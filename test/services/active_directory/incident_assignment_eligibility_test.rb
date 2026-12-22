@@ -25,7 +25,7 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
 
     @entry = FakeEntry.new(
       "CN=Test User,DC=herga,DC=net",
-      ["512"]
+      [ "512" ]
     )
   end
 
@@ -34,38 +34,38 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
   # ----------------------------------------------------------
 
   test "portal administrator is eligible" do
-    with_directory_roles([:portal_admin]) do
+    with_directory_roles([ :portal_admin ]) do
       assert Service.eligible?(@user)
     end
   end
 
   test "infrastructure administrator is eligible without local admin flag" do
-    with_directory_roles([:infrastructure_admin]) do
+    with_directory_roles([ :infrastructure_admin ]) do
       assert Service.eligible?(@user)
     end
   end
 
   test "security administrator is not eligible" do
-    with_directory_roles([:security_admin]) do
+    with_directory_roles([ :security_admin ]) do
       refute Service.eligible?(@user)
     end
   end
 
   test "auditor is not eligible" do
-    with_directory_roles([:auditor]) do
+    with_directory_roles([ :auditor ]) do
       refute Service.eligible?(@user)
     end
   end
 
   test "employee is not eligible" do
-    with_directory_roles([:employee]) do
+    with_directory_roles([ :employee ]) do
       refute Service.eligible?(@user)
     end
   end
 
   test "multiple roles grant assignment eligibility" do
     with_directory_roles(
-      [:infrastructure_admin, :auditor]
+      [ :infrastructure_admin, :auditor ]
     ) do
       assert Service.eligible?(@user)
     end
@@ -74,7 +74,7 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
   test "stale local administrator flag does not grant eligibility" do
     @user.admin = true
 
-    with_directory_roles([:employee]) do
+    with_directory_roles([ :employee ]) do
       refute Service.eligible?(@user)
     end
   end
@@ -96,7 +96,7 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
   end
 
   test "unknown role denies eligibility" do
-    with_directory_roles([:unknown_role]) do
+    with_directory_roles([ :unknown_role ]) do
       refute Service.eligible?(@user)
     end
   end
@@ -145,7 +145,7 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
     end
 
     with_service_credentials do
-      User.stub(:order, [@user]) do
+      User.stub(:order, [ @user ]) do
         ActiveDirectoryAuthenticator.stub(
           :with_connection,
           invalid_connection
@@ -195,7 +195,7 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
     employee =
       FakeUser.new(2, "employee.user", true)
 
-    users = [infrastructure_user, employee]
+    users = [ infrastructure_user, employee ]
 
     connection_count = 0
 
@@ -205,16 +205,16 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
     end
 
     lookup = lambda do |_ldap, username|
-      FakeEntry.new(username, ["512"])
+      FakeEntry.new(username, [ "512" ])
     end
 
     resolver = lambda do |ldap:, user_dn:|
       assert_equal @ldap, ldap
 
       if user_dn == "infrastructure.user"
-        [:infrastructure_admin]
+        [ :infrastructure_admin ]
       else
-        [:employee]
+        [ :employee ]
       end
     end
 
@@ -233,7 +233,7 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
               resolver
             ) do
               assert_equal(
-                [infrastructure_user],
+                [ infrastructure_user ],
                 Service.candidates
               )
 
@@ -252,12 +252,12 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
     ]
 
     lookup = lambda do |_ldap, username|
-      FakeEntry.new(username, ["512"])
+      FakeEntry.new(username, [ "512" ])
     end
 
     resolver = lambda do |ldap:, user_dn:|
       user_dn == "first.user" ?
-        [:infrastructure_admin] : nil
+        [ :infrastructure_admin ] : nil
     end
 
     with_service_credentials do
@@ -290,18 +290,18 @@ class IncidentAssignmentEligibilityTest < ActiveSupport::TestCase
   # ----------------------------------------------------------
 
   test "disabled candidate is excluded even with administrator roles" do
-    @entry.useraccountcontrol = ["514"]
-    with_directory_roles([:portal_admin]) do
+    @entry.useraccountcontrol = [ "514" ]
+    with_directory_roles([ :portal_admin ]) do
       refute Service.eligible?(@user)
-      User.stub(:order, [@user]) { assert_equal [], Service.candidates }
+      User.stub(:order, [ @user ]) { assert_equal [], Service.candidates }
     end
   end
 
   test "missing account status withholds candidate list" do
     @entry.useraccountcontrol = []
-    with_directory_roles([:portal_admin]) do
+    with_directory_roles([ :portal_admin ]) do
       refute Service.eligible?(@user)
-      User.stub(:order, [@user]) { assert_nil Service.candidates }
+      User.stub(:order, [ @user ]) { assert_nil Service.candidates }
     end
   end
 

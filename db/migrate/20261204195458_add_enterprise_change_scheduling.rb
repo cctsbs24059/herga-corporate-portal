@@ -12,7 +12,7 @@ class AddEnterpriseChangeScheduling < ActiveRecord::Migration[8.1]
     end
 
     add_index :change_maintenance_windows,
-      [:window_type, :starts_at, :ends_at],
+      [ :window_type, :starts_at, :ends_at ],
       name: "idx_change_window_period"
 
     add_check_constraint :change_maintenance_windows,
@@ -44,7 +44,7 @@ class AddEnterpriseChangeScheduling < ActiveRecord::Migration[8.1]
       name: "chk_change_implementation_operation"
 
     add_index :change_implementation_records,
-      [:change_request_id, :occurred_at],
+      [ :change_request_id, :occurred_at ],
       name: "idx_change_implementation_history"
 
     remove_check_constraint :change_requests,

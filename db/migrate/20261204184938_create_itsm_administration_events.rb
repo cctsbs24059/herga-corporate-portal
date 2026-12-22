@@ -18,7 +18,7 @@ class CreateItsmAdministrationEvents < ActiveRecord::Migration[8.1]
     end
 
     add_index :itsm_administration_events,
-              [:subject_type, :subject_id],
+              [ :subject_type, :subject_id ],
               name: "idx_itsm_admin_subject"
 
     add_index :itsm_administration_events, :occurred_at
@@ -32,7 +32,7 @@ class CreateItsmAdministrationEvents < ActiveRecord::Migration[8.1]
                          name: "chk_itsm_admin_subject_type"
 
     add_index :itsm_sla_policies,
-              [:ticket_type, :priority],
+              [ :ticket_type, :priority ],
               unique: true,
               where: "active = TRUE",
               name: "idx_itsm_unique_active_sla"

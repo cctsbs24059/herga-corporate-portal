@@ -79,7 +79,6 @@ module Cybersecurity
 
         CyberSecurityBaseline.approved
           .where(code: baseline.code).lock.each do |old|
-
           old.update!(status: "Retired")
 
           event!(old, "BaselineRetired",
@@ -131,7 +130,6 @@ module Cybersecurity
           InfrastructureConfigurationResource
             .where(resource_type: rule.resource_type)
             .find_each do |resource|
-
             outcome = evaluate(rule, resource, now)
 
             run.cyber_compliance_results.create!(

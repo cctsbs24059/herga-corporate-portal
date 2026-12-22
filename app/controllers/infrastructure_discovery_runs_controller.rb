@@ -165,6 +165,6 @@ class InfrastructureDiscoveryRunsController < ApplicationController
 
     return 1 unless value.match?(/\A[0-9]{1,6}\z/)
 
-    [[value.to_i, 1].max, 10_000].min
+    [ [ value.to_i, 1 ].max, 10_000 ].min
   end
 end

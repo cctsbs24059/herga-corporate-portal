@@ -34,14 +34,12 @@ module EnterpriseMonitoring
       eligible_count = eligible.count
       covered_count = eligible.where(id: covered_ids.uniq).count
 
-      assets = InfrastructureAsset.active_assets
+      assets = InfrastructureAsset.active_assets.availability_eligible
 
       legacy_health = Hash.new(0)
 
       assets.each do |asset|
-        result = InfrastructureConnectivityResult.where(
-          infrastructure_asset_id: asset.id
-        ).order(checked_at: :desc, id: :desc).first
+        result = Infrastructure::AvailabilityPolicy.current_results(asset).order(checked_at: :desc, id: :desc).first
 
         status =
           if result.nil? || result.checked_at > now
@@ -73,7 +71,7 @@ module EnterpriseMonitoring
         legacy_connectivity_results: InfrastructureConnectivityResult.count,
         legacy_availability_assessments: InfrastructureAvailabilityAssessment.count,
         legacy_monitoring_runs: InfrastructureMonitoringRun.count,
-        legacy_unresolved_alerts: InfrastructureAvailabilityAlert.unresolved.count
+        legacy_unresolved_alerts: Infrastructure::AvailabilityPolicy.current_alerts.unresolved.count
       }
     end
   end

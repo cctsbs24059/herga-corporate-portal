@@ -213,9 +213,9 @@ class PortalRbacEnforcementTest < ActionDispatch::IntegrationTest
     sign_in @user
 
     resolved_roles =
-      if roles == [nil]
+      if roles == [ nil ]
         nil
-      elsif roles == [[]]
+      elsif roles == [ [] ]
         []
       else
         roles

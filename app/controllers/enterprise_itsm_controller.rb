@@ -3,7 +3,7 @@ class EnterpriseItsmController < ApplicationController
 
   before_action -> {
     require_portal_permission(:itsm_manage)
-  }, only: [:new_incident]
+  }, only: [ :new_incident ]
 
   rescue_from Itsm::AccessDenied do
     head :forbidden
@@ -58,8 +58,8 @@ class EnterpriseItsmController < ApplicationController
     end
 
     @total = scope.count
-    @pages = [(@total.to_f / PAGE_SIZE).ceil, 1].max
-    @page = params[:page].to_s.to_i.clamp(1, [@pages, 10000].min)
+    @pages = [ (@total.to_f / PAGE_SIZE).ceil, 1 ].max
+    @page = params[:page].to_s.to_i.clamp(1, [ @pages, 10000 ].min)
 
     @incidents = scope.order(opened_at: :desc, id: :desc)
                       .offset((@page - 1) * PAGE_SIZE)

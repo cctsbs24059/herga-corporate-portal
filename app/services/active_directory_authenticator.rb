@@ -4,7 +4,6 @@ require "net/ldap"
 require "openssl"
 
 class ActiveDirectoryAuthenticator
-
   # ==========================================================
   # ACTIVE DIRECTORY CONFIGURATION
   # ==========================================================
@@ -97,7 +96,7 @@ class ActiveDirectoryAuthenticator
 
   def self.ldap_hosts
     LDAP_SERVERS.map do |server|
-      [server, LDAP_PORT]
+      [ server, LDAP_PORT ]
     end
   end
 
@@ -182,7 +181,6 @@ class ActiveDirectoryAuthenticator
       username: "#{username}@#{DNS_DOMAIN}",
       password: password
     ) do |ldap|
-
       entry = find_user(ldap, username)
 
       next nil unless entry && account_enabled?(entry) == true
@@ -245,7 +243,6 @@ class ActiveDirectoryAuthenticator
       username: service_user,
       password: service_password
     ) do |ldap|
-
       entry = find_user(ldap, username)
 
       next nil unless entry && account_enabled?(entry) == true
@@ -370,7 +367,7 @@ class ActiveDirectoryAuthenticator
     entries = ldap.search(
       base: BASE_DN,
       filter: filter,
-      attributes: ["distinguishedName", "groupType"],
+      attributes: [ "distinguishedName", "groupType" ],
       size: 2
     )
 
@@ -399,7 +396,7 @@ class ActiveDirectoryAuthenticator
       base: user_dn,
       scope: Net::LDAP::SearchScope_BaseObject,
       filter: filter,
-      attributes: ["distinguishedName"],
+      attributes: [ "distinguishedName" ],
       size: 1
     )
 

@@ -96,13 +96,13 @@ module EnterpriseIntegration
 
     test "reporting preserves registered governance populations" do
       before = GrcIntelligence::MODELS.to_h do |name|
-        [name, name.constantize.count]
+        [ name, name.constantize.count ]
       end
 
       GrcIntelligence.call
 
       after = GrcIntelligence::MODELS.to_h do |name|
-        [name, name.constantize.count]
+        [ name, name.constantize.count ]
       end
 
       assert_equal before, after

@@ -29,7 +29,7 @@ class CreateEnterpriseItsmFoundation < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :itsm_group_memberships,
-              [:itsm_assignment_group_id, :user_id],
+              [ :itsm_assignment_group_id, :user_id ],
               unique: true, name: "idx_itsm_group_member"
 
     create_table :itsm_service_catalogue_items do |t|
@@ -73,8 +73,8 @@ class CreateEnterpriseItsmFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :itsm_tickets, :ticket_number, unique: true
-    add_index :itsm_tickets, [:ticket_type, :status]
-    add_index :itsm_tickets, [:status, :priority]
+    add_index :itsm_tickets, [ :ticket_type, :status ]
+    add_index :itsm_tickets, [ :status, :priority ]
     add_index :itsm_tickets, :opened_at
 
     create_table :itsm_incidents do |t|
@@ -166,7 +166,7 @@ class CreateEnterpriseItsmFoundation < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :itsm_ticket_cis,
-              [:itsm_ticket_id, :cmdb_configuration_item_id],
+              [ :itsm_ticket_id, :cmdb_configuration_item_id ],
               unique: true, name: "idx_itsm_ticket_ci"
 
     create_table :itsm_ticket_relationships do |t|
@@ -181,7 +181,7 @@ class CreateEnterpriseItsmFoundation < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :itsm_ticket_relationships,
-              [:source_ticket_id, :target_ticket_id, :relationship_type],
+              [ :source_ticket_id, :target_ticket_id, :relationship_type ],
               unique: true, name: "idx_itsm_ticket_relationship"
 
     create_table :itsm_sla_policies do |t|
@@ -207,7 +207,7 @@ class CreateEnterpriseItsmFoundation < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :itsm_sla_measurements,
-              [:itsm_ticket_id, :itsm_sla_policy_id, :metric],
+              [ :itsm_ticket_id, :itsm_sla_policy_id, :metric ],
               unique: true, name: "idx_itsm_sla_measurement"
 
     add_check_constraint :itsm_tickets,

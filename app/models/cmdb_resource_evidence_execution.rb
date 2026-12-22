@@ -22,7 +22,7 @@ class CmdbResourceEvidenceExecution < ApplicationRecord
     inclusion: { in: %w[Windows HyperV] }
 
   validates :schema_version,
-    inclusion: { in: [1] }
+    inclusion: { in: [ 1 ] }
 
   validates :raw_content, :observed_at,
     :received_at, presence: true

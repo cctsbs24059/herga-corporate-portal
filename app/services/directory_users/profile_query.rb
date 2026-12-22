@@ -88,7 +88,7 @@ module DirectoryUsers
       validate_record!(record)
 
       InventoryQuery::SECURITY_ATTRIBUTES.to_h do |attribute|
-        [attribute, record.public_send(attribute)]
+        [ attribute, record.public_send(attribute) ]
       end.freeze
     end
 

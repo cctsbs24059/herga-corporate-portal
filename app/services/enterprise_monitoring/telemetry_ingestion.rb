@@ -119,7 +119,7 @@ module EnterpriseMonitoring
       end
 
       identities = samples.map do |row|
-        [row[:metric_name], row[:dimension]]
+        [ row[:metric_name], row[:dimension] ]
       end
 
       fail_import!("Duplicate metric identity in payload") unless
@@ -242,7 +242,7 @@ module EnterpriseMonitoring
         unit == "percent" && decimal > 100
 
       fail_import!("Invalid boolean metric") if
-        unit == "boolean" && ![0, 1].include?(decimal)
+        unit == "boolean" && ![ 0, 1 ].include?(decimal)
 
       fail_import!("Invalid integer metric") if
         %w[count bytes].include?(unit) && decimal.frac != 0

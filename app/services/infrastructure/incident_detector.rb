@@ -28,6 +28,10 @@ module Infrastructure
           return
         end
 
+        return unless @asset.availability_monitoring_eligible? && latest.availability_eligible?
+        return if @asset.availability_policy_changed_at &&
+                  latest.checked_at < @asset.availability_policy_changed_at
+
         case latest.icmp_status
         when "Reachable"
           handle_recovery(incident)
@@ -64,8 +68,7 @@ module Infrastructure
       threshold =
         Infrastructure::HealthEvaluator::CRITICAL_FAILURE_COUNT
 
-      failures = InfrastructureConnectivityResult
-                 .where(infrastructure_asset_id: @asset.id)
+      failures = AvailabilityPolicy.current_results(@asset)
                  .order(checked_at: :desc, id: :desc)
                  .limit(threshold)
                  .to_a

@@ -8,6 +8,8 @@ require "ipaddr"
 
 module Infrastructure
   class ConnectivityCheck
+    class PolicyExcluded < StandardError; end
+
     DNS_TIMEOUT = 3
     PING_TIMEOUT = 5
 
@@ -18,6 +20,11 @@ module Infrastructure
     end
 
     def call
+      @asset.reload if @monitoring_run
+      if @monitoring_run && !@asset.availability_monitoring_eligible?
+        raise PolicyExcluded, "Asset excluded from routine connectivity monitoring"
+      end
+
       hostname = @asset.fqdn.presence || @asset.hostname
 
       dns_status = "Failed"
@@ -116,6 +123,10 @@ module Infrastructure
 
         # Lock the asset while persisting connectivity results.
         @asset.lock!
+        eligible = @asset.availability_monitoring_eligible?
+        if @monitoring_run && !eligible
+          raise PolicyExcluded, "Asset excluded before connectivity persistence"
+        end
 
         @asset.update!(
           dns_status: dns_status,
@@ -134,13 +145,16 @@ module Infrastructure
           icmp_status: icmp_status,
           icmp_response_ms: response_ms,
           connectivity_error: diagnostic,
-          checked_at: checked_at
+          checked_at: checked_at,
+          availability_eligible: eligible
         )
 
-        Infrastructure::IncidentDetector.new(
-          @asset,
-          connectivity_result: connectivity_result
-        ).call
+        if eligible
+          Infrastructure::IncidentDetector.new(
+            @asset,
+            connectivity_result: connectivity_result
+          ).call
+        end
       end
 
       Rails.logger.info(

@@ -40,7 +40,7 @@ module Releases
 
       locked_transaction do
         release = EnterpriseRelease.lock.find(id)
-        require_status!(release, ["Draft"])
+        require_status!(release, [ "Draft" ])
 
         change = ChangeRequest.lock.find(change_id)
 
@@ -152,7 +152,7 @@ module Releases
 
       locked_transaction do
         release = EnterpriseRelease.lock.find(id)
-        require_status!(release, ["Ready"])
+        require_status!(release, [ "Ready" ])
 
         now = Time.current
 
@@ -184,7 +184,7 @@ module Releases
 
       locked_transaction do
         release = EnterpriseRelease.lock.find(id)
-        require_status!(release, ["Deploying"])
+        require_status!(release, [ "Deploying" ])
 
         changes = locked_changes(release)
 
@@ -225,7 +225,7 @@ module Releases
 
       locked_transaction do
         release = EnterpriseRelease.lock.find(id)
-        require_status!(release, ["Deploying"])
+        require_status!(release, [ "Deploying" ])
 
         previous = snapshot(release)
 
@@ -244,7 +244,7 @@ module Releases
     def rollback!(id:, successful:, evidence:)
       authorize!(:change_manage)
 
-      unless [true, false].include?(successful)
+      unless [ true, false ].include?(successful)
         conflict!("Explicit recovery outcome required")
       end
 
@@ -252,7 +252,7 @@ module Releases
 
       locked_transaction do
         release = EnterpriseRelease.lock.find(id)
-        require_status!(release, ["Failed"])
+        require_status!(release, [ "Failed" ])
 
         changes = locked_changes(release)
         previous = snapshot(release)

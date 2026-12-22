@@ -2,7 +2,6 @@ require "test_helper"
 
 class EnterpriseIntegrationRelationshipPolicyTest <
   ActiveSupport::TestCase
-
   def assess(**overrides)
     EnterpriseIntegration::RelationshipPolicy.call(
       **{

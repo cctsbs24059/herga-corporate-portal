@@ -16,7 +16,6 @@ module EnterpriseMonitoring
           enterprise_alert_rule: :enterprise_monitoring_target
         )
         .map do |alert|
-
         rule = alert.enterprise_alert_rule
         target = rule.enterprise_monitoring_target
         ci = target.cmdb_configuration_item

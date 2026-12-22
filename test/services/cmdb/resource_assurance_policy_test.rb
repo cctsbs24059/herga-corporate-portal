@@ -21,7 +21,7 @@ class ResourceAssurancePolicyTest < Minitest::Test
 
   def assess(
     identity: true,
-    observations: [{ evidence: evidence }],
+    observations: [ { evidence: evidence } ],
     status: "Unknown"
   )
     Policy.assess(
@@ -65,11 +65,11 @@ class ResourceAssurancePolicyTest < Minitest::Test
 
   def test_historical_evidence
     result = assess(
-      observations: [{
+      observations: [ {
         evidence: evidence.merge(
           observed_at: Time.current - 1.day
         )
-      }]
+      } ]
     )
 
     assert_equal "HistoricalEvidence", result[:classification]
@@ -78,9 +78,9 @@ class ResourceAssurancePolicyTest < Minitest::Test
 
   def test_unverified_provenance
     result = assess(
-      observations: [{
+      observations: [ {
         evidence: evidence.merge(provenance_verified: false)
-      }]
+      } ]
     )
 
     assert_equal "ProvenanceUnverified", result[:classification]
@@ -89,9 +89,9 @@ class ResourceAssurancePolicyTest < Minitest::Test
 
   def test_conflicting_evidence
     result = assess(
-      observations: [{
+      observations: [ {
         evidence: evidence.merge(conflicting_evidence: true)
-      }]
+      } ]
     )
 
     assert_equal "EvidenceConflict", result[:classification]
@@ -100,11 +100,11 @@ class ResourceAssurancePolicyTest < Minitest::Test
 
   def test_future_timestamp
     result = assess(
-      observations: [{
+      observations: [ {
         evidence: evidence.merge(
           observed_at: Time.current + 1.hour
         )
-      }]
+      } ]
     )
 
     assert_equal "InvalidEvidenceTimestamp", result[:classification]
@@ -113,9 +113,9 @@ class ResourceAssurancePolicyTest < Minitest::Test
 
   def test_unsuccessful_collection
     result = assess(
-      observations: [{
+      observations: [ {
         evidence: evidence.merge(collection_successful: false)
-      }]
+      } ]
     )
 
     assert_equal "TechnicalVerificationRequired", result[:classification]
@@ -147,9 +147,9 @@ class ResourceAssurancePolicyTest < Minitest::Test
 
   def test_missing_digest
     result = assess(
-      observations: [{
+      observations: [ {
         evidence: evidence.merge(source_sha256: nil)
-      }]
+      } ]
     )
 
     assert_includes result[:blockers], "InvalidEvidenceDigest"

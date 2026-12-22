@@ -11,7 +11,6 @@ module EnterpriseMonitoring
     def register!(code:, name:, description:,
                   minimum_severity: "High",
                   minimum_alert_count: 1)
-
       authorize!(:manage)
 
       locked do

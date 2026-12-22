@@ -19,7 +19,6 @@
 
 module Infrastructure
   class NotificationRetentionAssessment
-
     DEFAULT_DAYS = 365
     MIN_DAYS = 30
     MAX_DAYS = 3650
@@ -28,6 +27,7 @@ module Infrastructure
       Pending
       Sending
       Unknown
+      Suppressed
     ].freeze
 
     def initialize(now: Time.current, retention_days: nil)
@@ -39,7 +39,6 @@ module Infrastructure
     end
 
     def call
-
       # ------------------------------------------------------
       # 1. RETENTION CUTOFF
       # ------------------------------------------------------
@@ -161,7 +160,6 @@ module Infrastructure
         # Assessment must remain read-only.
         read_only: true
       }
-
     end
 
     private
@@ -183,7 +181,6 @@ module Infrastructure
     # --------------------------------------------------------
 
     def resolve_days(value)
-
       days = Integer(value || DEFAULT_DAYS)
 
       if days.between?(MIN_DAYS, MAX_DAYS)
@@ -195,6 +192,5 @@ module Infrastructure
     rescue ArgumentError, TypeError
       DEFAULT_DAYS
     end
-
   end
 end

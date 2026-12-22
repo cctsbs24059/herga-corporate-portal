@@ -44,8 +44,8 @@ class CreateEnterpriseOperationalMonitoring < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_collector_targets,
-      [:enterprise_monitoring_collector_id,
-       :enterprise_monitoring_target_id],
+      [ :enterprise_monitoring_collector_id,
+       :enterprise_monitoring_target_id ],
       unique: true, name: "idx_ect_identity"
 
     create_table :enterprise_collection_executions do |t|
@@ -70,7 +70,7 @@ class CreateEnterpriseOperationalMonitoring < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_collection_executions,
-      [:enterprise_monitoring_collector_id, :execution_id],
+      [ :enterprise_monitoring_collector_id, :execution_id ],
       unique: true, name: "idx_ece_execution"
 
     create_table :enterprise_operational_events do |t|
@@ -93,7 +93,7 @@ class CreateEnterpriseOperationalMonitoring < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_operational_events,
-      [:enterprise_monitoring_target_id, :fingerprint],
+      [ :enterprise_monitoring_target_id, :fingerprint ],
       unique: true, name: "idx_eoe_fingerprint"
 
     add_index :enterprise_operational_events, :occurred_at

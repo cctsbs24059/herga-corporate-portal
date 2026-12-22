@@ -15,6 +15,7 @@ module Infrastructure
       attempts = InfrastructureNotificationAttempt.where(attempted_at: since..@now)
       status_counts = notifications.group(:status).count
       total = status_counts.values.sum
+      delivery_total = total - status_counts.fetch("Suppressed", 0)
       accepted = status_counts.fetch("Accepted", 0)
       unknown = status_counts.fetch("Unknown", 0)
       durations = notifications.where(status: "Accepted")
@@ -26,8 +27,8 @@ module Infrastructure
       {
         period: @period, since: since, until_at: @now,
         total: total, statuses: InfrastructureNotification::STATUSES.index_with { |s| status_counts.fetch(s, 0) },
-        accepted_percentage: total.zero? ? 0.0 : (accepted * 100.0 / total).round(1),
-        unknown_percentage: total.zero? ? 0.0 : (unknown * 100.0 / total).round(1),
+        accepted_percentage: delivery_total.zero? ? 0.0 : (accepted * 100.0 / delivery_total).round(1),
+        unknown_percentage: delivery_total.zero? ? 0.0 : (unknown * 100.0 / delivery_total).round(1),
         events: InfrastructureNotification::EVENTS.index_with { |event| notifications.where(event_type: event).count },
         attempts: { total: attempts.count, accepted: attempts.where(status: "Accepted").count,
                     unknown: attempts.where(status: "Unknown").count },

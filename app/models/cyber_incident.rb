@@ -58,7 +58,7 @@ class CyberIncident < ApplicationRecord
 
     if status == "Closed"
       if closed_at.blank? || closed_by_id.blank? ||
-         [owner_id, registered_by_id].include?(closed_by_id)
+         [ owner_id, registered_by_id ].include?(closed_by_id)
         errors.add(:closed_by, "independent closure required")
       end
     elsif closed_at.present? || closed_by_id.present?

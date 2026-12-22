@@ -98,11 +98,11 @@ module EnterpriseMonitoring
     # Preserve lifecycle status rather than silently activating records.
 
     def self.link_dependencies(root_id:, traversal:, dependencies:)
-      nodes = [{
+      nodes = [ {
         configuration_item_id: root_id,
         depth: 0,
         relationship_path: []
-      }] + traversal.fetch(:nodes)
+      } ] + traversal.fetch(:nodes)
 
       nodes.flat_map do |node|
         Array(

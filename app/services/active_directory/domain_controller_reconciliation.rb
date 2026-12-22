@@ -264,7 +264,7 @@ module ActiveDirectory
               "Domain controller distinguished name is missing"
       end
 
-      unless [true, false].include?(record.read_only)
+      unless [ true, false ].include?(record.read_only)
         raise InvalidResultError,
               "Domain controller type is invalid"
       end
@@ -344,7 +344,7 @@ module ActiveDirectory
           :unchanged
         end
 
-      [controller, outcome]
+      [ controller, outcome ]
     end
 
     # ========================================================
@@ -364,7 +364,7 @@ module ActiveDirectory
         .where("LOWER(fqdn) = ?", fqdn)
         .first
 
-      [guid_match, fqdn_match].compact.each do |match|
+      [ guid_match, fqdn_match ].compact.each do |match|
         unless match.directory_domain_id ==
                locked_domain.id
 

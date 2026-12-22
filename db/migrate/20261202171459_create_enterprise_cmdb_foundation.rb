@@ -11,7 +11,7 @@ class CreateEnterpriseCmdbFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :cmdb_ci_types, :code, unique: true
-    add_index :cmdb_ci_types, [:category, :active]
+    add_index :cmdb_ci_types, [ :category, :active ]
 
     create_table :cmdb_configuration_items do |t|
       t.references :cmdb_ci_type,
@@ -88,7 +88,7 @@ class CreateEnterpriseCmdbFoundation < ActiveRecord::Migration[8.1]
               unique: true
 
     add_index :cmdb_reconciliation_runs,
-              [:source_system, :status]
+              [ :source_system, :status ]
 
     add_check_constraint :cmdb_reconciliation_runs,
       "status IN ('Pending','Running','Successful','Partial','Failed','Cancelled')",
@@ -124,7 +124,7 @@ class CreateEnterpriseCmdbFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :cmdb_source_references,
-              [:source_system, :source_record_type, :source_record_id],
+              [ :source_system, :source_record_type, :source_record_id ],
               unique: true,
               name: "idx_cmdb_source_identity"
 
@@ -172,7 +172,7 @@ class CreateEnterpriseCmdbFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :cmdb_relationships,
-              [:source_ci_id, :target_ci_id, :cmdb_relationship_type_id],
+              [ :source_ci_id, :target_ci_id, :cmdb_relationship_type_id ],
               unique: true,
               name: "idx_cmdb_relationship_identity"
 
@@ -221,7 +221,7 @@ class CreateEnterpriseCmdbFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :cmdb_service_dependencies,
-              [:cmdb_business_service_id, :cmdb_configuration_item_id],
+              [ :cmdb_business_service_id, :cmdb_configuration_item_id ],
               unique: true,
               name: "idx_cmdb_service_dependency_identity"
 
@@ -243,7 +243,7 @@ class CreateEnterpriseCmdbFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :cmdb_lifecycle_events,
-              [:cmdb_configuration_item_id, :occurred_at],
+              [ :cmdb_configuration_item_id, :occurred_at ],
               name: "idx_cmdb_lifecycle_chronology"
 
     create_table :cmdb_reconciliation_events do |t|
@@ -265,7 +265,7 @@ class CreateEnterpriseCmdbFoundation < ActiveRecord::Migration[8.1]
     end
 
     add_index :cmdb_reconciliation_events,
-              [:cmdb_reconciliation_run_id, :occurred_at],
+              [ :cmdb_reconciliation_run_id, :occurred_at ],
               name: "idx_cmdb_reconciliation_chronology"
   end
 end

@@ -26,13 +26,13 @@ class CreateInfrastructureAvailabilityAlerts < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_availability_alerts,
-              [:infrastructure_asset_id],
+              [ :infrastructure_asset_id ],
               unique: true,
               where: "status IN ('Active', 'Acknowledged')",
               name: "index_availability_alerts_one_unresolved_per_asset"
 
     add_index :infrastructure_availability_alerts,
-              [:status, :last_observed_at],
+              [ :status, :last_observed_at ],
               name: "index_availability_alerts_status_observed"
   end
 end

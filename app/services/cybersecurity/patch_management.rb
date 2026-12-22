@@ -656,7 +656,7 @@ module Cybersecurity
 
     def independent!(record)
       conflict!("Independent approval required") if
-        [record.owner_id, record.registered_by_id].include?(@actor.id)
+        [ record.owner_id, record.registered_by_id ].include?(@actor.id)
     end
 
     def status!(record, expected)

@@ -33,9 +33,9 @@ module DirectoryUsers
       end
 
       domains.map do |domain_id, domain_name|
-        enabled = distribution.fetch([domain_id, true], 0)
-        disabled = distribution.fetch([domain_id, false], 0)
-        unknown = distribution.fetch([domain_id, nil], 0)
+        enabled = distribution.fetch([ domain_id, true ], 0)
+        disabled = distribution.fetch([ domain_id, false ], 0)
+        unknown = distribution.fetch([ domain_id, nil ], 0)
 
         total = enabled + disabled + unknown
 
@@ -96,7 +96,7 @@ module DirectoryUsers
       distribution = runs.group(:status).count
 
       statuses = DirectoryDiscoveryRun::STATUSES.to_h do |status|
-        [status, distribution.fetch(status, 0)]
+        [ status, distribution.fetch(status, 0) ]
       end.freeze
 
       total = statuses.values.sum

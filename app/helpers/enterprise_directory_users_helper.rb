@@ -4,11 +4,11 @@ module EnterpriseDirectoryUsersHelper
   def enterprise_directory_account_badge(user)
     case user.account_enabled
     when true
-      ["Enabled", "bg-success"]
+      [ "Enabled", "bg-success" ]
     when false
-      ["Disabled", "bg-danger"]
+      [ "Disabled", "bg-danger" ]
     else
-      ["Unknown", "bg-secondary"]
+      [ "Unknown", "bg-secondary" ]
     end
   end
 

@@ -39,12 +39,11 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin],
-    auditor: [:auditor],
-    multi_role_auditor: [:infrastructure_admin, :auditor]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ],
+    auditor: [ :auditor ],
+    multi_role_auditor: [ :infrastructure_admin, :auditor ]
   }.each do |name, roles|
-
     test "#{name} can review legal hold register" do
       as_roles(roles) do
         get infrastructure_notification_legal_holds_path
@@ -60,10 +59,9 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   {
-    employee: [:employee],
-    infrastructure_admin: [:infrastructure_admin]
+    employee: [ :employee ],
+    infrastructure_admin: [ :infrastructure_admin ]
   }.each do |name, roles|
-
     test "#{name} cannot review legal hold register" do
       as_roles(roles) do
         get infrastructure_notification_legal_holds_path
@@ -78,10 +76,9 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} can access registration form" do
       as_roles(roles) do
         get new_infrastructure_notification_legal_hold_path
@@ -98,10 +95,8 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
         assert_difference -> { Hold.count }, 1 do
           assert_difference -> { Event.count }, 1 do
             assert_no_difference -> { InfrastructureNotification.count } do
-
               post infrastructure_notification_legal_holds_path,
                    params: registration_params(reference: reference)
-
             end
           end
         end
@@ -138,12 +133,11 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    employee: [:employee],
-    infrastructure_admin: [:infrastructure_admin],
-    auditor: [:auditor],
-    multi_role_auditor: [:infrastructure_admin, :auditor]
+    employee: [ :employee ],
+    infrastructure_admin: [ :infrastructure_admin ],
+    auditor: [ :auditor ],
+    multi_role_auditor: [ :infrastructure_admin, :auditor ]
   }.each do |name, roles|
-
     test "#{name} cannot access registration form" do
       as_roles(roles) do
         get new_infrastructure_notification_legal_hold_path
@@ -182,10 +176,9 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} can independently release legal hold" do
       original_creator = @hold.placed_by
       original_placed_at = @hold.reload.placed_at
@@ -199,12 +192,10 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
         assert_difference -> { events_for(@hold).count }, 1 do
           assert_no_difference -> { Hold.count } do
             assert_no_difference -> { InfrastructureNotification.count } do
-
               patch release_infrastructure_notification_legal_hold_path(@hold),
                     params: {
                       justification: "Investigation completed"
                     }
-
             end
           end
         end
@@ -241,7 +232,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "release justification is normalised" do
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       patch release_infrastructure_notification_legal_hold_path(@hold),
             params: {
               justification: "  Investigation completed  "
@@ -263,10 +254,9 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} cannot release own legal hold" do
       own_hold = create_hold(actor: @user.username)
 
@@ -288,7 +278,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "self release comparison is case insensitive" do
     own_hold = create_hold(actor: @user.username.upcase)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_hold_unchanged(own_hold) do
         patch release_infrastructure_notification_legal_hold_path(own_hold),
               params: {
@@ -307,7 +297,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
       actor: "  #{@user.username}  "
     )
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_hold_unchanged(own_hold) do
         patch release_infrastructure_notification_legal_hold_path(own_hold),
               params: {
@@ -326,7 +316,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
     # Normal model validation would reject this value.
     @hold.update_columns(placed_by: "")
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_hold_unchanged(@hold) do
         patch release_infrastructure_notification_legal_hold_path(@hold),
               params: {
@@ -345,7 +335,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   test "blank release justification is rejected" do
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_hold_unchanged(@hold) do
         patch release_infrastructure_notification_legal_hold_path(@hold),
               params: {
@@ -360,7 +350,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "missing release justification is rejected" do
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_hold_unchanged(@hold) do
         patch release_infrastructure_notification_legal_hold_path(@hold)
 
@@ -372,7 +362,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "empty release justification is rejected" do
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_hold_unchanged(@hold) do
         patch release_infrastructure_notification_legal_hold_path(@hold),
               params: {
@@ -389,7 +379,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "released hold cannot be released again" do
     release_hold(@hold)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_hold_unchanged(@hold) do
         patch release_infrastructure_notification_legal_hold_path(@hold),
               params: {
@@ -411,7 +401,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   test "registration requires existing notification" do
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_registration_unchanged do
         params = registration_params
 
@@ -427,7 +417,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "registration requires reference" do
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_registration_unchanged do
         params = registration_params
         params[:legal_hold][:reference] = ""
@@ -441,7 +431,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "registration requires reason" do
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       assert_registration_unchanged do
         params = registration_params
         params[:legal_hold][:reason] = " "
@@ -455,7 +445,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "duplicate legal hold reference is rejected" do
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       assert_registration_unchanged do
         post infrastructure_notification_legal_holds_path,
              params: registration_params(
@@ -474,7 +464,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "registration cannot inject forged actor or release metadata" do
     reference = unique_reference
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       params = registration_params(reference: reference)
 
       params[:legal_hold].merge!(
@@ -511,7 +501,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "release cannot inject forged actor metadata" do
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       patch release_infrastructure_notification_legal_hold_path(@hold),
             params: {
               justification: "Authorised release",
@@ -542,10 +532,9 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   # ============================================================
 
   {
-    portal_admin: [:portal_admin],
-    security_admin: [:security_admin]
+    portal_admin: [ :portal_admin ],
+    security_admin: [ :security_admin ]
   }.each do |name, roles|
-
     test "#{name} sees registration button" do
       as_roles(roles) do
         get infrastructure_notification_legal_holds_path
@@ -577,10 +566,9 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   {
-    auditor: [:auditor],
-    multi_role_auditor: [:infrastructure_admin, :auditor]
+    auditor: [ :auditor ],
+    multi_role_auditor: [ :infrastructure_admin, :auditor ]
   }.each do |name, roles|
-
     test "#{name} sees read only register" do
       as_roles(roles) do
         get infrastructure_notification_legal_holds_path
@@ -603,7 +591,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "creator sees self release restriction" do
     own_hold = create_hold(actor: @user.username)
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       get infrastructure_notification_legal_holds_path
 
       assert_response :success
@@ -623,7 +611,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "case insensitive creator cannot see release form" do
     own_hold = create_hold(actor: @user.username.upcase)
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       get infrastructure_notification_legal_holds_path
 
       assert_response :success
@@ -643,7 +631,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "missing creator identity hides release form" do
     @hold.update_columns(placed_by: "")
 
-    as_roles([:portal_admin]) do
+    as_roles([ :portal_admin ]) do
       get infrastructure_notification_legal_holds_path
 
       assert_response :success
@@ -661,10 +649,9 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   end
 
   {
-    portal_admin: [:portal_admin],
-    auditor: [:auditor]
+    portal_admin: [ :portal_admin ],
+    auditor: [ :auditor ]
   }.each do |name, roles|
-
     test "#{name} can review released hold evidence" do
       release_hold(@hold)
 
@@ -696,7 +683,6 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
     directory_unavailable: nil,
     no_portal_roles: []
   }.each do |name, roles|
-
     test "#{name} prevents register access" do
       as_roles(roles) do
         get infrastructure_notification_legal_holds_path
@@ -745,7 +731,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "stale local administrator cannot register legal hold" do
     @user.update!(admin: true)
 
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       assert_registration_unchanged do
         post infrastructure_notification_legal_holds_path,
              params: registration_params
@@ -758,7 +744,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "stale local administrator cannot release legal hold" do
     @user.update!(admin: true)
 
-    as_roles([:employee]) do
+    as_roles([ :employee ]) do
       assert_hold_unchanged(@hold) do
         patch release_infrastructure_notification_legal_hold_path(@hold),
               params: {
@@ -773,7 +759,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "stale local administrator with auditor role remains read only" do
     @user.update!(admin: true)
 
-    as_roles([:auditor]) do
+    as_roles([ :auditor ]) do
       get infrastructure_notification_legal_holds_path
 
       assert_response :success
@@ -787,7 +773,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
   test "security administrator does not require local admin flag" do
     assert_equal false, @user.admin
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       patch release_infrastructure_notification_legal_hold_path(@hold),
             params: {
               justification: "Authorised AD governance release"
@@ -847,7 +833,7 @@ class NotificationLegalHoldSecurityTest < ActionDispatch::IntegrationTest
 
     before = verifier.new.call
 
-    as_roles([:security_admin]) do
+    as_roles([ :security_admin ]) do
       patch release_infrastructure_notification_legal_hold_path(@hold),
             params: {
               justification: "Audit consistency validation"

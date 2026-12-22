@@ -15,9 +15,9 @@ module EnterpriseIntegration
         ItsmTicket, ItsmIncident, ItsmProblem,
         ChangeRequest, ChangeTicketLink, ItsmTicketEvent
       ]
-      before = models.to_h { |model| [model.name, model.count] }
+      before = models.to_h { |model| [ model.name, model.count ] }
       result = WorkflowIntelligence.call
-      after = models.to_h { |model| [model.name, model.count] }
+      after = models.to_h { |model| [ model.name, model.count ] }
 
       assert_equal before, after
       assert result[:read_only]

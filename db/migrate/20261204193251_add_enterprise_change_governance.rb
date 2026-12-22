@@ -64,7 +64,7 @@ class AddEnterpriseChangeGovernance < ActiveRecord::Migration[8.1]
     end
 
     add_index :change_approval_decisions,
-      [:change_request_id, :decided_by_id],
+      [ :change_request_id, :decided_by_id ],
       unique: true, name: "idx_change_independent_decision"
 
     add_check_constraint :change_approval_decisions,

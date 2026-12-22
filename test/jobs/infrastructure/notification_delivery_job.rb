@@ -37,9 +37,9 @@ module Infrastructure
         # Extract a plain-text body for Microsoft Graph.
         body = if message.multipart?
                  message.text_part&.body&.decoded
-               else
+        else
                  message.body.decoded
-               end
+        end
 
         raise "Notification email has no plain-text body" if body.blank?
 

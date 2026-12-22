@@ -6,30 +6,30 @@ class InfrastructureNotificationMailer < ApplicationMailer
     @notification = InfrastructureNotification.find(notification_id)
 
     @source = case @notification.source_type
-              when "InfrastructureIncident"
+    when "InfrastructureIncident"
                 InfrastructureIncident.find_by(id: @notification.source_id)
-              when "InfrastructureAvailabilityAlert"
+    when "InfrastructureAvailabilityAlert"
                 InfrastructureAvailabilityAlert.find_by(id: @notification.source_id)
-              when "InfrastructureAsset"
+    when "InfrastructureAsset"
                 InfrastructureAsset.find_by(id: @notification.source_id)
-              end
+    end
 
     @asset = if @source.is_a?(InfrastructureAsset)
                @source
-             else
+    else
                @source&.infrastructure_asset
-             end
+    end
 
     @test_notification =
       @notification.event_key.start_with?("HERGA-GRAPH-TEST-")
 
     subject = if @test_notification
                 "[HERGA TEST - NO ACTION REQUIRED] Microsoft Graph Notification"
-              else
+    else
                 "[HERGA Infrastructure] " \
                   "#{@notification.event_type.underscore.humanize} — " \
                   "#{@asset&.hostname || 'Asset unavailable'}"
-              end
+    end
 
     mail(
       to: @notification.recipient,

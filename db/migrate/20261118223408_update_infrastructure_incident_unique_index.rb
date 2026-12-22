@@ -9,7 +9,7 @@ class UpdateInfrastructureIncidentUniqueIndex < ActiveRecord::Migration[8.1]
     remove_index :infrastructure_incidents, name: OLD_INDEX
 
     add_index :infrastructure_incidents,
-              [:infrastructure_asset_id, :incident_type],
+              [ :infrastructure_asset_id, :incident_type ],
               unique: true,
               where: "status IN ('Open', 'Acknowledged')",
               name: NEW_INDEX
@@ -19,7 +19,7 @@ class UpdateInfrastructureIncidentUniqueIndex < ActiveRecord::Migration[8.1]
     remove_index :infrastructure_incidents, name: NEW_INDEX
 
     add_index :infrastructure_incidents,
-              [:infrastructure_asset_id, :incident_type],
+              [ :infrastructure_asset_id, :incident_type ],
               unique: true,
               where: "status = 'Open'",
               name: OLD_INDEX

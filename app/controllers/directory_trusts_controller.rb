@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class DirectoryTrustsController < ApplicationController
-
   PER_PAGE = 25
 
   TRUST_DISCOVERY_TYPE = "Trusts".freeze
@@ -67,9 +66,9 @@ class DirectoryTrustsController < ApplicationController
   }
 
   before_action :require_trust_discovery_permission,
-                only: [:discover, :cancel_discovery]
+                only: [ :discover, :cancel_discovery ]
 
-  before_action :set_directory_trust, only: [:show]
+  before_action :set_directory_trust, only: [ :show ]
 
   before_action :load_directory_permissions
 
@@ -681,7 +680,6 @@ class DirectoryTrustsController < ApplicationController
 
   def apply_security_filters(trusts)
     SECURITY_ATTRIBUTES.each do |attribute|
-
       selection = @security_filters[attribute]
 
       next unless SECURITY_ATTRIBUTE_VALUES.key?(selection)
@@ -750,12 +748,10 @@ class DirectoryTrustsController < ApplicationController
         .includes(:directory_forest)
         .order(:dns_name, :id)
         .select do |domain|
-
           domain.discovery_ready? &&
             !@blocked_discovery_forest_ids.include?(
               domain.directory_forest_id
             )
-
         end
 
     trust_runs = DirectoryDiscoveryRun
@@ -764,7 +760,7 @@ class DirectoryTrustsController < ApplicationController
       .includes(:directory_domain, :directory_forest)
 
     @active_trust_discovery_runs =
-      trust_runs.where(status: ["Pending", "Running"])
+      trust_runs.where(status: [ "Pending", "Running" ])
                 .order(created_at: :desc, id: :desc)
                 .to_a
 
@@ -784,5 +780,4 @@ class DirectoryTrustsController < ApplicationController
     @can_view_directory_audit =
       portal_can?(:directory_audit_read)
   end
-
 end

@@ -23,6 +23,7 @@ module Infrastructure
       # Recover interrupted delivery attempts.
       recovery = NotificationRecovery.new.call(now: now)
 
+      AvailabilityNotificationPolicy.sweep_pending!
       created = 0
 
       # --------------------------------------------------------
@@ -32,7 +33,6 @@ module Infrastructure
       InfrastructureIncident
         .where(first_detected_at: cutoff..now)
         .find_each do |incident|
-
         created += emit(
           "IncidentOpened",
           incident,
@@ -50,7 +50,6 @@ module Infrastructure
           status: "Resolved"
         )
         .find_each do |incident|
-
         created += emit(
           "IncidentRecovered",
           incident,
@@ -65,7 +64,6 @@ module Infrastructure
       InfrastructureAvailabilityAlert
         .where(first_detected_at: cutoff..now)
         .find_each do |alert|
-
         created += emit(
           "AvailabilityBreached",
           alert,
@@ -83,7 +81,6 @@ module Infrastructure
           status: "Cleared"
         )
         .find_each do |alert|
-
         created += emit(
           "AvailabilityRecovered",
           alert,
@@ -106,7 +103,6 @@ module Infrastructure
           )
           .where(first_detected_at: cutoff..eligible_at)
           .find_each do |incident|
-
           created += emit(
             "CriticalEscalation",
             incident,
@@ -138,7 +134,10 @@ module Infrastructure
       return 0 if InfrastructureNotification.exists?(event_key: key)
 
       begin
+        asset = AvailabilityNotificationPolicy.asset_for(source)
         InfrastructureNotification.transaction(requires_new: true) do
+          asset&.lock!
+          suppression = AvailabilityNotificationPolicy.reason(asset, occurred_at)
           InfrastructureNotification.create!(
             event_key: key,
             source_type: source.class.name,
@@ -146,7 +145,9 @@ module Infrastructure
             event_type: event_type,
             recipient: NotificationSettings::RECIPIENT,
             occurred_at: occurred_at,
-            status: "Pending"
+            status: suppression ? "Suppressed" : "Pending",
+            policy_suppressed_at: suppression ? Time.current : nil,
+            policy_suppression_reason: suppression
           )
         end
 
@@ -164,7 +165,7 @@ module Infrastructure
         duplicate_event_key =
           record.is_a?(InfrastructureNotification) &&
           record.event_key == key &&
-          record.errors.attribute_names == [:event_key] &&
+          record.errors.attribute_names == [ :event_key ] &&
           record.errors.details[:event_key].present? &&
           record.errors.details[:event_key].all? do |detail|
             detail[:error] == :taken

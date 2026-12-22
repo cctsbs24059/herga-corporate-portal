@@ -74,7 +74,7 @@ module Cmdb
       nodes.each do |root|
         next if visited.include?(root)
 
-        stack = [[root, false]]
+        stack = [ [ root, false ] ]
 
         until stack.empty?
           node, expanded = stack.pop
@@ -88,10 +88,10 @@ module Cmdb
 
           visited.add(node)
 
-          stack << [node, true]
+          stack << [ node, true ]
 
           forward[node].reverse_each do |target|
-            stack << [target, false] unless
+            stack << [ target, false ] unless
               visited.include?(target)
           end
         end
@@ -104,7 +104,7 @@ module Cmdb
         next if assigned.include?(root)
 
         component = []
-        stack = [root]
+        stack = [ root ]
 
         until stack.empty?
           node = stack.pop

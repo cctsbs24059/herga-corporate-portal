@@ -9,6 +9,7 @@ module Infrastructure
       return unless NotificationSettings.enabled?
 
       cutoff = NotificationSettings.activation_time
+      return if cutoff.nil?
 
       result = NotificationReconciler.new.call
 
@@ -23,7 +24,6 @@ module Infrastructure
         .limit(100)
         .pluck(:id)
         .each do |id|
-
         NotificationDeliveryJob.perform_later(id)
       end
     end

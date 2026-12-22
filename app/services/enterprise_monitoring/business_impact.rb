@@ -37,8 +37,8 @@ module EnterpriseMonitoring
         adjacency[edge.fetch(:supporting_ci_id)] << edge
       end
 
-      visited = Set.new([root_id])
-      queue = [[root_id, 0, []]]
+      visited = Set.new([ root_id ])
+      queue = [ [ root_id, 0, [] ] ]
       nodes = []
       truncated = false
       repeated_edges = 0
@@ -61,7 +61,7 @@ module EnterpriseMonitoring
 
           visited.add(dependent)
 
-          next_path = path + [edge.fetch(:relationship_id)]
+          next_path = path + [ edge.fetch(:relationship_id) ]
 
           nodes << {
             configuration_item_id: dependent,
@@ -69,7 +69,7 @@ module EnterpriseMonitoring
             relationship_path: next_path
           }
 
-          queue << [dependent, depth + 1, next_path]
+          queue << [ dependent, depth + 1, next_path ]
         end
       end
 
@@ -145,11 +145,11 @@ module EnterpriseMonitoring
       graphs.each do |graph|
         root = graph.fetch(:root_id)
 
-        nodes = [{
+        nodes = [ {
           configuration_item_id: root,
           depth: 0,
           relationship_path: []
-        }] + graph.fetch(:nodes)
+        } ] + graph.fetch(:nodes)
 
         nodes.each do |node|
           ci_id = node.fetch(:configuration_item_id)

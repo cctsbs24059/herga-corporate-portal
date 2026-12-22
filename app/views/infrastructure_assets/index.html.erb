@@ -134,7 +134,7 @@
         </table>
       </div>
     </div>
-    <div class="card-footer bg-white small text-muted">Connectivity incidents indicate repeated failed ICMP checks, not confirmed server outages.</div>
+    <div class="card-footer bg-white small text-muted">Current monitored-scope incidents indicate repeated failed ICMP checks, not confirmed server outages. The Incident Register retains all historical records.</div>
   </div>
 
   <!-- Enterprise Connectivity Overview -->
@@ -504,7 +504,9 @@
                     asset.resolved_ip_address.presence || "—" %>
               </td>
               <td><%= asset.operating_system.presence || "—" %></td>
-              <td><%= asset.asset_type %></td>
+              <td><%= asset.asset_type %><br>
+                <span class="badge bg-<%= asset.availability_monitoring_eligible? ? 'success' : 'secondary' %>" title="<%= asset.availability_monitoring_reason %>"><%= asset.availability_monitoring_eligible? ? "Monitored" : "Excluded" %></span>
+              </td>
               <td><%= asset.environment %></td>
 
               <td>

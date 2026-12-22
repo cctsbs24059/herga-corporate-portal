@@ -8,7 +8,7 @@ require "securerandom"
 class Infrastructure::MonitoringRunStarterTest < ActiveSupport::TestCase
   setup do
     @starter = Infrastructure::MonitoringRunStarter.new
-    @asset_ids = [2, 3, 4]
+    @asset_ids = [ 2, 3, 4 ]
   end
 
   # ----------------------------------------------------------
@@ -206,7 +206,7 @@ class Infrastructure::MonitoringRunStarterTest < ActiveSupport::TestCase
   # Mock the complete Active Record query:
   #
   # InfrastructureAsset
-  #   .where.not(status: "Retired")
+  #   .availability_eligible
   #   .order(:id)
   #   .pluck(:id)
   #
@@ -232,7 +232,7 @@ class Infrastructure::MonitoringRunStarterTest < ActiveSupport::TestCase
       ids
     end
 
-    InfrastructureAsset.stub(:where, relation) do
+    InfrastructureAsset.stub(:availability_eligible, relation) do
       yield
     end
   end

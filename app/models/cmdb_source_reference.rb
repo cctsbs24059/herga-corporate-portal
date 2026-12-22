@@ -46,7 +46,7 @@ class CmdbSourceReference < ApplicationRecord
               greater_than: 0
             },
             uniqueness: {
-              scope: [:source_system, :source_record_type]
+              scope: [ :source_system, :source_record_type ]
             }
 
   validates :status, inclusion: { in: STATUSES }

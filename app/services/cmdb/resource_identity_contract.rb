@@ -53,7 +53,7 @@ module Cmdb
 
       return nil if values.any?(&:empty?)
 
-      [type, *values]
+      [ type, *values ]
     end
 
     def self.compare(resource_type:, expected:, observed:)
@@ -114,7 +114,7 @@ module Cmdb
     end
 
     def self.virtual_adapter_key(vm_id:, adapter_id:)
-      parts = [vm_id, adapter_id].map do |value|
+      parts = [ vm_id, adapter_id ].map do |value|
         normalise(value)
       end
 

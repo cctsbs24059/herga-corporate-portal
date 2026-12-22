@@ -46,7 +46,6 @@ module Itsm
       scope.order(:priority, :id)
            .limit(MAX_TICKETS)
            .each do |ticket|
-
         result = analyzer.call(
           ticket_id: ticket.id,
           depth: depth
@@ -74,10 +73,10 @@ module Itsm
         eligible_tickets: total,
         assessed_tickets: assessed,
         confirmed_services: confirmed.values.sort_by {
-          |row| [-row[:ticket_ids].size, row[:name]]
+          |row| [ -row[:ticket_ids].size, row[:name] ]
         },
         candidate_services: candidates.values.sort_by {
-          |row| [-row[:ticket_ids].size, row[:name]]
+          |row| [ -row[:ticket_ids].size, row[:name] ]
         },
         truncated: truncated
       }
@@ -100,11 +99,11 @@ module Itsm
           ticket_numbers: []
         }
 
-        row[:ticket_ids] |= [ticket.id]
-        row[:ticket_numbers] |= [ticket.ticket_number]
+        row[:ticket_ids] |= [ ticket.id ]
+        row[:ticket_numbers] |= [ ticket.ticket_number ]
 
         if ticket.priority == "P1"
-          row[:critical_ticket_ids] |= [ticket.id]
+          row[:critical_ticket_ids] |= [ ticket.id ]
         end
       end
     end

@@ -4,7 +4,6 @@ require "test_helper"
 require "minitest/mock"
 
 class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
-
   USER_DN = "CN=Test User,OU=Users,DC=herga,DC=net"
 
   def fake_user_entry
@@ -15,9 +14,9 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
       :useraccountcontrol
     ).new(
       USER_DN,
-      ["test.user@herga.net"],
-      ["Test User"],
-      ["512"]
+      [ "test.user@herga.net" ],
+      [ "Test User" ],
+      [ "512" ]
     )
   end
 
@@ -50,9 +49,8 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
       ) do
         ActiveDirectory::RoleResolver.stub(
           :resolve,
-          [:auditor]
+          [ :auditor ]
         ) do
-
           identity = ActiveDirectoryAuthenticator.authenticate(
             'HERGA\test.user',
             "test-password"
@@ -60,7 +58,7 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
 
           assert identity
           assert_equal "test.user", identity.username
-          assert_equal [:auditor], identity.roles
+          assert_equal [ :auditor ], identity.roles
           assert_equal false, identity.admin
         end
       end
@@ -75,16 +73,15 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
       ) do
         ActiveDirectory::RoleResolver.stub(
           :resolve,
-          [:infrastructure_admin, :auditor]
+          [ :infrastructure_admin, :auditor ]
         ) do
-
           identity = ActiveDirectoryAuthenticator.authenticate(
             'HERGA\test.user',
             "test-password"
           )
 
           assert_equal(
-            [:infrastructure_admin, :auditor],
+            [ :infrastructure_admin, :auditor ],
             identity.roles
           )
 
@@ -102,9 +99,8 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
       ) do
         ActiveDirectory::RoleResolver.stub(
           :resolve,
-          [:portal_admin, :employee]
+          [ :portal_admin, :employee ]
         ) do
-
           identity = ActiveDirectoryAuthenticator.authenticate(
             'HERGA\test.user',
             "test-password"
@@ -127,7 +123,6 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
           :resolve,
           []
         ) do
-
           assert_nil ActiveDirectoryAuthenticator.authenticate(
             'HERGA\test.user',
             "test-password"
@@ -147,7 +142,6 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
           :resolve,
           nil
         ) do
-
           assert_nil ActiveDirectoryAuthenticator.authenticate(
             'HERGA\test.user',
             "test-password"
@@ -165,7 +159,7 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
       ) do
         ActiveDirectory::RoleResolver.stub(
           :resolve,
-          [:security_admin, :auditor]
+          [ :security_admin, :auditor ]
         ) do
           ENV.stub(
             :fetch,
@@ -180,9 +174,8 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
               end
             end
           ) do
-
             assert_equal(
-              [:security_admin, :auditor],
+              [ :security_admin, :auditor ],
               ActiveDirectoryAuthenticator.current_roles(
                 "test.user"
               )
@@ -196,7 +189,7 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
   test "legacy current_role returns admin for portal admin" do
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:portal_admin, :auditor]
+      [ :portal_admin, :auditor ]
     ) do
       assert_equal(
         :admin,
@@ -208,7 +201,7 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
   test "legacy current_role returns employee for non-admin roles" do
     ActiveDirectoryAuthenticator.stub(
       :current_roles,
-      [:auditor]
+      [ :auditor ]
     ) do
       assert_equal(
         :employee,
@@ -241,7 +234,7 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
 
   test "disabled account cannot authenticate even with valid roles" do
     entry = fake_user_entry
-    entry.useraccountcontrol = ["514"]
+    entry.useraccountcontrol = [ "514" ]
     with_ldap_connection do
       ActiveDirectoryAuthenticator.stub(:find_user, entry) do
         ActiveDirectory::RoleResolver.stub(:resolve, ->(**) { flunk "Unexpected role lookup" }) do
@@ -257,7 +250,7 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
     entry.displayname = nil
     with_ldap_connection do
       ActiveDirectoryAuthenticator.stub(:find_user, entry) do
-        ActiveDirectory::RoleResolver.stub(:resolve, [:auditor]) do
+        ActiveDirectory::RoleResolver.stub(:resolve, [ :auditor ]) do
           identity = ActiveDirectoryAuthenticator.authenticate('HERGA\test.user', "test-password")
           assert identity
           assert_nil identity.email
@@ -269,9 +262,9 @@ class ActiveDirectoryAuthenticatorRbacTest < ActiveSupport::TestCase
 
   test "disabled account cannot retain live roles" do
     entry = fake_user_entry
-    entry.useraccountcontrol = ["66050"]
+    entry.useraccountcontrol = [ "66050" ]
     with_ldap_connection do
-      ENV.stub(:fetch, ->(key, *) { {"HERGA_AD_SERVICE_USER" => "svc-test@herga.net", "HERGA_AD_SERVICE_PASSWORD" => "test-password"}.fetch(key) }) do
+      ENV.stub(:fetch, ->(key, *) { { "HERGA_AD_SERVICE_USER" => "svc-test@herga.net", "HERGA_AD_SERVICE_PASSWORD" => "test-password" }.fetch(key) }) do
         ActiveDirectoryAuthenticator.stub(:find_user, entry) do
           ActiveDirectory::RoleResolver.stub(:resolve, ->(**) { flunk "Unexpected role lookup" }) do
             assert_nil ActiveDirectoryAuthenticator.current_roles("test.user")

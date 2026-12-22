@@ -269,7 +269,7 @@ module ActiveDirectory
 
       value = values.first
 
-      unless [:objectguid, :objectsid].include?(attribute)
+      unless [ :objectguid, :objectsid ].include?(attribute)
         unless value.valid_encoding? &&
                !value.strip.empty? &&
                !value.include?("\x00")

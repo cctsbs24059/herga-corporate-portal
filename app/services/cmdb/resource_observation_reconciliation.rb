@@ -84,9 +84,9 @@ module Cmdb
 
         key =
           if row["directory_kind"].present?
-            [row["directory_kind"], row["directory_name"]]
+            [ row["directory_kind"], row["directory_name"] ]
           else
-            ["Host", row["host"]]
+            [ "Host", row["host"] ]
           end
 
         evidence = payloads[key]
@@ -247,7 +247,7 @@ module Cmdb
           actual.to_s.downcase ==
             entry.fetch("identity").downcase
 
-        key = [entry.fetch("kind"), entry.fetch("identity")]
+        key = [ entry.fetch("kind"), entry.fetch("identity") ]
 
         raise "Duplicate collection target" if payloads.key?(key)
 

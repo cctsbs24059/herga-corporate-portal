@@ -158,7 +158,7 @@ module ActiveDirectory
 
       subauthorities = raw.byteslice(8, count * 4).unpack("V*")
 
-      sid = ["S", revision, authority, *subauthorities].join("-")
+      sid = [ "S", revision, authority, *subauthorities ].join("-")
 
       unless sid.match?(/\AS-1-5-21-\d+-\d+-\d+-\d+\z/)
         raise NormalisationError, "Invalid domain computer SID"

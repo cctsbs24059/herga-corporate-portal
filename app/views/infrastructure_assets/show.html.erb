@@ -32,6 +32,26 @@
 
   <%= render "directory_identity", asset: @asset %>
 
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Availability monitoring</h2>
+      <p class="mb-2"><strong><%= @asset.availability_monitoring_eligible? ? "Included" : "Excluded" %></strong>
+        — <%= @asset.availability_monitoring_reason %>. Override: <%= @asset.availability_monitoring_override %>.</p>
+      <% unless @asset.availability_monitoring_eligible? %>
+        <p class="text-muted">Manual diagnostics remain available, but excluded checks do not drive routine incidents or availability assessments. Historical incidents remain visible.</p>
+      <% end %>
+      <% if portal_can?(:infrastructure_manage) %>
+        <%= form_with url: update_availability_policy_infrastructure_asset_path(@asset), method: :patch, local: true, class: "row g-2 align-items-end" do |f| %>
+          <div class="col-md-3"><%= f.label :availability_monitoring_override, "Monitoring override", class: "form-label" %>
+            <%= f.select :availability_monitoring_override, Infrastructure::AvailabilityPolicy::OVERRIDES, { selected: @asset.availability_monitoring_override }, class: "form-select" %></div>
+          <div class="col-md-6"><%= f.label :policy_reason, "Reason for change", class: "form-label" %>
+            <%= f.text_field :policy_reason, required: true, maxlength: 1000, class: "form-control" %></div>
+          <div class="col-md-3"><%= f.submit "Save monitoring policy", class: "btn btn-primary" %></div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
   <!-- PAGE HEADER -->
 
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">

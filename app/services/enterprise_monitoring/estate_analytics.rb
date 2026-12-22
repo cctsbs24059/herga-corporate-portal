@@ -157,11 +157,11 @@ module EnterpriseMonitoring
               running: running,
               state: if !current
                 "Historical"
-              elsif running
+                     elsif running
                 "Running"
-              else
+                     else
                 "Not running"
-              end
+                     end
             )
           end
 
@@ -220,7 +220,7 @@ module EnterpriseMonitoring
         windows: windows.sort_by { |row| row[:name] },
         hyperv: hyperv.sort_by { |row| row[:name] },
         storage: storage.sort_by { |row| -row[:utilisation] },
-        services: services.sort_by { |row| [row[:name], row[:service]] },
+        services: services.sort_by { |row| [ row[:name], row[:service] ] },
         resources: resources,
         vm_instances: vm_instances,
         duplicate_vm_identities: duplicates,

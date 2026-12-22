@@ -5,8 +5,6 @@
 # approved applications within the HERGA network.
 
 class PortalApplicationsController < ApplicationController
-
-
   # Verify administrator membership before every action.
   before_action -> { require_portal_permission(:portal_read) }
 
@@ -15,7 +13,6 @@ class PortalApplicationsController < ApplicationController
 
   # GET /portal_applications
   def index
-
     # Heading displayed on the page.
     @heading = "Corporate Applications"
 
@@ -24,7 +21,5 @@ class PortalApplicationsController < ApplicationController
     @portal_applications = PortalApplication
                              .active_apps
                              .ordered
-
   end
-
 end

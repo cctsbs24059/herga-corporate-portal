@@ -30,7 +30,7 @@ module EnterpriseIntegration
     end
 
     test "invalid explorer identifiers are rejected" do
-      ["0", "-1", "abc", "1 OR 1=1", "9223372036854775808"].each do |id|
+      [ "0", "-1", "abc", "1 OR 1=1", "9223372036854775808" ].each do |id|
         assert_raises(ArgumentError) do
           Dashboard.context("configuration_item", id)
         end

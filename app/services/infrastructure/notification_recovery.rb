@@ -13,7 +13,6 @@ module Infrastructure
         .where(status: "Sending")
         .where("attempted_at <= ?", cutoff)
         .find_each do |notification|
-
         notification.with_lock do
           next unless notification.status == "Sending"
           next unless notification.attempted_at

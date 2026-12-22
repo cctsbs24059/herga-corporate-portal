@@ -132,7 +132,7 @@ class CreateDirectoryDiscoveryHistory < ActiveRecord::Migration[8.1]
               :active_job_id
 
     add_index :directory_discovery_runs,
-              [:directory_forest_id, :created_at],
+              [ :directory_forest_id, :created_at ],
               name: "idx_directory_runs_forest_history"
 
     # Prevent overlapping discovery executions
@@ -252,7 +252,7 @@ class CreateDirectoryDiscoveryHistory < ActiveRecord::Migration[8.1]
               :occurred_at
 
     add_index :directory_discovery_events,
-              [:directory_discovery_run_id, :occurred_at],
+              [ :directory_discovery_run_id, :occurred_at ],
               name: "idx_directory_events_run_history"
 
     add_check_constraint :directory_discovery_events,

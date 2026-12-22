@@ -30,9 +30,44 @@ module Infrastructure
 
       report = analytics(period: "24h")
       assert_equal 4, report[:total]
-      assert_equal({ "Pending" => 1, "Sending" => 0, "Accepted" => 2, "Unknown" => 1 }, report[:statuses])
+      assert_equal({ "Pending" => 1, "Sending" => 0, "Accepted" => 2, "Unknown" => 1, "Suppressed" => 0 }, report[:statuses])
       assert_equal 50.0, report[:accepted_percentage]
       assert_equal 25.0, report[:unknown_percentage]
+    end
+
+    test "suppressed notifications are retained but excluded from delivery percentages" do
+      create_notification(status: "Accepted", created_at: NOW - 1.hour)
+      create_notification(status: "Accepted", created_at: NOW - 2.hours)
+      create_notification(status: "Unknown", created_at: NOW - 3.hours)
+      create_notification(status: "Pending", created_at: NOW - 4.hours)
+      create_notification(status: "Suppressed", event_type: "AvailabilityBreached",
+                          created_at: NOW - 5.hours).update!(
+        policy_suppressed_at: NOW - 5.hours,
+        policy_suppression_reason: "availability monitoring excluded"
+      )
+
+      report = analytics(period: "24h")
+      assert_equal 5, report[:total]
+      assert_equal({ "Pending" => 1, "Sending" => 0, "Accepted" => 2,
+                     "Unknown" => 1, "Suppressed" => 1 }, report[:statuses])
+      assert_equal 50.0, report[:accepted_percentage]
+      assert_equal 25.0, report[:unknown_percentage]
+      assert_equal 1, report[:daily].values.sum { |statuses| statuses.fetch("Suppressed") }
+      assert_equal 0, report[:attempts][:total]
+    end
+
+    test "suppressed-only reporting period has zero delivery percentages" do
+      create_notification(status: "Suppressed", event_type: "AvailabilityBreached",
+                          created_at: NOW - 1.hour).update!(
+        policy_suppressed_at: NOW - 1.hour,
+        policy_suppression_reason: "availability monitoring excluded"
+      )
+
+      report = analytics(period: "24h")
+      assert_equal 1, report[:total]
+      assert_equal 1, report[:statuses]["Suppressed"]
+      assert_equal 0.0, report[:accepted_percentage]
+      assert_equal 0.0, report[:unknown_percentage]
     end
 
     test "event breakdown counts only notifications in period" do

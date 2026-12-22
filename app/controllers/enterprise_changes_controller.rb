@@ -42,8 +42,8 @@ class EnterpriseChangesController < ApplicationController
     end
 
     @total = scope.count
-    @pages = [(@total.to_f / 25).ceil, 1].max
-    @page = params[:page].to_s.to_i.clamp(1, [@pages, 10_000].min)
+    @pages = [ (@total.to_f / 25).ceil, 1 ].max
+    @page = params[:page].to_s.to_i.clamp(1, [ @pages, 10_000 ].min)
 
     @changes = scope.includes(:requested_by)
       .recent.offset((@page - 1) * 25).limit(25)

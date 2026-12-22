@@ -32,7 +32,7 @@ class InfrastructureDiscoveryTarget < ApplicationRecord
   }
 
   validates :hostname, uniqueness: {
-    scope: [:protocol, :port],
+    scope: [ :protocol, :port ],
     case_sensitive: false
   }
 
@@ -49,7 +49,7 @@ class InfrastructureDiscoveryTarget < ApplicationRecord
   }
 
   scope :linux, -> {
-    where(target_type: ["Linux Server", "Linux Workstation"])
+    where(target_type: [ "Linux Server", "Linux Workstation" ])
   }
 
   private

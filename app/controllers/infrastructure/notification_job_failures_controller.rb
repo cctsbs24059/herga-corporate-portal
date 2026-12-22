@@ -20,7 +20,7 @@ module Infrastructure
       @failure = NotificationFailureInvestigation.new.find(params[:id])
       @notification = if @failure[:notification_id]
                         InfrastructureNotification.find_by(id: @failure[:notification_id])
-                      end
+      end
     end
   end
 end

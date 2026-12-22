@@ -20,7 +20,7 @@ class PortalAuthorizationTest < ActiveSupport::TestCase
   test "portal administrator has every defined permission" do
     PortalAuthorization::PERMISSIONS.each do |permission|
       assert PortalAuthorization.allowed?(
-        roles: [:portal_admin],
+        roles: [ :portal_admin ],
         permission: permission
       ), "Portal administrator missing #{permission}"
     end
@@ -28,63 +28,63 @@ class PortalAuthorizationTest < ActiveSupport::TestCase
 
   test "infrastructure administrator can manage infrastructure" do
     assert PortalAuthorization.allowed?(
-      roles: [:infrastructure_admin],
+      roles: [ :infrastructure_admin ],
       permission: :infrastructure_manage
     )
   end
 
   test "infrastructure administrator cannot manage governance" do
     refute PortalAuthorization.allowed?(
-      roles: [:infrastructure_admin],
+      roles: [ :infrastructure_admin ],
       permission: :governance_manage
     )
   end
 
   test "security administrator can manage governance" do
     assert PortalAuthorization.allowed?(
-      roles: [:security_admin],
+      roles: [ :security_admin ],
       permission: :governance_manage
     )
   end
 
   test "security administrator cannot manage infrastructure" do
     refute PortalAuthorization.allowed?(
-      roles: [:security_admin],
+      roles: [ :security_admin ],
       permission: :infrastructure_manage
     )
   end
 
   test "auditor can download governance evidence" do
     assert PortalAuthorization.allowed?(
-      roles: [:auditor],
+      roles: [ :auditor ],
       permission: :governance_evidence_read
     )
   end
 
   test "auditor cannot manage governance" do
     refute PortalAuthorization.allowed?(
-      roles: [:auditor],
+      roles: [ :auditor ],
       permission: :governance_manage
     )
   end
 
   test "auditor cannot manage infrastructure" do
     refute PortalAuthorization.allowed?(
-      roles: [:auditor],
+      roles: [ :auditor ],
       permission: :infrastructure_manage
     )
   end
 
   test "employee can view the portal" do
     assert PortalAuthorization.allowed?(
-      roles: [:employee],
+      roles: [ :employee ],
       permission: :portal_read
     )
   end
 
   test "employee cannot access governance evidence" do
     refute PortalAuthorization.allowed?(
-      roles: [:employee],
+      roles: [ :employee ],
       permission: :governance_evidence_read
     )
   end
@@ -110,14 +110,14 @@ class PortalAuthorizationTest < ActiveSupport::TestCase
 
   test "unknown role grants no permissions" do
     refute PortalAuthorization.allowed?(
-      roles: [:unknown_role],
+      roles: [ :unknown_role ],
       permission: :portal_read
     )
   end
 
   test "unknown permission is denied" do
     refute PortalAuthorization.allowed?(
-      roles: [:portal_admin],
+      roles: [ :portal_admin ],
       permission: :delete_everything
     )
   end
@@ -138,7 +138,7 @@ class PortalAuthorizationTest < ActiveSupport::TestCase
 
   test "nil permission is denied" do
     refute PortalAuthorization.allowed?(
-      roles: [:portal_admin],
+      roles: [ :portal_admin ],
       permission: nil
     )
   end
@@ -155,7 +155,7 @@ class PortalAuthorizationTest < ActiveSupport::TestCase
 
   test "permissions_for ignores unknown roles" do
     assert_empty PortalAuthorization.permissions_for(
-      roles: [:unknown_role]
+      roles: [ :unknown_role ]
     )
   end
 

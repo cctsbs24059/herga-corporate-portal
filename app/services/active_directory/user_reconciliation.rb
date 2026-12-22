@@ -357,7 +357,7 @@ module ActiveDirectory
       end
 
       business_changes = record.changes.keys &
-        (MANAGED_ATTRIBUTES.map(&:to_s) + ["status"])
+        (MANAGED_ATTRIBUTES.map(&:to_s) + [ "status" ])
 
       if business_changes.any?
         counters[:updated] += 1

@@ -17,7 +17,7 @@ class CreateEnterprisePatchManagement < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_patches,
-      [:vendor, :reference, :product],
+      [ :vendor, :reference, :product ],
       unique: true, name: "idx_cyber_patch_identity"
 
     add_check_constraint :cyber_patches,
@@ -116,11 +116,11 @@ class CreateEnterprisePatchManagement < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_patch_exposures,
-      [:cyber_patch_id, :cmdb_configuration_item_id],
+      [ :cyber_patch_id, :cmdb_configuration_item_id ],
       unique: true, name: "idx_cyber_patch_unique_exposure"
 
     add_index :cyber_patch_exposures,
-      [:status, :due_at]
+      [ :status, :due_at ]
 
     add_check_constraint :cyber_patch_exposures,
       "status IN ('Missing','Planned','Scheduled'," \

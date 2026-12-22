@@ -24,7 +24,7 @@ class DirectoryUsersController < ApplicationController
     if @user.nil?
       redirect_to directory_users_path,
                   alert: "Directory user not found."
-      return
+      nil
     end
 
   rescue ActiveDirectory::UserDirectory::DirectoryError,

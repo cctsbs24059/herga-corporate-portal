@@ -11,7 +11,7 @@ class EnterpriseMonitoringObservation < ApplicationRecord
               greater_than: 0
             },
             uniqueness: {
-              scope: [:enterprise_monitoring_target_id, :source_system]
+              scope: [ :enterprise_monitoring_target_id, :source_system ]
             }
 
   validates :health_status, inclusion: { in: STATUSES }

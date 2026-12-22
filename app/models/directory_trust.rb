@@ -180,11 +180,11 @@ class DirectoryTrust < ApplicationRecord
   end
 
   def inbound?
-    ["Inbound", "Bidirectional"].include?(direction)
+    [ "Inbound", "Bidirectional" ].include?(direction)
   end
 
   def outbound?
-    ["Outbound", "Bidirectional"].include?(direction)
+    [ "Outbound", "Bidirectional" ].include?(direction)
   end
 
   def target_registered?
@@ -280,7 +280,7 @@ class DirectoryTrust < ApplicationRecord
       )
     end
 
-    if ["Forest", "External", "Realm"].include?(trust_scope) &&
+    if [ "Forest", "External", "Realm" ].include?(trust_scope) &&
        intra_forest == true
 
       errors.add(

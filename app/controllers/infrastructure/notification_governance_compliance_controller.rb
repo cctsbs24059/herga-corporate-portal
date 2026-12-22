@@ -11,7 +11,6 @@ module Infrastructure
   # Evidence exports include structured accountability
   # logging and explicit HTTP cache protection.
   class NotificationGovernanceComplianceController < ApplicationController
-
     # ==========================================================
     # RESPONSE CONFIDENTIALITY
     # ==========================================================

@@ -45,7 +45,7 @@ class ResourceIdentityContractTest < Minitest::Test
   def test_all_identity_contracts
     Contract::IDENTITY_FIELDS.each do |type, fields|
       attributes = fields.to_h do |field|
-        [field, "test-#{field}"]
+        [ field, "test-#{field}" ]
       end
 
       result = Contract.compare(

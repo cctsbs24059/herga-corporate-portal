@@ -12,7 +12,6 @@ require "securerandom"
 
 class InfrastructureIncidentLifecycleRbacTest <
   ActionDispatch::IntegrationTest
-
   include Devise::Test::IntegrationHelpers
 
   Eligibility = ActiveDirectory::IncidentAssignmentEligibility
@@ -80,7 +79,6 @@ class InfrastructureIncidentLifecycleRbacTest <
   test "infrastructure administrator can assign an eligible user" do
     as_roles(:infrastructure_admin) do
       with_eligible_assignee(@assignee) do
-
         assert_difference "InfrastructureIncidentEvent.count", 1 do
           assign_incident(@assignee)
         end
@@ -103,7 +101,6 @@ class InfrastructureIncidentLifecycleRbacTest <
   test "portal administrator can assign an eligible user" do
     as_roles(:portal_admin) do
       with_eligible_assignee(@assignee) do
-
         assert_difference "InfrastructureIncidentEvent.count", 1 do
           assign_incident(@assignee)
         end
@@ -119,7 +116,6 @@ class InfrastructureIncidentLifecycleRbacTest <
   test "multi-role infrastructure administrator can assign incidents" do
     as_roles(:infrastructure_admin, :auditor) do
       with_eligible_assignee(@assignee) do
-
         assert_difference "InfrastructureIncidentEvent.count", 1 do
           assign_incident(@assignee)
         end
@@ -137,7 +133,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     as_roles(:infrastructure_admin) do
       with_eligible_assignee(@assignee) do
-
         assign_incident(@assignee)
 
         assert_redirected_to incident_path
@@ -160,7 +155,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     as_roles(:infrastructure_admin) do
       with_eligible_assignee(@second_assignee) do
-
         assert_difference "InfrastructureIncidentEvent.count", 1 do
           assign_incident(@second_assignee)
         end
@@ -187,7 +181,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     as_roles(:infrastructure_admin) do
       with_eligible_assignee(@assignee) do
-
         assert_no_difference "InfrastructureIncidentEvent.count" do
           assign_incident(@assignee)
         end
@@ -207,7 +200,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     as_roles(:infrastructure_admin) do
       with_eligible_assignee(@assignee) do
-
         assign_incident(@assignee)
 
         assert_redirected_to incident_path
@@ -234,7 +226,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     as_roles(:infrastructure_admin) do
       Eligibility.stub(:eligible?, false) do
-
         assert_incident_unchanged do
           assign_incident(@second_assignee)
         end
@@ -252,7 +243,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     as_roles(:portal_admin) do
       Eligibility.stub(:eligible?, false) do
-
         assert_incident_unchanged do
           assign_incident(@former_admin)
         end
@@ -265,8 +255,7 @@ class InfrastructureIncidentLifecycleRbacTest <
 
   test "assignment eligibility is revalidated on submission" do
     as_roles(:infrastructure_admin) do
-
-      Eligibility.stub(:candidates, [@assignee]) do
+      Eligibility.stub(:candidates, [ @assignee ]) do
         get incident_path
 
         assert_response :success
@@ -281,7 +270,6 @@ class InfrastructureIncidentLifecycleRbacTest <
       # was rendered but before the assignment was submitted.
 
       Eligibility.stub(:eligible?, false) do
-
         assert_incident_unchanged do
           assign_incident(@assignee)
         end
@@ -294,7 +282,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
   test "missing assignee identifier cannot modify incident" do
     as_roles(:infrastructure_admin) do
-
       assert_incident_unchanged do
         patch assign_infrastructure_incident_path(@incident),
               params: { assigned_to_id: "" }
@@ -307,7 +294,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
   test "nonexistent assignee cannot modify incident" do
     as_roles(:infrastructure_admin) do
-
       assert_incident_unchanged do
         patch assign_infrastructure_incident_path(@incident),
               params: { assigned_to_id: -1 }
@@ -327,12 +313,10 @@ class InfrastructureIncidentLifecycleRbacTest <
     @incident.update!(assigned_to: @assignee)
 
     as_roles(:infrastructure_admin) do
-
       # The eligibility service returns false when live
       # directory verification cannot be completed.
 
       Eligibility.stub(:eligible?, false) do
-
         assert_incident_unchanged do
           assign_incident(@second_assignee)
         end
@@ -349,7 +333,6 @@ class InfrastructureIncidentLifecycleRbacTest <
     @incident.update!(assigned_to: @assignee)
 
     as_roles(nil) do
-
       assert_incident_unchanged do
         assign_incident(@second_assignee)
       end
@@ -362,7 +345,6 @@ class InfrastructureIncidentLifecycleRbacTest <
     @incident.update!(assigned_to: @assignee)
 
     as_roles([]) do
-
       assert_incident_unchanged do
         assign_incident(@second_assignee)
       end
@@ -377,10 +359,8 @@ class InfrastructureIncidentLifecycleRbacTest <
   # ==========================================================
 
   %i[employee auditor security_admin].each do |role|
-
     test "#{role} cannot assign an existing incident" do
       as_roles(role) do
-
         assert_incident_unchanged do
           assign_incident(@assignee)
         end
@@ -391,7 +371,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     test "#{role} cannot acknowledge an existing incident" do
       as_roles(role) do
-
         assert_incident_unchanged do
           patch acknowledge_infrastructure_incident_path(
             @incident
@@ -404,7 +383,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     test "#{role} cannot resolve an existing incident" do
       as_roles(role) do
-
         assert_incident_unchanged do
           patch resolve_infrastructure_incident_path(@incident),
                 params: {
@@ -415,7 +393,6 @@ class InfrastructureIncidentLifecycleRbacTest <
         assert_redirected_to root_path
       end
     end
-
   end
 
   # ==========================================================
@@ -425,7 +402,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
   test "infrastructure administrator can acknowledge open incident" do
     as_roles(:infrastructure_admin) do
-
       assert_difference "InfrastructureIncidentEvent.count", 1 do
         patch acknowledge_infrastructure_incident_path(
           @incident
@@ -456,7 +432,6 @@ class InfrastructureIncidentLifecycleRbacTest <
     )
 
     as_roles(:infrastructure_admin) do
-
       assert_incident_unchanged do
         patch acknowledge_infrastructure_incident_path(
           @incident
@@ -476,7 +451,6 @@ class InfrastructureIncidentLifecycleRbacTest <
     note = "Connectivity issue investigated and documented."
 
     as_roles(:infrastructure_admin) do
-
       assert_difference "InfrastructureIncidentEvent.count", 1 do
         patch resolve_infrastructure_incident_path(@incident),
               params: { resolution_note: note }
@@ -507,7 +481,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
   test "manual resolution requires a resolution note" do
     as_roles(:infrastructure_admin) do
-
       assert_incident_unchanged do
         patch resolve_infrastructure_incident_path(@incident),
               params: { resolution_note: "   " }
@@ -525,7 +498,6 @@ class InfrastructureIncidentLifecycleRbacTest <
 
     as_roles(:infrastructure_admin) do
       with_eligible_assignee(@second_assignee) do
-
         assert_incident_unchanged do
           assign_incident(@second_assignee)
         end
@@ -542,7 +514,6 @@ class InfrastructureIncidentLifecycleRbacTest <
     mark_resolved
 
     as_roles(:infrastructure_admin) do
-
       assert_incident_unchanged do
         patch acknowledge_infrastructure_incident_path(
           @incident
@@ -557,7 +528,6 @@ class InfrastructureIncidentLifecycleRbacTest <
     mark_resolved
 
     as_roles(:infrastructure_admin) do
-
       assert_incident_unchanged do
         patch resolve_infrastructure_incident_path(@incident),
               params: {
@@ -576,8 +546,7 @@ class InfrastructureIncidentLifecycleRbacTest <
 
   test "infrastructure administrator sees management controls" do
     as_roles(:infrastructure_admin) do
-      Eligibility.stub(:candidates, [@assignee]) do
-
+      Eligibility.stub(:candidates, [ @assignee ]) do
         get incident_path
 
         assert_response :success
@@ -601,16 +570,13 @@ class InfrastructureIncidentLifecycleRbacTest <
   end
 
   %i[auditor security_admin].each do |role|
-
     test "#{role} sees read-only incident details" do
       as_roles(role) do
-
         forbidden_lookup = lambda do
           flunk "Read-only user triggered candidate directory lookup"
         end
 
         Eligibility.stub(:candidates, forbidden_lookup) do
-
           get incident_path
 
           assert_response :success
@@ -622,12 +588,10 @@ class InfrastructureIncidentLifecycleRbacTest <
         end
       end
     end
-
   end
 
   test "employee cannot view incident details" do
     as_roles(:employee) do
-
       forbidden_lookup = lambda do
         flunk "Unauthorised user triggered candidate directory lookup"
       end
@@ -643,7 +607,6 @@ class InfrastructureIncidentLifecycleRbacTest <
   test "directory failure hides assignment form" do
     as_roles(:infrastructure_admin) do
       Eligibility.stub(:candidates, nil) do
-
         get incident_path
 
         assert_response :success
@@ -663,7 +626,6 @@ class InfrastructureIncidentLifecycleRbacTest <
   test "empty eligible candidate list hides assignment form" do
     as_roles(:infrastructure_admin) do
       Eligibility.stub(:candidates, []) do
-
         get incident_path
 
         assert_response :success
@@ -679,13 +641,11 @@ class InfrastructureIncidentLifecycleRbacTest <
     mark_resolved
 
     as_roles(:infrastructure_admin) do
-
       forbidden_lookup = lambda do
         flunk "Resolved incident triggered candidate directory lookup"
       end
 
       Eligibility.stub(:candidates, forbidden_lookup) do
-
         get incident_path
 
         assert_response :success
@@ -780,9 +740,9 @@ class InfrastructureIncidentLifecycleRbacTest <
     sign_in @actor
 
     resolved_roles =
-      if roles == [nil]
+      if roles == [ nil ]
         nil
-      elsif roles == [[]]
+      elsif roles == [ [] ]
         []
       else
         roles

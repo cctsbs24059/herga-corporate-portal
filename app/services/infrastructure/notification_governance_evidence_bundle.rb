@@ -133,7 +133,7 @@ module Infrastructure
         raise VerificationError, "Signature required" if require_signature
       end
 
-      expected_files = expected + ["manifest.json"] + (signature_info ? [SIGNATURE_FILE] : [])
+      expected_files = expected + [ "manifest.json" ] + (signature_info ? [ SIGNATURE_FILE ] : [])
       raise VerificationError, "Unexpected archive files" unless files.keys.sort == expected_files.sort
       sections.each do |section|
         content = files.fetch(section.fetch("file"))

@@ -21,7 +21,7 @@ module EnterpriseIntegration
         status: "Active"
       )
 
-      result = SourceIdentity.new.assess_batch([reference]).first
+      result = SourceIdentity.new.assess_batch([ reference ]).first
 
       assert_equal "UnapprovedSource", result[:resolution]
     end
@@ -34,7 +34,7 @@ module EnterpriseIntegration
         status: "Retired"
       )
 
-      result = SourceIdentity.new.assess_batch([reference]).first
+      result = SourceIdentity.new.assess_batch([ reference ]).first
 
       assert_equal "InactiveReference", result[:resolution]
     end
@@ -47,7 +47,7 @@ module EnterpriseIntegration
         status: "Active"
       )
 
-      result = SourceIdentity.new.assess_batch([reference]).first
+      result = SourceIdentity.new.assess_batch([ reference ]).first
 
       assert_equal "InvalidIdentifier", result[:resolution]
     end
@@ -66,13 +66,13 @@ module EnterpriseIntegration
 
       relation.expect(
         :pluck,
-        [identifier],
-        [:id]
+        [ identifier ],
+        [ :id ]
       )
 
       expected_lookup = lambda do |*arguments|
         assert_equal(
-          [{ id: [identifier] }],
+          [ { id: [ identifier ] } ],
           arguments
         )
 
@@ -81,7 +81,7 @@ module EnterpriseIntegration
 
       InfrastructureAsset.stub(:where, expected_lookup) do
         result = SourceIdentity.new
-          .assess_batch([reference])
+          .assess_batch([ reference ])
           .first
 
         assert_equal "Resolved", result[:resolution]
@@ -106,7 +106,7 @@ module EnterpriseIntegration
         status: "Active"
       )
 
-      result = SourceIdentity.new.assess_batch([reference]).first
+      result = SourceIdentity.new.assess_batch([ reference ]).first
 
       assert_equal "MissingRecord", result[:resolution]
     end

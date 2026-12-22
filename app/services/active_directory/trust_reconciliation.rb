@@ -91,7 +91,6 @@ module ActiveDirectory
         discovery_result.records.sort_by(
           &:target_dns_name
         ).each do |record|
-
           trust, outcome = reconcile_record!(
             locked_domain,
             record,
@@ -445,7 +444,7 @@ module ActiveDirectory
           :unchanged
         end
 
-      [trust, outcome]
+      [ trust, outcome ]
     end
 
     def initial_status(classification, security, target)

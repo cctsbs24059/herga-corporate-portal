@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class InfrastructureNotification < ApplicationRecord
-  STATUSES = %w[Pending Sending Accepted Unknown].freeze
+  STATUSES = %w[Pending Sending Accepted Unknown Suppressed].freeze
   EVENTS = %w[IncidentOpened IncidentRecovered AvailabilityBreached AvailabilityRecovered CriticalEscalation].freeze
 
   has_many :infrastructure_notification_attempts, dependent: :restrict_with_exception

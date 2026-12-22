@@ -24,15 +24,15 @@ module Infrastructure
 
     def csv_export
       CSV.generate(headers: true) do |csv|
-        csv << ["Date (UTC)", "Completed Runs", "Failed Runs", "Other Runs",
+        csv << [ "Date (UTC)", "Completed Runs", "Failed Runs", "Other Runs",
                 "Execution Success (%)", "Reachable Checks", "Unreachable Checks",
                 "Unknown Checks", "Connectivity Availability (%)", "Assessments",
-                "Threshold Breaches", "Insufficient Data", "Historical Queue Failures"]
+                "Threshold Breaches", "Insufficient Data", "Historical Queue Failures" ]
         @analytics.chart_rows.each do |row|
-          csv << [row[:date].iso8601, row[:completed], row[:failed], row[:other],
+          csv << [ row[:date].iso8601, row[:completed], row[:failed], row[:other],
                   row[:execution_success_percentage], row[:reachable], row[:unreachable],
                   row[:unknown], row[:connectivity_availability_percentage], row[:assessments],
-                  row[:breaches], row[:insufficient], row[:queue_failures]]
+                  row[:breaches], row[:insufficient], row[:queue_failures] ]
         end
       end
     end

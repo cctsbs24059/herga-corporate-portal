@@ -80,7 +80,7 @@ module EnterpriseIntegration
           ci ? "Resolved" : "Unresolved",
         event_incident_correlation: "NotEstablished",
         gaps: result.fetch(:gaps) +
-          (target ? [] : ["Monitoring target unavailable"])
+          (target ? [] : [ "Monitoring target unavailable" ])
       )
     end
 

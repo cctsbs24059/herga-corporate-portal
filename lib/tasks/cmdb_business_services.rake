@@ -78,7 +78,7 @@ namespace :cmdb do
 
     puts
     puts "Total matching candidates: #{scope.count}"
-    puts "Displayed candidates: #{[scope.count, 100].min}"
+    puts "Displayed candidates: #{[ scope.count, 100 ].min}"
   end
 
   desc "Approve an individually reviewed service dependency"

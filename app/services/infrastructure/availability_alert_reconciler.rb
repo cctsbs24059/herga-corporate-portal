@@ -14,11 +14,14 @@ module Infrastructure
       counts = { created: 0, updated: 0, cleared: 0, unchanged: 0 }
       assessments.each do |assessment|
         asset = assessment.infrastructure_asset
-        next unless asset && asset.status == "Active"
+        next unless asset && asset.status == "Active" && asset.availability_monitoring_eligible?
 
         InfrastructureAvailabilityAlert.transaction do
           # Serialize changes for this asset across concurrent scheduler executions.
           asset.lock!
+          next unless asset.status == "Active" && asset.availability_monitoring_eligible?
+          next if asset.availability_policy_changed_at &&
+                  assessment.period_end <= asset.availability_policy_changed_at
           alert = InfrastructureAvailabilityAlert.unresolved
             .where(infrastructure_asset_id: asset.id).first
 
@@ -28,7 +31,7 @@ module Infrastructure
               # Do not regress an alert if an older assessment is replayed.
               if assessment.period_end >= alert.assessment_period_end
                 alert.update!(
-                  last_observed_at: [alert.last_observed_at, assessment.period_end].max,
+                  last_observed_at: [ alert.last_observed_at, assessment.period_end ].max,
                   assessment_period_end: assessment.period_end,
                   last_availability_percentage: assessment.availability_percentage,
                   threshold_percentage: assessment.threshold_percentage
@@ -58,7 +61,7 @@ module Infrastructure
           when "MeetsThreshold"
             if alert && assessment.period_end >= alert.assessment_period_end
               alert.update!(status: "Cleared", cleared_at: assessment.period_end,
-                            last_observed_at: [alert.last_observed_at, assessment.period_end].max,
+                            last_observed_at: [ alert.last_observed_at, assessment.period_end ].max,
                             assessment_period_end: assessment.period_end,
                             last_availability_percentage: assessment.availability_percentage,
                             threshold_percentage: assessment.threshold_percentage)

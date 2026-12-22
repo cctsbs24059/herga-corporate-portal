@@ -48,7 +48,7 @@ module Changes
         assessed_at: Time.current.iso8601,
         depth: DEPTH,
         linked_root_count: root_count,
-        assessed_root_count: [root_count, MAX_ROOTS].min,
+        assessed_root_count: [ root_count, MAX_ROOTS ].min,
         affected_ci_count: affected.size,
         affected_ci_ids: affected.sort,
         confirmed_services: confirmed.values,

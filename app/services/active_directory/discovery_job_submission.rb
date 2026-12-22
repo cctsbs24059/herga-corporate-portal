@@ -19,7 +19,6 @@
 
 module ActiveDirectory
   class DiscoveryJobSubmission
-
     DISCOVERY_TYPE = "Domain Controllers".freeze
     TRUST_DISCOVERY_TYPE = "Trusts".freeze
     USER_DISCOVERY_TYPE = "Users".freeze
@@ -43,10 +42,8 @@ module ActiveDirectory
     class QueueSubmissionError < SubmissionError; end
 
     def initialize(run_id:, execution_token:)
-
       @run_id = run_id
       @execution_token = execution_token.to_s.dup.freeze
-
     end
 
     # ========================================================
@@ -54,7 +51,6 @@ module ActiveDirectory
     # ========================================================
 
     def call
-
       verify_transaction_boundary!
 
       job = reserve_job!
@@ -62,7 +58,6 @@ module ActiveDirectory
       submit_job!(job)
 
       DirectoryDiscoveryRun.find(@run_id)
-
     end
 
     private
@@ -72,14 +67,12 @@ module ActiveDirectory
     # ========================================================
 
     def verify_transaction_boundary!
-
       if DirectoryDiscoveryRun.connection.transaction_open?
 
         raise TransactionBoundaryError,
               "Discovery submission requires a committed run"
 
       end
-
     end
 
     # ========================================================
@@ -87,7 +80,6 @@ module ActiveDirectory
     # ========================================================
 
     def verify_ownership!(run)
-
       expected = run.execution_token.to_s
 
       valid =
@@ -104,7 +96,6 @@ module ActiveDirectory
               "Invalid directory discovery execution token"
 
       end
-
     end
 
     # ========================================================
@@ -112,7 +103,6 @@ module ActiveDirectory
     # ========================================================
 
     def reserve_job!
-
       snapshot = DirectoryDiscoveryRun.find(@run_id)
 
       verify_ownership!(snapshot)
@@ -128,7 +118,6 @@ module ActiveDirectory
       DirectoryDiscoveryRun.transaction(
         requires_new: true
       ) do
-
         forest = DirectoryForest.lock.find(
           snapshot.directory_forest_id
         )
@@ -183,9 +172,7 @@ module ActiveDirectory
         )
 
         job
-
       end
-
     end
 
     # ========================================================
@@ -193,7 +180,6 @@ module ActiveDirectory
     # ========================================================
 
     def verify_scope!(run, forest, domain)
-
       unless SUPPORTED_DISCOVERY_TYPES.include?(run.discovery_type) &&
              run.directory_forest_id == forest.id &&
              run.directory_domain_id == domain.id &&
@@ -203,22 +189,18 @@ module ActiveDirectory
               "Directory discovery scope is invalid"
 
       end
-
     end
 
     def verify_execution_support!(run)
-
       return if DiscoveryExecution::SUPPORTED_DISCOVERY_TYPES.include?(
         run.discovery_type
       )
 
       raise ConfigurationError,
             "Directory discovery execution is not implemented for this type"
-
     end
 
     def verify_eligibility!(forest, domain)
-
       unless forest.discovery_ready? &&
              domain.discovery_ready?
 
@@ -226,7 +208,6 @@ module ActiveDirectory
               "Directory discovery is not enabled"
 
       end
-
     end
 
     # ========================================================
@@ -234,7 +215,6 @@ module ActiveDirectory
     # ========================================================
 
     def submit_job!(job)
-
       begin
 
         submitted = job.enqueue
@@ -263,7 +243,6 @@ module ActiveDirectory
       end
 
       record_submission_success!(job)
-
     end
 
     # ========================================================
@@ -271,9 +250,7 @@ module ActiveDirectory
     # ========================================================
 
     def record_submission_success!(job)
-
       with_reserved_run(job) do |run|
-
         run.record_event!(
           severity: "Information",
           event_type: "Lifecycle",
@@ -283,7 +260,6 @@ module ActiveDirectory
             "active_job_id" => job.job_id
           }
         )
-
       end
 
     rescue StandardError => error
@@ -296,7 +272,6 @@ module ActiveDirectory
         "Directory discovery submission event unavailable: " \
         "#{error.class.name}"
       )
-
     end
 
     # ========================================================
@@ -304,9 +279,7 @@ module ActiveDirectory
     # ========================================================
 
     def record_submission_uncertainty!(job)
-
       with_reserved_run(job) do |run|
-
         if run.pending?
 
           run.record_event!(
@@ -322,7 +295,6 @@ module ActiveDirectory
           )
 
         end
-
       end
 
     rescue StandardError => error
@@ -331,7 +303,6 @@ module ActiveDirectory
         "Directory discovery submission recovery event unavailable: " \
         "#{error.class.name}"
       )
-
     end
 
     # ========================================================
@@ -339,11 +310,9 @@ module ActiveDirectory
     # ========================================================
 
     def with_reserved_run(job)
-
       DirectoryDiscoveryRun.transaction(
         requires_new: true
       ) do
-
         run = DirectoryDiscoveryRun.lock.find(
           @run_id
         )
@@ -358,10 +327,7 @@ module ActiveDirectory
         end
 
         yield run
-
       end
-
     end
-
   end
 end

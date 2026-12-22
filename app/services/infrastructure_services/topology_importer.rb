@@ -169,7 +169,7 @@ module InfrastructureServices
             raise ArgumentError, "Invalid resource properties"
           end
 
-          identities << [type, key.downcase]
+          identities << [ type, key.downcase ]
         end
 
         unless identities.uniq.size == identities.size

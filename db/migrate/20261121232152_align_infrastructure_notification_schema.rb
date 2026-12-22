@@ -77,8 +77,8 @@ class AlignInfrastructureNotificationSchema < ActiveRecord::Migration[8.1]
     unless column_exists?(:infrastructure_notification_attempts, :attempted_at)
       add_column :infrastructure_notification_attempts, :attempted_at, :datetime
     end
-    unless index_exists?(:infrastructure_notifications, [:source_type, :source_id])
-      add_index :infrastructure_notifications, [:source_type, :source_id]
+    unless index_exists?(:infrastructure_notifications, [ :source_type, :source_id ])
+      add_index :infrastructure_notifications, [ :source_type, :source_id ]
     end
   end
 

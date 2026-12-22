@@ -2,7 +2,7 @@
 <div class="container-fluid py-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div><h1 class="h3 mb-1">Infrastructure Availability Alerts</h1>
-      <p class="text-muted mb-0">Persistent alerts from completed availability assessments; no incidents are created automatically.</p></div>
+      <p class="text-muted mb-0">Historical and current alerts; exclusions do not clear recorded breaches. Policy-excluded sources are marked below.</p></div>
     <%= link_to "Monitoring Dashboard", infrastructure_monitoring_path, class: "btn btn-outline-secondary" %>
   </div>
   <div class="row g-3 mb-4">
@@ -20,7 +20,8 @@
     <tbody>
       <% @alerts.each do |alert| %>
         <tr>
-          <td><%= link_to alert.infrastructure_asset.hostname, infrastructure_asset_path(alert.infrastructure_asset) %></td>
+          <td><%= link_to alert.infrastructure_asset.hostname, infrastructure_asset_path(alert.infrastructure_asset) %>
+            <% unless alert.infrastructure_asset.availability_monitoring_eligible? %><span class="badge bg-secondary">Policy excluded</span><% end %></td>
           <td><span class="badge <%= { 'Active' => 'bg-danger', 'Acknowledged' => 'bg-warning text-dark', 'Cleared' => 'bg-success' }.fetch(alert.status) %>"><%= alert.status %></span></td>
           <td><%= alert.last_availability_percentage.nil? ? 'N/A' : "#{number_with_precision(alert.last_availability_percentage, precision: 2)}%" %></td>
           <td><%= number_with_precision(alert.threshold_percentage, precision: 2) %>%</td>

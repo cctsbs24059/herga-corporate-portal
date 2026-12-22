@@ -22,11 +22,11 @@ module EnterpriseIntegration
           (covered * 100.0 / total).round(2),
         state: if total.zero?
           "NotAssessed"
-        elsif uncovered.positive?
+               elsif uncovered.positive?
           "EvidenceGap"
-        else
+               else
           "CoverageComplete"
-        end,
+               end,
         actual_service_disruption: "NotEstablished",
         read_only: true
       }

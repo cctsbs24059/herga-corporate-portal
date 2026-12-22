@@ -12,8 +12,8 @@ expect_outage =
   ENV["HERGA_VALIDATION_EXPECT_OUTAGE"] == "true"
 
 expected_roles = {
-  "hu100" => [:employee],
-  "hu500" => [:portal_admin]
+  "hu100" => [ :employee ],
+  "hu500" => [ :portal_admin ]
 }
 
 passed = 0
@@ -39,7 +39,6 @@ ad.ldap_hosts.each_with_index do |endpoint, index|
 end
 
 expected_roles.each do |username, expected|
-
   puts
   puts "-" * 70
   puts "Username: #{username}"

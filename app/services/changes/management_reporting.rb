@@ -2,7 +2,7 @@ require "csv"
 
 module Changes
   class ManagementReporting
-    PERIODS = [7, 30, 90, 365].freeze
+    PERIODS = [ 7, 30, 90, 365 ].freeze
 
     def initialize(actor:, roles:)
       Changes::Authorization.authorize!(
@@ -128,7 +128,7 @@ module Changes
     def csv(days: 30)
       report = call(days: days)
       CSV.generate do |csv|
-        csv << ["Metric", "Category", "Value"]
+        csv << [ "Metric", "Category", "Value" ]
 
         report.each do |metric, value|
           if value.is_a?(Hash)

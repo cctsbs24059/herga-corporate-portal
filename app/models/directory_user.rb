@@ -6,7 +6,6 @@
 # ============================================================
 
 class DirectoryUser < ApplicationRecord
-
   # Enterprise group membership relationships.
   has_many :directory_group_memberships,
            foreign_key: :member_directory_user_id,

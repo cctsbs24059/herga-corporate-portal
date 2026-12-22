@@ -1,15 +1,15 @@
 module EnterpriseCmdbHelper
   def cmdb_status_badge(status)
     colour = case status.to_s
-             when "Active", "Successful", "Healthy", "Approved"
+    when "Active", "Successful", "Healthy", "Approved"
                "success"
-             when "Failed", "Critical", "Error"
+    when "Failed", "Critical", "Error"
                "danger"
-             when "Partial", "Warning", "Planned", "PendingReview"
+    when "Partial", "Warning", "Planned", "PendingReview"
                "warning"
-             else
+    else
                "secondary"
-             end
+    end
 
     content_tag(:span, status.to_s, class: "badge bg-#{colour}")
   end

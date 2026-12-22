@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -2232,6 +2232,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
     t.string "directory_discovery_status", limit: 20, default: "Pending", null: false
     t.text "directory_discovery_error"
     t.bigint "directory_discovery_run_id"
+    t.string "availability_monitoring_override", default: "Inherit", null: false
+    t.datetime "availability_policy_changed_at"
     t.index "lower((fqdn)::text)", name: "index_infrastructure_assets_on_lower_fqdn", unique: true, where: "((fqdn IS NOT NULL) AND ((fqdn)::text <> ''::text))"
     t.index ["ad_enabled"], name: "index_infrastructure_assets_on_ad_enabled"
     t.index ["ad_object_guid"], name: "index_infrastructure_assets_on_ad_object_guid", unique: true
@@ -2253,6 +2255,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
     t.index ["source"], name: "index_infrastructure_assets_on_source"
     t.index ["status"], name: "index_infrastructure_assets_on_status"
     t.check_constraint "ad_user_account_control IS NULL OR ad_user_account_control >= 0 AND ad_user_account_control <= '4294967295'::bigint", name: "chk_infra_ad_account_control"
+    t.check_constraint "availability_monitoring_override::text = ANY (ARRAY['Inherit'::character varying, 'Enabled'::character varying, 'Excluded'::character varying]::text[])", name: "chk_infra_asset_availability_override"
     t.check_constraint "directory_discovery_status::text <> 'Successful'::text OR directory_domain_id IS NOT NULL AND ad_object_guid IS NOT NULL AND ad_object_sid IS NOT NULL AND first_directory_discovered_at IS NOT NULL AND last_directory_discovered_at IS NOT NULL", name: "chk_infra_successful_discovery"
     t.check_constraint "directory_discovery_status::text = ANY (ARRAY['Pending'::character varying, 'Successful'::character varying, 'Failed'::character varying]::text[])", name: "chk_infra_discovery_status"
     t.check_constraint "first_directory_discovered_at IS NULL OR last_directory_discovered_at IS NULL OR last_directory_discovered_at >= first_directory_discovered_at", name: "chk_infra_discovery_order"
@@ -2292,6 +2295,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
     t.datetime "updated_at", null: false
     t.index ["infrastructure_asset_id", "period_start", "period_end"], name: "index_infra_availability_assessments_unique_period", unique: true
     t.index ["period_end", "assessment_status"], name: "index_infra_availability_assessments_reporting"
+  end
+
+  create_table "infrastructure_availability_policy_changes", force: :cascade do |t|
+    t.bigint "infrastructure_asset_id", null: false
+    t.bigint "user_id", null: false
+    t.string "previous_override", null: false
+    t.string "new_override", null: false
+    t.text "reason", null: false
+    t.datetime "created_at", null: false
+    t.index ["infrastructure_asset_id"], name: "idx_infra_availability_policy_changes_asset"
+    t.index ["user_id"], name: "index_infrastructure_availability_policy_changes_on_user_id"
   end
 
   create_table "infrastructure_configuration_observations", force: :cascade do |t|
@@ -2363,6 +2377,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
     t.datetime "checked_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "availability_eligible", default: true, null: false
     t.index ["infrastructure_asset_id", "checked_at"], name: "index_connectivity_results_on_asset_and_checked_at"
     t.index ["infrastructure_asset_id"], name: "idx_on_infrastructure_asset_id_a336a50ee8"
     t.index ["infrastructure_monitoring_run_id"], name: "idx_on_infrastructure_monitoring_run_id_881504039e"
@@ -2454,11 +2469,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
     t.datetime "heartbeat_at"
     t.string "active_job_id"
     t.string "execution_token"
+    t.integer "skipped_assets", default: 0, null: false
     t.index "(\nCASE\n    WHEN ((status)::text = ANY ((ARRAY['Queued'::character varying, 'Running'::character varying])::text[])) THEN 1\n    ELSE NULL::integer\nEND)", name: "index_infrastructure_monitoring_runs_one_active", unique: true
     t.index ["active_job_id"], name: "index_infrastructure_monitoring_runs_on_active_job_id", unique: true
     t.index ["created_at"], name: "index_infrastructure_monitoring_runs_on_created_at"
     t.index ["execution_token"], name: "index_monitoring_runs_on_execution_token", unique: true
     t.index ["status"], name: "index_infrastructure_monitoring_runs_on_status"
+    t.check_constraint "skipped_assets >= 0", name: "chk_infra_run_skipped_assets"
   end
 
   create_table "infrastructure_notification_attempts", force: :cascade do |t|
@@ -2551,6 +2568,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
     t.datetime "occurred_at"
     t.datetime "attempted_at"
     t.datetime "accepted_at"
+    t.datetime "policy_suppressed_at"
+    t.string "policy_suppression_reason"
     t.index ["event_key"], name: "index_infrastructure_notifications_on_event_key", unique: true
     t.index ["notifiable_type", "notifiable_id"], name: "index_infrastructure_notifications_on_notifiable"
     t.index ["source_type", "source_id"], name: "idx_on_source_type_source_id_ffe64809bc"
@@ -3224,6 +3243,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_093433) do
   add_foreign_key "infrastructure_availability_alerts", "infrastructure_assets"
   add_foreign_key "infrastructure_availability_alerts", "users", column: "acknowledged_by_id"
   add_foreign_key "infrastructure_availability_assessments", "infrastructure_assets"
+  add_foreign_key "infrastructure_availability_policy_changes", "infrastructure_assets"
+  add_foreign_key "infrastructure_availability_policy_changes", "users"
   add_foreign_key "infrastructure_configuration_observations", "infrastructure_assets"
   add_foreign_key "infrastructure_configuration_observations", "infrastructure_configuration_runs"
   add_foreign_key "infrastructure_configuration_resources", "infrastructure_assets"

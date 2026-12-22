@@ -35,7 +35,7 @@ class CreateEnterpriseTelemetrySamples < ActiveRecord::Migration[8.1]
       name: "idx_ets_sample_identity"
 
     add_index :enterprise_telemetry_samples,
-      [:enterprise_monitoring_target_id, :observed_at],
+      [ :enterprise_monitoring_target_id, :observed_at ],
       name: "idx_ets_chronology"
 
     add_check_constraint :enterprise_telemetry_samples,

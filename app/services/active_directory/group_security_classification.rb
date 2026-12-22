@@ -22,13 +22,13 @@ module ActiveDirectory
     ].freeze
 
     SUPPORTED_TYPES = {
-      0x00000002 => ["Global", "Distribution", false, false],
-      0x00000004 => ["Domain Local", "Distribution", false, false],
-      0x00000008 => ["Universal", "Distribution", false, false],
-      0x80000002 => ["Global", "Security", true, false],
-      0x80000004 => ["Domain Local", "Security", true, false],
-      0x80000008 => ["Universal", "Security", true, false],
-      0x80000005 => ["Builtin Local", "Security", true, true]
+      0x00000002 => [ "Global", "Distribution", false, false ],
+      0x00000004 => [ "Domain Local", "Distribution", false, false ],
+      0x00000008 => [ "Universal", "Distribution", false, false ],
+      0x80000002 => [ "Global", "Security", true, false ],
+      0x80000004 => [ "Domain Local", "Security", true, false ],
+      0x80000008 => [ "Universal", "Security", true, false ],
+      0x80000005 => [ "Builtin Local", "Security", true, true ]
     }.transform_values do |values|
       values.map(&:freeze).freeze
     end.freeze

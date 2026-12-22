@@ -51,7 +51,7 @@ class CyberComplianceRule < ApplicationRecord
   end
 
   def scalar_expected_value
-    unless [String, Integer, Float, TrueClass, FalseClass]
+    unless [ String, Integer, Float, TrueClass, FalseClass ]
       .any? { |type| expected_value.is_a?(type) }
       errors.add(:expected_value, "must be a JSON scalar")
     end

@@ -66,7 +66,6 @@ class InfrastructureIncidentRbacTest < ActionDispatch::IntegrationTest
   # ----------------------------------------------------------
 
   %i[employee auditor security_admin].each do |role|
-
     test "#{role} cannot acknowledge incidents" do
       as_roles(role) do
         assert_no_difference "InfrastructureIncidentEvent.count" do
@@ -106,7 +105,6 @@ class InfrastructureIncidentRbacTest < ActionDispatch::IntegrationTest
         assert_redirected_to root_path
       end
     end
-
   end
 
   # ----------------------------------------------------------
@@ -177,9 +175,9 @@ class InfrastructureIncidentRbacTest < ActionDispatch::IntegrationTest
     sign_in @user
 
     resolved_roles =
-      if roles == [nil]
+      if roles == [ nil ]
         nil
-      elsif roles == [[]]
+      elsif roles == [ [] ]
         []
       else
         roles

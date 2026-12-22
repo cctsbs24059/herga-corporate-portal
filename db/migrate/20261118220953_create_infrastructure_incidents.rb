@@ -17,11 +17,11 @@ class CreateInfrastructureIncidents < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_incidents,
-              [:infrastructure_asset_id, :incident_type],
+              [ :infrastructure_asset_id, :incident_type ],
               unique: true,
               where: "status = 'Open'",
               name: "index_infrastructure_incidents_one_open_per_asset_type"
-    add_index :infrastructure_incidents, [:status, :last_observed_at],
+    add_index :infrastructure_incidents, [ :status, :last_observed_at ],
               name: "index_infrastructure_incidents_on_status_and_observed"
   end
 end

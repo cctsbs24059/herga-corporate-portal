@@ -15,7 +15,7 @@ module Grc
       authorize!(:grc_manage)
 
       transaction do
-        unless [true, false, "0", "1"].include?(key_control)
+        unless [ true, false, "0", "1" ].include?(key_control)
           raise WorkflowConflict, "Invalid key control indicator"
         end
 
@@ -109,7 +109,7 @@ module Grc
           raise WorkflowConflict, "Invalid control transition"
         end
 
-        if [control.owner_id, control.registered_by_id].include?(@actor.id)
+        if [ control.owner_id, control.registered_by_id ].include?(@actor.id)
           raise AccessDenied, "Independent governance decision required"
         end
 
@@ -213,8 +213,8 @@ module Grc
           raise WorkflowConflict, "Mapping cannot be approved"
         end
 
-        if [mapping.mapped_by_id, risk.owner_id,
-            control.owner_id].include?(@actor.id)
+        if [ mapping.mapped_by_id, risk.owner_id,
+            control.owner_id ].include?(@actor.id)
           raise AccessDenied, "Independent mapping approval required"
         end
 
@@ -252,8 +252,8 @@ module Grc
 
         risk = GrcRisk.lock.find(mapping.grc_risk_id)
 
-        if [mapping.mapped_by_id, risk.owner_id,
-            control.owner_id].include?(@actor.id)
+        if [ mapping.mapped_by_id, risk.owner_id,
+            control.owner_id ].include?(@actor.id)
           raise AccessDenied, "Independent withdrawal required"
         end
 

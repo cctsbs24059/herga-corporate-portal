@@ -84,7 +84,7 @@ class CreateInfrastructureVirtualisationTopology < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_topology_observations,
-              [:infrastructure_topology_run_id, :target_hostname],
+              [ :infrastructure_topology_run_id, :target_hostname ],
               unique: true,
               name: "idx_ito_target"
   end

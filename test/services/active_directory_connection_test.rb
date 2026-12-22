@@ -18,7 +18,7 @@ class ActiveDirectoryConnectionTest < ActiveSupport::TestCase
 
   test "LDAP hosts preserve configured server order" do
     expected = ActiveDirectoryAuthenticator::LDAP_SERVERS.map do |server|
-      [server, ActiveDirectoryAuthenticator::LDAP_PORT]
+      [ server, ActiveDirectoryAuthenticator::LDAP_PORT ]
     end
 
     assert_equal(
@@ -43,9 +43,9 @@ class ActiveDirectoryConnectionTest < ActiveSupport::TestCase
 
   test "LDAP connection receives multiple ordered endpoints" do
     endpoints = [
-      ["primary.example.test", 636],
-      ["secondary.example.test", 636],
-      ["tertiary.example.test", 636]
+      [ "primary.example.test", 636 ],
+      [ "secondary.example.test", 636 ],
+      [ "tertiary.example.test", 636 ]
     ]
 
     fake_ldap = Object.new

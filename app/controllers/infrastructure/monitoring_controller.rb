@@ -33,8 +33,10 @@ module Infrastructure
                         .count
 
       @eligible_assets = InfrastructureAsset
-                         .where.not(status: "Retired")
+                         .availability_eligible
                          .count
+
+      @excluded_assets = InfrastructureAsset.where.not(status: "Retired").count - @eligible_assets
 
       @active_assets = InfrastructureAsset
                        .where(status: "Active")
@@ -59,8 +61,7 @@ module Infrastructure
     # ----------------------------------------------------------
 
     def load_connectivity_statistics
-      eligible = InfrastructureAsset
-                 .where.not(status: "Retired")
+      eligible = Infrastructure::AvailabilityPolicy.current_asset_snapshot
 
       @reachable_assets = eligible
                           .where(icmp_status: "Reachable")
@@ -70,18 +71,9 @@ module Infrastructure
                             .where(icmp_status: "Unreachable")
                             .count
 
-      @not_checked_assets = eligible
-                            .where(last_connectivity_check_at: nil)
-                            .count
+      @not_checked_assets = @eligible_assets - eligible.where.not(last_connectivity_check_at: nil).count
 
-      @unknown_assets = eligible
-                        .where.not(
-                          icmp_status: [
-                            "Reachable",
-                            "Unreachable"
-                          ]
-                        )
-                        .count
+      @unknown_assets = @eligible_assets - @reachable_assets - @unreachable_assets
 
       @last_connectivity_check = eligible
                                  .maximum(
@@ -159,14 +151,15 @@ module Infrastructure
 
     def load_incident_statistics
       @total_incidents = InfrastructureIncident.count
+      operational_incidents = AvailabilityPolicy.current_incidents
 
       @open_incidents =
-        InfrastructureIncident
+        operational_incidents
           .open_incidents
           .count
 
       @acknowledged_incidents =
-        InfrastructureIncident
+        operational_incidents
           .where(status: "Acknowledged")
           .count
 
@@ -176,18 +169,18 @@ module Infrastructure
           .count
 
       @unresolved_incidents =
-        InfrastructureIncident
+        operational_incidents
           .unresolved
           .count
 
       @critical_incidents =
-        InfrastructureIncident
+        operational_incidents
           .unresolved
           .where(severity: "Critical")
           .count
 
       @recent_incidents =
-        InfrastructureIncident
+        operational_incidents
           .unresolved
           .includes(:infrastructure_asset)
           .recent
@@ -200,10 +193,10 @@ module Infrastructure
     # ----------------------------------------------------------
 
     def load_availability_alert_statistics
-      alerts = InfrastructureAvailabilityAlert
+      alerts = AvailabilityPolicy.current_alerts
 
       @total_availability_alerts =
-        alerts.count
+        InfrastructureAvailabilityAlert.count
 
       @active_availability_alerts =
         alerts.where(status: "Active").count
@@ -212,7 +205,7 @@ module Infrastructure
         alerts.where(status: "Acknowledged").count
 
       @cleared_availability_alerts =
-        alerts.where(status: "Cleared").count
+        InfrastructureAvailabilityAlert.where(status: "Cleared").count
 
       @unresolved_availability_alerts =
         alerts
@@ -258,7 +251,7 @@ module Infrastructure
 
     def load_availability_assessment_statistics
       @availability_latest_period_end =
-        InfrastructureAvailabilityAssessment.maximum(:period_end)
+        InfrastructureAvailabilityAssessment.where(infrastructure_asset_id: InfrastructureAsset.availability_eligible.select(:id)).maximum(:period_end)
 
       @availability_breaches = InfrastructureAvailabilityAssessment.none
       @availability_assessed_count = 0
@@ -270,7 +263,8 @@ module Infrastructure
       return unless @availability_latest_period_end
 
       assessments = InfrastructureAvailabilityAssessment.where(
-        period_end: @availability_latest_period_end
+        period_end: @availability_latest_period_end,
+        infrastructure_asset_id: InfrastructureAsset.availability_eligible.select(:id)
       )
 
       @availability_assessed_count = assessments.count

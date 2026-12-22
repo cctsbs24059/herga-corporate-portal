@@ -64,7 +64,6 @@ namespace :infrastructure_targets do
   task candidates: :environment do
     InfrastructureAsset.where.not(status: "Retired")
       .order(:hostname).each do |asset|
-
       os = asset.operating_system.to_s
 
       next unless os.match?(

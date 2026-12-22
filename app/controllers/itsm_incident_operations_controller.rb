@@ -15,7 +15,6 @@ class ItsmIncidentOperationsController < ApplicationController
               ActiveRecord::StaleObjectError,
               ActionController::ParameterMissing,
               ArgumentError do |error|
-
     Rails.logger.warn(
       "ITSM operation rejected: #{error.class.name}"
     )

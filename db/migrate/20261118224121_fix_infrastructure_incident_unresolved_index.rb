@@ -11,7 +11,7 @@ class FixInfrastructureIncidentUnresolvedIndex < ActiveRecord::Migration[8.1]
                  if_exists: true
 
     add_index :infrastructure_incidents,
-              [:infrastructure_asset_id, :incident_type],
+              [ :infrastructure_asset_id, :incident_type ],
               unique: true,
               where: "status IN ('Open', 'Acknowledged')",
               name: NEW_INDEX
@@ -23,7 +23,7 @@ class FixInfrastructureIncidentUnresolvedIndex < ActiveRecord::Migration[8.1]
                  if_exists: true
 
     add_index :infrastructure_incidents,
-              [:infrastructure_asset_id, :incident_type],
+              [ :infrastructure_asset_id, :incident_type ],
               unique: true,
               where: "status = 'Open'",
               name: OLD_INDEX

@@ -74,7 +74,7 @@ class ExtendEnterpriseCybersecurityGovernance < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_finding_links,
-      [:cyber_finding_id, :target_type, :target_id],
+      [ :cyber_finding_id, :target_type, :target_id ],
       unique: true, name: "idx_cyber_unique_enterprise_link"
 
     add_check_constraint :cyber_finding_links,

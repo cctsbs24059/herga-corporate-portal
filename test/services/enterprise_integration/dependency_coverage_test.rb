@@ -2,7 +2,6 @@ require "test_helper"
 
 class EnterpriseIntegrationDependencyCoverageTest <
   ActiveSupport::TestCase
-
   test "empty population has no percentage" do
     result =
       EnterpriseIntegration::DependencyCoverage.metric(0, 0)

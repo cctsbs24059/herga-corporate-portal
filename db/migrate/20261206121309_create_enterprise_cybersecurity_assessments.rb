@@ -26,7 +26,7 @@ class CreateEnterpriseCybersecurityAssessments < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_scan_targets,
-              [:cyber_scanner_id, :cmdb_configuration_item_id],
+              [ :cyber_scanner_id, :cmdb_configuration_item_id ],
               unique: true,
               name: "idx_cyber_scan_target_identity"
 
@@ -45,12 +45,12 @@ class CreateEnterpriseCybersecurityAssessments < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_assessment_runs,
-              [:cyber_scanner_id, :execution_id],
+              [ :cyber_scanner_id, :execution_id ],
               unique: true,
               name: "idx_cyber_assessment_execution"
 
     add_index :cyber_assessment_runs,
-              [:cyber_scanner_id, :source_sha256],
+              [ :cyber_scanner_id, :source_sha256 ],
               unique: true,
               name: "idx_cyber_assessment_digest"
 
@@ -71,7 +71,7 @@ class CreateEnterpriseCybersecurityAssessments < ActiveRecord::Migration[8.1]
     end
 
     add_index :cyber_security_observations,
-              [:cyber_assessment_run_id, :fingerprint],
+              [ :cyber_assessment_run_id, :fingerprint ],
               unique: true,
               name: "idx_cyber_observation_identity"
 

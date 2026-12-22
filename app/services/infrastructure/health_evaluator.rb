@@ -18,14 +18,17 @@ module Infrastructure
     end
 
     def call
-      return result("Not Monitored", "Asset is retired") if @asset.status == "Retired"
+      return result("Not Monitored", @asset.availability_monitoring_reason) unless @asset.availability_monitoring_eligible?
 
-      checks = @checks || InfrastructureConnectivityResult
-               .where(infrastructure_asset_id: @asset.id)
+      checks = @checks || AvailabilityPolicy.current_results(@asset)
                .order(checked_at: :desc, id: :desc)
                .limit(HISTORY_LIMIT).to_a
 
-      return result("Unknown", "No connectivity history available") if checks.empty?
+      checks = checks.select do |check|
+        check.availability_eligible? &&
+          (!@asset.availability_policy_changed_at || check.checked_at >= @asset.availability_policy_changed_at)
+      end
+      return result("Unknown", "No eligible connectivity history available") if checks.empty?
 
       latest = checks.first
       if latest.checked_at < @now - STALE_AFTER
@@ -37,11 +40,11 @@ module Infrastructure
         latency = latest.icmp_response_ms
         status = if latency && latency >= CRITICAL_LATENCY_MS
                    "Critical"
-                 elsif latency && latency >= WARNING_LATENCY_MS
+        elsif latency && latency >= WARNING_LATENCY_MS
                    "Warning"
-                 else
+        else
                    "Healthy"
-                 end
+        end
         reason = status == "Healthy" ? "Latest ICMP check successful" : "ICMP latency threshold exceeded"
         result(status, reason, latency_ms: latency, last_checked_at: latest.checked_at)
       when "Unreachable"

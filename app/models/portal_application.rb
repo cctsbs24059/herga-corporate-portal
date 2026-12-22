@@ -7,7 +7,6 @@
 # - IT Service Desk
 
 class PortalApplication < ApplicationRecord
-
   # Require every application to have a name.
   validates :name, presence: true
 
@@ -29,5 +28,4 @@ class PortalApplication < ApplicationRecord
   scope :ordered, -> {
     order(:position, :name)
   }
-  
 end

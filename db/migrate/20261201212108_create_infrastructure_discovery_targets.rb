@@ -31,12 +31,12 @@ class CreateInfrastructureDiscoveryTargets < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_discovery_targets,
-              [:hostname, :protocol, :port],
+              [ :hostname, :protocol, :port ],
               unique: true,
               name: "idx_infrastructure_discovery_target_identity"
 
     add_index :infrastructure_discovery_targets,
-              [:status, :discovery_enabled],
+              [ :status, :discovery_enabled ],
               name: "idx_infrastructure_discovery_target_readiness"
 
     add_check_constraint :infrastructure_discovery_targets,

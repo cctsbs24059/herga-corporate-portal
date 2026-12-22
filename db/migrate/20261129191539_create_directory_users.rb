@@ -88,16 +88,16 @@ class CreateDirectoryUsers < ActiveRecord::Migration[8.1]
     end
 
     add_index :directory_users,
-              [:directory_domain_id, :ad_object_guid],
+              [ :directory_domain_id, :ad_object_guid ],
               unique: true,
               name: "idx_directory_users_domain_guid"
 
     add_index :directory_users,
-              [:directory_domain_id, :sam_account_name],
+              [ :directory_domain_id, :sam_account_name ],
               name: "idx_directory_users_domain_sam"
 
     add_index :directory_users,
-              [:directory_domain_id, :status],
+              [ :directory_domain_id, :status ],
               name: "idx_directory_users_domain_status"
 
     add_index :directory_users, :object_sid

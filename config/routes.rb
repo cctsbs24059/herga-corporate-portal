@@ -10,13 +10,13 @@ Rails.application.routes.draw do
       to: "enterprise_operational_intelligence#index",
       as: :enterprise_operational_intelligence
 
-  get 'enterprise_operations', to: 'enterprise_operations#index', as: :enterprise_operations
-  post 'enterprise_operations/operate', to: 'enterprise_operations#operate', as: :operate_enterprise_operations
+  get "enterprise_operations", to: "enterprise_operations#index", as: :enterprise_operations
+  post "enterprise_operations/operate", to: "enterprise_operations#operate", as: :operate_enterprise_operations
 
-  get 'enterprise_monitoring/admin', to: 'enterprise_monitoring_admin#index', as: :enterprise_monitoring_admin
-  post 'enterprise_monitoring/admin/operate', to: 'enterprise_monitoring_admin#operate', as: :operate_enterprise_monitoring_admin
+  get "enterprise_monitoring/admin", to: "enterprise_monitoring_admin#index", as: :enterprise_monitoring_admin
+  post "enterprise_monitoring/admin/operate", to: "enterprise_monitoring_admin#operate", as: :operate_enterprise_monitoring_admin
 
-  get 'enterprise_monitoring', to: 'enterprise_monitoring#index', as: :enterprise_monitoring
+  get "enterprise_monitoring", to: "enterprise_monitoring#index", as: :enterprise_monitoring
 
 
   resource :enterprise_cyber_intelligence,
@@ -113,7 +113,7 @@ Rails.application.routes.draw do
 
 
 
-  resources :enterprise_releases, only: [:index, :new, :create, :show] do
+  resources :enterprise_releases, only: [ :index, :new, :create, :show ] do
     member do
       post ":operation",
         action: :operate,
@@ -484,14 +484,14 @@ Rails.application.routes.draw do
   # ==========================================================
 
   resources :portal_applications,
-            only: [:index]
+            only: [ :index ]
 
   # ==========================================================
   # 4. ACTIVE DIRECTORY
   # ==========================================================
 
   resources :directory_users,
-            only: [:index, :show]
+            only: [ :index, :show ]
 
   # Stage 5f.8h - Enterprise Directory User Management
   #
@@ -552,10 +552,10 @@ Rails.application.routes.draw do
             constraints: { id: /[1-9][0-9]*/ }
 
   resources :directory_groups,
-            only: [:index, :show]
+            only: [ :index, :show ]
 
   resources :directory_computers,
-            only: [:index, :show]
+            only: [ :index, :show ]
 
   # Stage 5c.3 - Enterprise Directory Forest Management
   resources :directory_forests,
@@ -579,7 +579,6 @@ Rails.application.routes.draw do
   resources :directory_trusts,
             only: %i[index show],
             constraints: { id: /[1-9][0-9]*/ } do
-
     collection do
       post :discover
 
@@ -588,7 +587,6 @@ Rails.application.routes.draw do
            as: :cancel_discovery,
            constraints: { run_id: /[1-9][0-9]*/ }
     end
-
   end
 
   # Stage 5d.8c - Directory Discovery Execution
@@ -642,7 +640,7 @@ Rails.application.routes.draw do
     post :cancel, on: :member
   end
 
-  resources :infrastructure_assets, except: [:destroy] do
+  resources :infrastructure_assets, except: [ :destroy ] do
     collection do
       post :check_all_connectivity
     end
@@ -651,6 +649,7 @@ Rails.application.routes.draw do
       get :history
       patch :retire
       post :check_connectivity
+      patch :update_availability_policy
     end
   end
 
@@ -659,7 +658,7 @@ Rails.application.routes.draw do
   # ==========================================================
 
   resources :infrastructure_incidents,
-            only: [:index, :show] do
+            only: [ :index, :show ] do
     member do
       patch :acknowledge
       patch :assign
@@ -672,7 +671,6 @@ Rails.application.routes.draw do
   # ==========================================================
 
   namespace :infrastructure do
-
     # --------------------------------------------------------
     # Phase 2D.8.2.6
     # Infrastructure Monitoring Dashboard
@@ -697,7 +695,7 @@ Rails.application.routes.draw do
     # --------------------------------------------------------
 
     resources :availability_alerts,
-              only: [:index, :show] do
+              only: [ :index, :show ] do
       member do
         patch :acknowledge
       end
@@ -877,13 +875,11 @@ Rails.application.routes.draw do
     # ========================================================
 
     resources :notification_retention_policies,
-              only: [:index, :show, :new, :create] do
-
+              only: [ :index, :show, :new, :create ] do
       member do
         patch :approve
         patch :suspend
       end
-
     end
 
     # ========================================================
@@ -904,12 +900,10 @@ Rails.application.routes.draw do
     # ========================================================
 
     resources :notification_legal_holds,
-              only: [:index, :new, :create] do
-
+              only: [ :index, :new, :create ] do
       member do
         patch :release
       end
-
     end
 
     # --------------------------------------------------------
@@ -927,9 +921,8 @@ Rails.application.routes.draw do
     # --------------------------------------------------------
 
     resources :notifications,
-              only: [:index, :show],
+              only: [ :index, :show ],
               constraints: { id: /\d+/ }
-
   end
 
   # ==========================================================
@@ -938,7 +931,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     resources :portal_applications,
-              except: [:show]
+              except: [ :show ]
   end
 
   # ==========================================================
@@ -948,5 +941,4 @@ Rails.application.routes.draw do
   get "up",
       to: "rails/health#show",
       as: :rails_health_check
-
 end

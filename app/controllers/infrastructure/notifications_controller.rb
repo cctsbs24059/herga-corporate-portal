@@ -254,7 +254,7 @@ module Infrastructure
       @page = params[:page].to_i
       @page = 1 if @page < 1
 
-      @page = [@page, 100_000].min
+      @page = [ @page, 100_000 ].min
 
       @total_pages = [
         (@total.to_f / PER_PAGE).ceil,

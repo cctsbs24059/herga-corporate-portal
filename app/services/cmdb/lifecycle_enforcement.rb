@@ -47,7 +47,7 @@ module Cmdb
         rows = MicrosoftLifecycleVerification.new(
           actor: @actor,
           roles: @roles
-        ).call(configuration_item_ids: [item.id])
+        ).call(configuration_item_ids: [ item.id ])
 
         if rows.size == 1 &&
            rows.first[:configuration_item_id] == item.id &&

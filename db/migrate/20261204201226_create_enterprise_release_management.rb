@@ -69,7 +69,7 @@ class CreateEnterpriseReleaseManagement < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_release_changes,
-      [:enterprise_release_id, :change_request_id],
+      [ :enterprise_release_id, :change_request_id ],
       unique: true,
       name: "idx_release_unique_change"
 
@@ -89,7 +89,7 @@ class CreateEnterpriseReleaseManagement < ActiveRecord::Migration[8.1]
     end
 
     add_index :enterprise_release_events,
-      [:enterprise_release_id, :occurred_at],
+      [ :enterprise_release_id, :occurred_at ],
       name: "idx_release_event_history"
   end
 end

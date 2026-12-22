@@ -5,9 +5,7 @@ require "test_helper"
 require "minitest/mock"
 
 class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
-
   class FakeLdapSession
-
     attr_reader :open_count, :close_count, :bind_count
 
     def initialize(bind_code: 0)
@@ -38,18 +36,16 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
       :connection,
       ldap
     ) do
-
       result = ActiveDirectoryAuthenticator.with_connection(
         username: "test@example.test",
         password: "test-password"
       ) do |session|
-
         assert_same ldap, session
 
-        [:employee]
+        [ :employee ]
       end
 
-      assert_equal [:employee], result
+      assert_equal [ :employee ], result
       assert_equal 1, ldap.open_count
       assert_equal 1, ldap.bind_count
       assert_equal 1, ldap.close_count
@@ -63,12 +59,10 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
       :connection,
       ldap
     ) do
-
       result = ActiveDirectoryAuthenticator.with_connection(
         username: "test@example.test",
         password: "invalid-password"
       ) do
-
         flunk "Directory workflow must not execute after failed bind"
       end
 
@@ -86,7 +80,6 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
       :connection,
       ldap
     ) do
-
       result = ActiveDirectoryAuthenticator.with_connection(
         username: "test@example.test",
         password: "test-password"
@@ -106,13 +99,11 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
       :connection,
       ldap
     ) do
-
       assert_raises(IOError) do
         ActiveDirectoryAuthenticator.with_connection(
           username: "test@example.test",
           password: "test-password"
         ) do
-
           raise IOError, "Simulated directory failure"
         end
       end
@@ -130,7 +121,6 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
       :connection,
       connection
     ) do
-
       assert_nil ActiveDirectoryAuthenticator.with_connection(
         username: "",
         password: "test-password"
@@ -152,7 +142,6 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
       :connection,
       connection
     ) do
-
       assert_nil ActiveDirectoryAuthenticator.authenticate(
         'HERGA\test.user',
         "test-password"
@@ -175,7 +164,6 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
         :find_user,
         lookup
       ) do
-
         assert_nil ActiveDirectoryAuthenticator.authenticate(
           'HERGA\test.user',
           "test-password"
@@ -221,7 +209,6 @@ class ActiveDirectoryConnectionLifecycleTest < ActiveSupport::TestCase
           :find_user,
           lookup
         ) do
-
           assert_nil authenticator.current_roles(
             "test.user"
           )

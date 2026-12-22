@@ -185,7 +185,7 @@ class ResourceEvidenceEnvelopeTest < Minitest::Test
   end
 
   def test_invalid_observation_type
-    @payload["observations"] = ["invalid"]
+    @payload["observations"] = [ "invalid" ]
 
     assert_rejected("InvalidObservations")
   end

@@ -16,52 +16,43 @@ module Infrastructure
 
     def call
       period_start = @period_end - @period_hours.hours
-      assets = InfrastructureAsset.where(status: "Active").order(:id)
-      # Inclusive lower bound, exclusive upper bound: a check is counted once per window.
-      counts = InfrastructureConnectivityResult
-        .where(checked_at: period_start...@period_end)
-        .where(infrastructure_asset_id: assets.select(:id))
-        .group(:infrastructure_asset_id, :icmp_status).count
+      assets = InfrastructureAsset.availability_eligible.where(status: "Active")
+      rows = []
+      assets.find_each do |asset|
+        asset.with_lock do
+          next unless asset.status == "Active" && asset.availability_monitoring_eligible?
 
-      now = Time.current
-      rows = assets.map do |asset|
-        reachable = counts.fetch([asset.id, "Reachable"], 0)
-        unreachable = counts.fetch([asset.id, "Unreachable"], 0)
-        determinate = reachable + unreachable
-        total = counts.select { |(id, _), _| id == asset.id }.values.sum
-        unknown = total - determinate
-        percentage = determinate.positive? ? (BigDecimal(reachable.to_s) * 100 / determinate).round(2) : nil
-        status = if percentage.nil?
-                   "InsufficientData"
-                 elsif percentage < @threshold
-                   "BelowThreshold"
-                 else
-                   "MeetsThreshold"
-                 end
+          counts = AvailabilityPolicy.current_results(asset)
+            .where(checked_at: period_start...@period_end).group(:icmp_status).count
+          reachable = counts.fetch("Reachable", 0)
+          unreachable = counts.fetch("Unreachable", 0)
+          determinate = reachable + unreachable
+          total = counts.values.sum
+          unknown = total - determinate
+          percentage = determinate.positive? ? (BigDecimal(reachable.to_s) * 100 / determinate).round(2) : nil
+          status = if percentage.nil?
+                     "InsufficientData"
+          elsif percentage < @threshold
+                     "BelowThreshold"
+          else
+                     "MeetsThreshold"
+          end
+          now = Time.current
+          row = {
+            infrastructure_asset_id: asset.id, period_start: period_start, period_end: @period_end,
+            total_checks: total, reachable_checks: reachable, unreachable_checks: unreachable,
+            unknown_checks: unknown, availability_percentage: percentage,
+            threshold_percentage: @threshold, assessment_status: status, created_at: now, updated_at: now
+          }
 
-        {
-          infrastructure_asset_id: asset.id,
-          period_start: period_start,
-          period_end: @period_end,
-          total_checks: total,
-          reachable_checks: reachable,
-          unreachable_checks: unreachable,
-          unknown_checks: unknown,
-          availability_percentage: percentage,
-          threshold_percentage: @threshold,
-          assessment_status: status,
-          created_at: now,
-          updated_at: now
-        }
+          InfrastructureAvailabilityAssessment.upsert_all(
+            [ row ], unique_by: :index_infra_availability_assessments_unique_period,
+            update_only: %i[total_checks reachable_checks unreachable_checks unknown_checks
+                            availability_percentage threshold_percentage assessment_status]
+          )
+          rows << row
+        end
       end
-
-      # Re-running an hourly window updates the same assessment, never creates duplicates.
-      InfrastructureAvailabilityAssessment.upsert_all(
-        rows,
-        unique_by: :index_infra_availability_assessments_unique_period,
-        update_only: %i[total_checks reachable_checks unreachable_checks unknown_checks
-                        availability_percentage threshold_percentage assessment_status]
-      ) if rows.any?
 
       { assets: rows.size, breaches: rows.count { |row| row[:assessment_status] == "BelowThreshold" },
         insufficient_data: rows.count { |row| row[:assessment_status] == "InsufficientData" },

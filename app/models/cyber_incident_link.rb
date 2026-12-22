@@ -11,7 +11,7 @@ class CyberIncidentLink < ApplicationRecord
   validates :target_type, inclusion: { in: TARGET_TYPES }
 
   validates :target_id, uniqueness: {
-    scope: [:cyber_incident_id, :target_type]
+    scope: [ :cyber_incident_id, :target_type ]
   }
 
   validates :rationale, length: { in: 10..20_000 }

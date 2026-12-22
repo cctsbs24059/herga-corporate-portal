@@ -19,7 +19,7 @@ class CreateCmdbGovernanceEvents < ActiveRecord::Migration[8.1]
     end
 
     add_index :cmdb_governance_events,
-              [:subject_type, :subject_id],
+              [ :subject_type, :subject_id ],
               name: "idx_cmdb_governance_subject"
 
     add_index :cmdb_governance_events, :occurred_at

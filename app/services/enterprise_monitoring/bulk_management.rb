@@ -32,7 +32,7 @@ module EnterpriseMonitoring
 
       grouped = references.group_by(&:cmdb_configuration_item_id)
 
-      asset_ids = InfrastructureAsset.where(
+      asset_ids = InfrastructureAsset.availability_eligible.where(
         id: references.map(&:source_record_id),
         status: "Active"
       ).pluck(:id).to_set

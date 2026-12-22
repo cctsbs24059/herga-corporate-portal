@@ -56,6 +56,7 @@
     <% [
       ["Total", @total_notifications, "primary", nil],
       ["Pending", @summary.fetch("Pending", 0), "warning", "Pending"],
+      ["Policy suppressed", @summary.fetch("Suppressed", 0), "secondary", "Suppressed"],
       ["Sending", @summary.fetch("Sending", 0), "info", "Sending"],
       ["Accepted", @summary.fetch("Accepted", 0), "success", "Accepted"],
       ["Unknown", @summary.fetch("Unknown", 0), "danger", "Unknown"]

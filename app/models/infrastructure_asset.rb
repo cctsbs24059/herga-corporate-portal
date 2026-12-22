@@ -74,6 +74,21 @@ class InfrastructureAsset < ApplicationRecord
   # ==========================================================
 
   before_validation :normalise_identifiers
+  before_update :record_availability_policy_transition
+
+  validates :availability_monitoring_override,
+            inclusion: { in: Infrastructure::AvailabilityPolicy::OVERRIDES }
+
+  scope :availability_eligible, -> { Infrastructure::AvailabilityPolicy.scope(self) }
+
+  def availability_monitoring_eligible?
+    Infrastructure::AvailabilityPolicy.eligible?(self)
+  end
+
+  def availability_monitoring_reason
+    Infrastructure::AvailabilityPolicy.reason(self)
+  end
+
 
   # ==========================================================
   # EXISTING INFRASTRUCTURE VALIDATIONS
@@ -408,6 +423,15 @@ class InfrastructureAsset < ApplicationRecord
   # ==========================================================
 
   private
+
+  def record_availability_policy_transition
+    before = Struct.new(:status, :asset_type, :availability_monitoring_override).new(
+      status_in_database, asset_type_in_database, availability_monitoring_override_in_database
+    )
+    if Infrastructure::AvailabilityPolicy.eligible?(before) != availability_monitoring_eligible?
+      self.availability_policy_changed_at = Time.current
+    end
+  end
 
   def normalise_identifiers
     self.hostname =

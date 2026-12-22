@@ -30,7 +30,7 @@ class AddManagementToInfrastructureIncidents < ActiveRecord::Migration[8.1]
     end
 
     add_index :infrastructure_incident_events,
-              [:infrastructure_incident_id, :created_at],
+              [ :infrastructure_incident_id, :created_at ],
               name: "index_incident_events_on_incident_and_created"
   end
 end

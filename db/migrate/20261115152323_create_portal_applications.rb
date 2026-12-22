@@ -7,13 +7,13 @@ class CreatePortalApplications < ActiveRecord::Migration[8.1]
       t.string :url  # URL used to launch the application.
       t.string :category  # Application category, e.g. IT Operations.
       t.string :icon  # Icon identifier for the application.
-          # Determines whether the application is visible.
+      # Determines whether the application is visible.
       t.boolean :active, default: true, null: false  # New applications are hidden until activated.
       t.integer :position, default: 0, null: false   # Determines the order in which applications appear.
 
       t.timestamps
     end
     # Improve filtering and ordering of application records.
-    add_index :portal_applications, [:active, :position]
+    add_index :portal_applications, [ :active, :position ]
   end
 end

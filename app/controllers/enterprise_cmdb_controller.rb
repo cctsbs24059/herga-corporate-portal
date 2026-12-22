@@ -134,7 +134,7 @@ class EnterpriseCmdbController < ApplicationController
     )
 
     ids = @graph[:nodes].flat_map do |node|
-      [node[:ci_id], node[:reached_from_ci_id]]
+      [ node[:ci_id], node[:reached_from_ci_id] ]
     end
 
     @graph_items = CmdbConfigurationItem.where(id: ids)
@@ -196,8 +196,8 @@ class EnterpriseCmdbController < ApplicationController
   def paginate(scope)
     @total_records = scope.count
     @page = params[:page].to_s.to_i.clamp(1, MAX_PAGE)
-    @total_pages = [(@total_records.to_f / PAGE_SIZE).ceil, 1].max
-    @page = [@page, @total_pages].min
+    @total_pages = [ (@total_records.to_f / PAGE_SIZE).ceil, 1 ].max
+    @page = [ @page, @total_pages ].min
 
     scope.offset((@page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
   end

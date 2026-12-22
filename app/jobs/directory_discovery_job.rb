@@ -22,7 +22,6 @@
 # ============================================================
 
 class DirectoryDiscoveryJob < ApplicationJob
-
   queue_as :default
 
   # Prevent execution tokens from appearing in standard
@@ -35,7 +34,6 @@ class DirectoryDiscoveryJob < ApplicationJob
   # ==========================================================
 
   def perform(run_id, execution_token)
-
     validate_execution_arguments!(
       run_id,
       execution_token
@@ -82,7 +80,6 @@ class DirectoryDiscoveryJob < ApplicationJob
     )
 
     nil
-
   end
 
   # ==========================================================
@@ -95,7 +92,6 @@ class DirectoryDiscoveryJob < ApplicationJob
     run_id,
     execution_token
   )
-
     unless run_id.is_a?(Integer) &&
            run_id.positive?
 
@@ -113,7 +109,5 @@ class DirectoryDiscoveryJob < ApplicationJob
     end
 
     true
-
   end
-
 end

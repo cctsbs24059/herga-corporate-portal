@@ -16,7 +16,7 @@ module Changes
         raise AccessDenied, "Portal administrator required"
       end
 
-      unless [true, false].include?(active)
+      unless [ true, false ].include?(active)
         raise WorkflowConflict, "Invalid membership status"
       end
 

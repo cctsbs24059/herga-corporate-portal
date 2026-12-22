@@ -33,7 +33,7 @@ module Infrastructure
         approved_by: approved_by.presence,
         approved_on: approved_on,
         retention_days: days,
-        protected_statuses: %w[Pending Sending Unknown].freeze,
+        protected_statuses: %w[Pending Sending Unknown Suppressed].freeze,
         disposal_authorized: false,
         read_only: true,
         warnings: warnings(requested_state, days, reference, approved_by, approved_on)

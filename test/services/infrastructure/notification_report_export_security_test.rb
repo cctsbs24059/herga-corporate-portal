@@ -7,7 +7,6 @@ require "securerandom"
 module Infrastructure
   class NotificationReportExportSecurityTest <
     ActiveSupport::TestCase
-
     Export = NotificationReportExport
 
     setup do

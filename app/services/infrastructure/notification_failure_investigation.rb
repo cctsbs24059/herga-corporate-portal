@@ -16,11 +16,11 @@ module Infrastructure
     def list(job_class: nil, period: nil, page: 1)
       relation = scope
       relation = relation.where(solid_queue_jobs: { class_name: job_class }) if JOB_CLASSES.include?(job_class)
-      relation = relation.where('solid_queue_failed_executions.created_at >= ?', 24.hours.ago) if period == '24h'
-      relation = relation.where('solid_queue_failed_executions.created_at >= ?', 7.days.ago) if period == '7d'
+      relation = relation.where("solid_queue_failed_executions.created_at >= ?", 24.hours.ago) if period == "24h"
+      relation = relation.where("solid_queue_failed_executions.created_at >= ?", 7.days.ago) if period == "7d"
       total = relation.count
-      pages = [(total.to_f / PER_PAGE).ceil, 1].max
-      current_page = [[page.to_i, 1].max, pages].min
+      pages = [ (total.to_f / PER_PAGE).ceil, 1 ].max
+      current_page = [ [ page.to_i, 1 ].max, pages ].min
       failures = relation.includes(:job)
         .order(created_at: :desc, id: :desc)
         .offset((current_page - 1) * PER_PAGE).limit(PER_PAGE).to_a
@@ -47,7 +47,7 @@ module Infrastructure
         failed_at: failure.created_at, category: classify(error),
         # Never expose raw exception messages/backtraces: they can contain tokens,
         # recipient addresses, request bodies, and other sensitive data.
-        summary: 'Execution failed. Review restricted server logs for further details.'
+        summary: "Execution failed. Review restricted server logs for further details."
       }
     end
 
@@ -55,11 +55,11 @@ module Infrastructure
 
     def classify(error)
       case error
-      when /timeout|timed out|deadline exceeded/i then 'Timeout'
-      when /unauthorized|forbidden|authentication|invalid.client|401|403/i then 'Authentication / Authorisation'
-      when /connection refused|socket|dns|network|host unreachable/i then 'Network'
-      when /PG::|ActiveRecord::|database|deadlock/i then 'Database'
-      else 'Application / Other'
+      when /timeout|timed out|deadline exceeded/i then "Timeout"
+      when /unauthorized|forbidden|authentication|invalid.client|401|403/i then "Authentication / Authorisation"
+      when /connection refused|socket|dns|network|host unreachable/i then "Network"
+      when /PG::|ActiveRecord::|database|deadlock/i then "Database"
+      else "Application / Other"
       end
     end
 
@@ -68,7 +68,7 @@ module Infrastructure
 
       # Active Job serializes positional arguments under the `arguments` key.
       # Accept only a positive integer; do not deserialize or execute job payloads.
-      value = job.arguments.is_a?(Hash) ? job.arguments['arguments']&.first : nil
+      value = job.arguments.is_a?(Hash) ? job.arguments["arguments"]&.first : nil
       return nil unless value.is_a?(Integer) && value.positive?
 
       value

@@ -22,7 +22,6 @@ module EnterpriseMonitoring
           :cmdb_configuration_item
         )
         .map do |target|
-
         profile = target.enterprise_monitoring_profile
         ci = target.cmdb_configuration_item
 

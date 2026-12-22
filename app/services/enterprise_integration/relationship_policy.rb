@@ -26,7 +26,7 @@ module EnterpriseIntegration
       return nil unless name == rule.fetch(:name)
       return nil unless inverse_name == rule.fetch(:inverse_name)
 
-      return nil unless [source_id, target_id].all? do |id|
+      return nil unless [ source_id, target_id ].all? do |id|
         id.is_a?(Integer) && id.positive?
       end
 
