@@ -97,7 +97,7 @@ gem "websocket-driver", "0.9.2"
 gem "websocket-extensions", "0.3.0"
 
 # Stage 13 controlled security dependency
-gem "mini_magick", "5.4.0", require: false
+gem "mini_magick", "5.4.1", require: false
 
 # Stage 13 controlled security dependency
 gem "ruby-vips", "2.3.0", require: false
