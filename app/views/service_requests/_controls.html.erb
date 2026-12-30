@@ -1,0 +1,103 @@
+<% if portal_can?(:itsm_manage) %>
+  <% approved = %w[Approved NotRequired].include?(
+      @request.approval_status
+    ) %>
+
+  <% if @request.approval_status == "Pending" &&
+        @ticket.status == "Pending" &&
+        @ticket.requested_by_id != current_user.id %>
+    <div class="card mb-3 border-warning">
+      <div class="card-header fw-bold">Independent approval</div>
+      <div class="card-body">
+        <%= form_with url: enterprise_service_request_operation_path(
+            @ticket.id, "approve"
+          ), scope: :request do |f| %>
+          <%= f.select :decision, %w[Approve Reject],
+              {}, class: "form-select" %>
+          <%= render "rationale", f: f %>
+          <%= f.submit "Record Decision", class: "btn btn-warning" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if approved && %w[New Assigned InProgress].include?(@ticket.status) %>
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Assignment</div>
+      <div class="card-body">
+        <% if @groups.empty? %>
+          <div class="alert alert-warning">
+            No active assignment groups are available.
+          </div>
+        <% else %>
+          <%= form_with url: enterprise_service_request_operation_path(
+              @ticket.id, "assign"
+            ), scope: :request do |f| %>
+            <%= f.collection_select :group_id,
+                @groups, :id, :name,
+                { prompt: "Select assignment group" },
+                class: "form-select mb-2", required: true %>
+            <%= f.label :assignee_id, "Optional assignee user ID",
+                class: "form-label" %>
+            <%= f.number_field :assignee_id,
+                min: 1, class: "form-control" %>
+            <%= render "rationale", f: f %>
+            <%= f.submit "Assign Request", class: "btn btn-primary" %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% transitions = {
+      "New" => %w[Cancelled],
+      "Assigned" => %w[InProgress Cancelled],
+      "InProgress" => %w[Resolved Cancelled],
+      "Resolved" => %w[Closed]
+    }.fetch(@ticket.status, []) %>
+
+  <% if approved && transitions.any? %>
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Fulfilment and lifecycle</div>
+      <div class="card-body">
+        <%= form_with url: enterprise_service_request_operation_path(
+            @ticket.id, "transition"
+          ), scope: :request do |f| %>
+          <%= f.select :status, transitions,
+              {}, class: "form-select" %>
+          <% if transitions.include?("Resolved") %>
+            <%= f.label :fulfilment_summary,
+                "Fulfilment summary (required when resolving)",
+                class: "form-label mt-2" %>
+            <%= f.text_area :fulfilment_summary,
+                maxlength: 20000, rows: 3,
+                class: "form-control" %>
+          <% end %>
+          <%= render "rationale", f: f %>
+          <%= f.submit "Update Status", class: "btn btn-primary" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if approved && !%w[Resolved Closed Cancelled].include?(@ticket.status) %>
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Associate configuration item</div>
+      <div class="card-body">
+        <%= link_to "Browse Enterprise CMDB",
+            enterprise_cmdb_path,
+            class: "btn btn-outline-secondary btn-sm mb-3" %>
+
+        <%= form_with url: enterprise_service_request_operation_path(
+            @ticket.id, "link_ci"
+          ), scope: :request do |f| %>
+          <%= f.number_field :ci_id, min: 1, required: true,
+              placeholder: "Configuration item ID",
+              class: "form-control" %>
+          <%= render "rationale", f: f %>
+          <%= f.submit "Associate CI", class: "btn btn-primary" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

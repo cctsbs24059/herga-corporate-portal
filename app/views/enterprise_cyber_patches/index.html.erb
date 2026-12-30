@@ -1,0 +1,174 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h1 class="h3">HERGA Enterprise Patch Management</h1>
+    <p class="mb-0">
+      Patch exposure, remediation and independent verification
+    </p>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <%= link_to "Cybersecurity",
+      enterprise_cybersecurity_index_path,
+      class: "btn btn-outline-primary" %>
+
+    <%= link_to "Security operations",
+      enterprise_cyber_incidents_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="alert alert-info">
+    Governance and evidence recording only.
+    No automatic patch installation or infrastructure modification.
+    The verified exposure rate is not an enterprise-wide
+    patch compliance percentage.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% @report.each do |name, value| %>
+      <div class="col-md-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= name.to_s.humanize %></div>
+            <div class="h3">
+              <% if value.nil? %>
+                Not assessed
+              <% elsif name == :verified_exposure_rate %>
+                <%= value %>%
+              <% else %>
+                <%= value %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @can_manage %>
+    <%= render "registration" %>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Patch catalogue</div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead>
+          <tr>
+            <th>ID</th><th>Reference</th><th>Vendor</th>
+            <th>Product</th><th>Title</th><th>Severity</th>
+            <th>Released</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @patches.each do |patch| %>
+            <tr>
+              <td><%= patch.id %></td>
+              <td><%= patch.reference %></td>
+              <td><%= patch.vendor %></td>
+              <td><%= patch.product %></td>
+              <td><%= patch.title %></td>
+              <td><%= patch.severity %></td>
+              <td><%= patch.released_on %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Remediation campaigns</div>
+    <div class="card-body">
+      <% @campaigns.each do |campaign| %>
+        <div class="border rounded p-3 mb-3">
+          <strong><%= campaign.title %></strong>
+          <div>ID: <%= campaign.id %> |
+            <%= campaign.campaign_number %></div>
+          <div>Status: <%= campaign.status %> |
+            Deadline: <%= campaign.due_at %></div>
+
+          <% if @can_approve &&
+                ![campaign.owner_id, campaign.registered_by_id]
+                  .include?(current_user.id) &&
+                %w[Draft Approved].include?(campaign.status) %>
+
+            <%= form_with url: operate_enterprise_cyber_patches_path,
+                local: true, class: "mt-2" do |f| %>
+
+              <%= f.hidden_field :id, value: campaign.id %>
+              <%= f.hidden_field :operation,
+                value: campaign.status == "Draft" ?
+                  "approve_campaign" : "close_campaign" %>
+
+              <%= f.text_area :rationale, required: true,
+                placeholder: "Independent approval rationale",
+                class: "form-control mb-2" %>
+
+              <%= f.submit campaign.status == "Draft" ?
+                "Approve campaign" : "Close campaign",
+                class: "btn btn-success" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <h2 class="h4">Enterprise patch exposure register</h2>
+
+  <%= form_with url: enterprise_cyber_patches_path,
+      method: :get, local: true, class: "row g-2 mb-3" do |f| %>
+    <div class="col-md-4">
+      <%= f.select :status, CyberPatchExposure::STATUSES,
+        { include_blank: "All statuses", selected: params[:status] },
+        class: "form-select" %>
+    </div>
+    <div class="col-md-4">
+      <%= f.select :priority, CyberPatch::SEVERITIES,
+        { include_blank: "All priorities", selected: params[:priority] },
+        class: "form-select" %>
+    </div>
+    <div class="col-md-2">
+      <%= f.submit "Filter", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th>Patch</th><th>Configuration item</th>
+          <th>Priority</th><th>Status</th>
+          <th>Owner</th><th>Deadline</th><th>Exception</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @exposures.each do |exposure| %>
+          <tr>
+            <td>
+              <%= link_to exposure.cyber_patch.reference,
+                enterprise_cyber_patch_path(exposure) %>
+            </td>
+            <td>CI #<%= exposure.cmdb_configuration_item_id %></td>
+            <td><%= exposure.priority %></td>
+            <td><%= exposure.status %></td>
+            <td><%= exposure.owner.username %></td>
+            <td><%= exposure.due_at %></td>
+            <td>
+              <%= exposure.current_exception? ?
+                "Approved deferral" : "None" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if @exposures.empty? %>
+    <div class="alert alert-light border">
+      No patch exposures registered.
+    </div>
+  <% end %>
+
+  <%= will_paginate @exposures %>
+</div>

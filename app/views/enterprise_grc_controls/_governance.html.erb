@@ -1,0 +1,49 @@
+<div class="card mb-4">
+  <div class="card-header">Control governance and audit history</div>
+  <div class="card-body">
+    <% if portal_can?(:grc_approve) && @control.status != "Retired" %>
+      <% transitions = {
+        "Draft" => %w[Active Retired],
+        "Active" => %w[Suspended Retired],
+        "Suspended" => %w[Active Retired]
+      }.fetch(@control.status, []) %>
+
+      <%= form_with url: operate_enterprise_grc_control_path(@control),
+          class: "mb-4" do |f| %>
+        <%= f.hidden_field :operation, value: "transition" %>
+        <%= f.label :status, "Governance decision" %>
+        <%= f.select :status, transitions,
+            {}, class: "form-select mb-2" %>
+        <%= f.label :rationale %>
+        <%= f.text_area :rationale, required: true, minlength: 10,
+            class: "form-control mb-2" %>
+        <%= f.submit "Record decision", class: "btn btn-warning" %>
+      <% end %>
+    <% end %>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Time</th><th>Actor</th><th>Action</th><th>Evidence</th></tr>
+        </thead>
+        <tbody>
+          <% @control.grc_control_events.recent.limit(100).each do |event| %>
+            <tr>
+              <td><%= event.occurred_at %></td>
+              <td><%= event.actor.username %></td>
+              <td><%= event.action %></td>
+              <td>
+                <%= event.rationale %>
+                <details>
+                  <summary>Recorded values</summary>
+                  <pre class="text-wrap"><%= JSON.pretty_generate(event.previous_values) %></pre>
+                  <pre class="text-wrap"><%= JSON.pretty_generate(event.new_values) %></pre>
+                </details>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

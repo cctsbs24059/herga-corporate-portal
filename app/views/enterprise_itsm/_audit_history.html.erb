@@ -1,0 +1,48 @@
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold">
+    Incident Audit Trail
+  </div>
+
+  <div class="card-body">
+    <% @events.each do |event| %>
+      <div class="border-bottom py-3">
+        <div class="d-flex flex-wrap justify-content-between">
+          <strong><%= event.event_type %></strong>
+          <span class="small text-muted">
+            <%= itsm_time(event.occurred_at) %>
+          </span>
+        </div>
+
+        <div class="small text-muted">
+          Actor: <%= event.actor.username %>
+        </div>
+
+        <p class="mt-2 mb-2"><%= event.description %></p>
+
+        <% if event.previous_values.present? || event.new_values.present? %>
+          <details>
+            <summary class="small text-primary">Change evidence</summary>
+            <div class="row g-2 mt-2">
+              <div class="col-md-6">
+                <div class="small fw-bold">Previous values</div>
+                <pre class="small bg-light border rounded p-2 text-wrap"><%= JSON.pretty_generate(event.previous_values) %></pre>
+              </div>
+              <div class="col-md-6">
+                <div class="small fw-bold">New values</div>
+                <pre class="small bg-light border rounded p-2 text-wrap"><%= JSON.pretty_generate(event.new_values) %></pre>
+              </div>
+            </div>
+          </details>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @events.empty? %>
+      <p class="text-muted mb-0">No audit events recorded.</p>
+    <% end %>
+
+    <p class="small text-muted mt-3 mb-0">
+      Showing the latest 100 audit events.
+    </p>
+  </div>
+</div>

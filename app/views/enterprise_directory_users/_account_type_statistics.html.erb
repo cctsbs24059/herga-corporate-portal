@@ -1,0 +1,42 @@
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-header bg-light py-3">
+    <h2 class="h5 mb-1">Directory Account Classification</h2>
+
+    <div class="small text-muted">
+      Account types derived from recorded Active Directory
+      user account control attributes.
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3">
+      <% [
+        ["Normal Accounts", "Normal", "primary"],
+        ["Interdomain Trust Accounts", "Interdomain Trust", "info"],
+        ["Other Accounts", "Other", "secondary"],
+        ["Unknown Account Types", "Unknown", "secondary"]
+      ].each do |label, type, colour| %>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted mb-2">
+              <%= label %>
+            </div>
+
+            <div class="h3 fw-bold text-<%= colour %> mb-0"
+                 data-account-type="<%= type %>">
+              <%= number_with_delimiter(account_type_statistics.fetch(type)) %>
+            </div>
+          </div>
+        </div>
+
+      <% end %>
+    </div>
+
+    <p class="small text-muted mt-3 mb-0">
+      Normal accounts are directory account classifications,
+      not a verified population of human users. Interdomain
+      trust accounts are retained as distinct directory identities.
+    </p>
+  </div>
+</div>

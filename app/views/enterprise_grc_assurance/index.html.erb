@@ -1,0 +1,32 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h2>HERGA Enterprise Assurance and Remediation</h2>
+    <p class="mb-0">Control testing, independent assurance and corrective action</p>
+  </div>
+
+  <%= render "navigation" %>
+
+  <div class="row g-3 mb-4">
+    <% @report.each do |key, value| %>
+      <% next if value.is_a?(Hash) %>
+      <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= key.to_s.humanize %></div>
+            <h3><%= value.nil? ? "N/A" : value %><%= "%" if key == :effective_test_percentage && value.present? %></h3>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="alert alert-info">
+    Test results represent recorded assurance evidence, not an
+    independent certification of the entire enterprise control environment.
+    Effectiveness percentages exclude inconclusive tests.
+  </div>
+
+  <%= render "plans" %>
+  <%= render "tests" %>
+  <%= render "findings" %>
+</div>

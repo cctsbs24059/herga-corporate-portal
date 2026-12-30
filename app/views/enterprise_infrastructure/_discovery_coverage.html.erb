@@ -1,0 +1,137 @@
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3">
+    <h5 class="fw-bold mb-0">Enterprise Discovery Coverage</h5>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3 mb-4">
+      <% [
+        ["Windows Servers", @coverage[:windows_servers]],
+        ["Service Observation Coverage", @coverage[:windows_service_coverage]],
+        ["Configuration Observation Coverage", @coverage[:windows_configuration_coverage]],
+        ["Windows Servers Without Service Observations", @coverage[:uncovered_windows_count]]
+      ].each do |label, count| %>
+        <div class="col-md-6 col-xl-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-2 fw-bold"><%= count %></div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="small text-muted">
+      Asset coverage is based on retained successful or partial
+      historical observations. It is not a current reachability test.
+    </p>
+
+    <% @coverage[:latest_runs].each do |run| %>
+      <div class="border rounded p-3 mb-3">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+          <strong><%= run[:label] %></strong>
+          <span class="badge bg-secondary"><%= run[:status] %></span>
+        </div>
+
+        <div class="small text-muted mb-2">
+          Run #<%= run[:run_id] %> |
+          Completed: <%= run[:completed_at] || "Not recorded" %>
+        </div>
+
+        <% total = run[:total] %>
+
+        <% if total.positive? %>
+          <div class="progress mb-2" role="group"
+               aria-label="<%= run[:label] %> target outcomes">
+            <% [
+              ["Successful", run[:successful], "success"],
+              ["Partial", run[:partial], "warning"],
+              ["Failed", run[:failed], "danger"],
+              ["Excluded", run[:excluded], "secondary"]
+            ].each do |label, count, colour| %>
+              <% if count.positive? %>
+                <% percentage = (count * 100.0 / total).round(2) %>
+                <div class="progress-bar bg-<%= colour %>"
+                     style="width: <%= percentage %>%"
+                     role="progressbar"
+                     aria-label="<%= label %>"
+                     aria-valuenow="<%= percentage %>"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+
+        <div class="small">
+          <span class="text-success">Successful: <%= run[:successful] %></span>
+          |
+          <span>Partial: <%= run[:partial] %></span>
+          |
+          <span class="text-danger">Failed: <%= run[:failed] %></span>
+          |
+          <span>Excluded: <%= run[:excluded] %></span>
+        </div>
+
+        <div class="fw-semibold mt-2">
+          Usable target observations: <%= run[:usable_percentage] %>%
+        </div>
+      </div>
+    <% end %>
+
+    <div class="alert alert-secondary mb-0">
+      Linux SSH and SNMPv3 discovery are deferred.
+      No automatic remote discovery is initiated by this dashboard.
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3">
+    <h5 class="fw-bold mb-0">Windows Discovery Coverage Exceptions</h5>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Hostname</th>
+          <th>FQDN</th>
+          <th>Operating System</th>
+          <th>Observation Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @coverage[:uncovered_windows_assets].each do |asset| %>
+          <tr>
+            <td>
+              <%= link_to asset.hostname,
+                  enterprise_infrastructure_asset_path(id: asset.id) %>
+            </td>
+            <td><%= asset.fqdn.presence || "Not recorded" %></td>
+            <td><%= asset.operating_system %></td>
+            <td>
+              <span class="badge bg-warning text-dark">
+                No usable service observation
+              </span>
+            </td>
+          </tr>
+        <% end %>
+
+        <% if @coverage[:uncovered_windows_assets].empty? %>
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">
+              All in-scope Windows servers have retained service observations.
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-footer bg-white small text-muted">
+    Showing up to 100 of <%= @coverage[:uncovered_windows_count] %>
+    coverage exceptions. These assets are not necessarily offline.
+  </div>
+</div>

@@ -1,0 +1,114 @@
+
+<% provide(:title, "Active Directory Trust Inventory") %>
+
+<div class="container-fluid py-4">
+
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <%= link_to "Home", root_path %>
+      </li>
+      <li class="breadcrumb-item">
+        Enterprise Directory
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">
+        Trust Inventory
+      </li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+
+    <div>
+      <h1 class="h3 mb-1">
+        Active Directory Trust Inventory
+      </h1>
+
+      <p class="text-muted mb-0">
+        Enterprise directory trust relationships, classifications
+        and security configuration.
+      </p>
+    </div>
+
+    <div class="mt-3 mt-md-0">
+      <%= link_to "Refresh Inventory",
+                  directory_trusts_path,
+                  class: "btn btn-outline-primary" %>
+    </div>
+
+  </div>
+
+  <div class="alert alert-info">
+    <h2 class="h6 alert-heading">
+      Enterprise Trust Management
+    </h2>
+
+    <p class="mb-0">
+      Trust relationships are recorded relative to their source
+      directory domain. Inventory registration does not grant
+      authentication privileges, authorise cross-domain access
+      or establish effective trust security enforcement.
+    </p>
+  </div>
+
+  <%= render "directory_trusts/statistics" %>
+
+  <%= render "directory_trusts/discovery_management" %>
+
+  <%= render "directory_trusts/filters" %>
+
+  <%= render "directory_trusts/inventory" %>
+
+  <div class="card border-0 shadow-sm mt-4">
+
+    <div class="card-header bg-white">
+      <h2 class="h6 mb-0">
+        Inventory Interpretation
+      </h2>
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3">
+
+        <div class="col-md-6">
+
+          <h3 class="h6">Trust direction</h3>
+
+          <p class="small text-muted mb-2">
+            Direction is interpreted relative to the source
+            domain represented by the inventory record.
+          </p>
+
+          <p class="small text-muted mb-0">
+            Reciprocal trust records may exist independently.
+            Inventory totals therefore represent recorded
+            relationships rather than unique domain pairs.
+          </p>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <h3 class="h6">Security attributes</h3>
+
+          <p class="small text-muted mb-2">
+            Enabled and Disabled represent recorded
+            configuration indicators.
+          </p>
+
+          <p class="small text-muted mb-0">
+            Unknown indicates that an attribute could not
+            be established from the available discovery
+            evidence.
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

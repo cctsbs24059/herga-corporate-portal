@@ -1,0 +1,142 @@
+
+<% if portal_can?(:change_read) %>
+  <div class="container-fluid pt-3">
+    <%= link_to "Change and Release Governance Reporting",
+      enterprise_change_reporting_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
+<% content_for :title, "Change Advisory Board" %>
+
+<div class="container-fluid bg-light p-4">
+  <%= render "enterprise_changes/navigation" %>
+
+  <div class="card bg-primary text-white mb-4">
+    <div class="card-body p-4">
+      <h2 class="fw-bold">Change Advisory Board</h2>
+      <p class="mb-0">
+        HERGA.NET Enterprise Change Risk and Approval Governance
+      </p>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% %w[Unassessed Low Medium High Critical].each do |level| %>
+      <div class="col-6 col-lg">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <div class="text-muted"><%= level %></div>
+            <h2><%= @risk_distribution.fetch(level, 0) %></h2>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Changes Awaiting Review</div>
+
+    <div class="card-body table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Change</th>
+            <th>Risk</th>
+            <th>Required approvals</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @pending.each do |change| %>
+            <tr>
+              <td>
+                <%= link_to change.title,
+                    enterprise_change_path(change) %>
+              </td>
+              <td><%= change.risk_level %></td>
+              <td>
+                <%= change.change_risk_assessment&.required_approvals || "Pending assessment" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <% if @pending.empty? %>
+        <p class="text-muted mb-0">No changes awaiting review.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">CAB Membership Register</div>
+
+    <div class="card-body table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Configured by</th>
+            <th>Rationale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @memberships.each do |membership| %>
+            <tr>
+              <td><%= membership.user.username %></td>
+              <td><%= membership.membership_role %></td>
+              <td><%= membership.active? ? "Active" : "Inactive" %></td>
+              <td><%= membership.configured_by.username %></td>
+              <td><%= membership.rationale %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <% if @memberships.empty? %>
+        <p class="text-muted">No CAB members configured.</p>
+      <% end %>
+
+      <% if current_portal_roles.include?(:portal_admin) %>
+        <hr>
+        <h5>Configure CAB Membership</h5>
+
+        <%= form_with url: configure_change_cab_membership_path,
+            method: :post do |f| %>
+
+          <div class="mb-3">
+            <%= f.label :user_id, "Portal user", class: "form-label" %>
+            <%= f.collection_select :user_id,
+                @users.reject { |user| user.id == current_user.id },
+                :id, :username, {}, class: "form-select" %>
+          </div>
+
+          <div class="mb-3">
+            <%= f.label :membership_role, class: "form-label" %>
+            <%= f.select :membership_role,
+                %w[Member Chair], {}, class: "form-select" %>
+          </div>
+
+          <div class="mb-3">
+            <%= f.label :active, "Membership status", class: "form-label" %>
+            <%= f.select :active,
+                [["Inactive", "false"], ["Active", "true"]],
+                {}, class: "form-select" %>
+          </div>
+
+          <%= render "enterprise_changes/rationale", f: f %>
+
+          <%= f.submit "Save Membership", class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="alert alert-warning">
+    Active CAB membership does not grant portal approval permissions.
+    Both CAB membership and the change approval permission are required.
+    Development governance only.
+  </div>
+</div>

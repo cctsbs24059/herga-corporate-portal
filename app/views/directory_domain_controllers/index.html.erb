@@ -1,0 +1,214 @@
+
+<% content_for :title, "Domain Controller Inventory" %>
+
+<div class="container-fluid py-4">
+
+  <!-- Page heading -->
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+
+    <div>
+
+      <h2 class="fw-bold mb-1">
+        <i class="bi bi-server me-2 text-primary"></i>
+        Domain Controller Inventory
+      </h2>
+
+      <p class="text-muted mb-0">
+        Centralised inventory of Active Directory domain
+        controllers across the HERGA enterprise.
+      </p>
+
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+
+      <%= link_to directory_forests_path,
+                  class: "btn btn-outline-secondary" do %>
+
+        <i class="bi bi-diagram-3 me-1"></i>
+        Directory Forests
+
+      <% end %>
+
+      <%= link_to directory_domains_path,
+                  class: "btn btn-outline-secondary" do %>
+
+        <i class="bi bi-globe2 me-1"></i>
+        Directory Domains
+
+      <% end %>
+
+      <%= link_to directory_domain_controllers_path(
+                    request.query_parameters.except("page")
+                  ),
+                  class: "btn btn-outline-primary" do %>
+
+        <i class="bi bi-arrow-clockwise me-1"></i>
+        Refresh Inventory
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+  <!-- Breadcrumb -->
+
+  <nav aria-label="breadcrumb" class="mb-4">
+
+    <ol class="breadcrumb mb-0">
+
+      <li class="breadcrumb-item">
+
+        <%= link_to root_path do %>
+
+          <i class="bi bi-house-door me-1"></i>
+          Home
+
+        <% end %>
+
+      </li>
+
+      <li class="breadcrumb-item">
+        Enterprise Directory
+      </li>
+
+      <li class="breadcrumb-item active"
+          aria-current="page">
+
+        Domain Controllers
+
+      </li>
+
+    </ol>
+
+  </nav>
+
+  <!-- Enterprise statistics -->
+
+  <%= render "statistics" %>
+
+  <!-- Inventory information -->
+
+  <div class="alert alert-light border mb-4">
+
+    <div class="d-flex align-items-start gap-3">
+
+      <i class="bi bi-info-circle text-primary fs-4"></i>
+
+      <div>
+
+        <div class="fw-semibold mb-1">
+          Enterprise Directory Inventory
+        </div>
+
+        <p class="small text-muted mb-0">
+
+          This inventory provides visibility of registered
+          domain controllers, directory topology, Global
+          Catalog availability, FSMO role ownership and
+          infrastructure asset associations.
+
+          Information displayed reflects the latest
+          persisted discovery results and does not
+          constitute a real-time connectivity assessment.
+
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Search and filters -->
+
+  <%= render "filters" %>
+
+  <!-- Inventory results -->
+
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+
+      <div class="d-flex flex-wrap
+                  justify-content-between
+                  align-items-center gap-2">
+
+        <h5 class="fw-bold mb-0">
+
+          <i class="bi bi-list-ul text-primary me-2"></i>
+          Domain Controllers
+
+        </h5>
+
+        <span class="badge bg-primary-subtle text-primary">
+
+          <%= number_with_delimiter(
+                @filtered_controller_count
+              ) %>
+
+          matching records
+
+        </span>
+
+      </div>
+
+    </div>
+
+    <div class="card-body">
+
+      <% if @total_controller_count.zero? %>
+
+        <div class="text-center py-5">
+
+          <i class="bi bi-server
+                    display-4 text-secondary"></i>
+
+          <h5 class="fw-semibold mt-3">
+            No domain controllers discovered
+          </h5>
+
+          <p class="text-muted mb-0">
+
+            Domain controller records will become available
+            following successful directory discovery.
+
+          </p>
+
+        </div>
+
+      <% elsif @filtered_controller_count.zero? %>
+
+        <div class="text-center py-5">
+
+          <i class="bi bi-search
+                    display-4 text-secondary"></i>
+
+          <h5 class="fw-semibold mt-3">
+            No matching domain controllers
+          </h5>
+
+          <p class="text-muted">
+            Adjust the search criteria or reset the filters.
+          </p>
+
+          <%= link_to "Reset filters",
+                      directory_domain_controllers_path,
+                      class: "btn btn-outline-primary" %>
+
+        </div>
+
+      <% else %>
+
+        <%= render "inventory_table" %>
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+</div>

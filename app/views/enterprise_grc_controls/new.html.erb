@@ -1,0 +1,50 @@
+<div class="container py-4">
+  <h2>Register enterprise control</h2>
+  <%= render "navigation" %>
+
+  <div class="card">
+    <div class="card-body">
+      <%= form_with url: enterprise_grc_controls_path do |f| %>
+        <div class="mb-3">
+          <%= f.label :name, "Control name" %>
+          <%= f.text_field :name, required: true,
+              maxlength: 200, class: "form-control" %>
+        </div>
+
+        <div class="mb-3">
+          <%= f.label :owner_id, "Control owner" %>
+          <%= f.collection_select :owner_id, @users,
+              :id, :username, {}, class: "form-select" %>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <% {
+            control_nature: GrcControl::NATURES,
+            execution_method: GrcControl::METHODS,
+            frequency: GrcControl::FREQUENCIES
+          }.each do |field, values| %>
+            <div class="col-md-4">
+              <%= f.label field %>
+              <%= f.select field, values, {}, class: "form-select" %>
+            </div>
+          <% end %>
+        </div>
+
+        <div class="form-check mb-3">
+          <%= f.check_box :key_control, class: "form-check-input" %>
+          <%= f.label :key_control, class: "form-check-label" %>
+        </div>
+
+        <% %i[description objective execution_procedure evidence_requirements].each do |field| %>
+          <div class="mb-3">
+            <%= f.label field %>
+            <%= f.text_area field, required: true, minlength: 10,
+                maxlength: 20000, rows: 4, class: "form-control" %>
+          </div>
+        <% end %>
+
+        <%= f.submit "Register control", class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,103 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h1 class="h3">Security incident profile</h1>
+    <p class="mb-0"><%= @incident.incident_number %></p>
+  </div>
+
+  <%= link_to "Incident register",
+    enterprise_cyber_incidents_path,
+    class: "btn btn-outline-primary mb-4" %>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="h4"><%= @incident.title %></h2>
+
+      <dl class="row">
+        <% [:category, :severity, :status,
+            :detected_at, :reported_at, :closed_at].each do |field| %>
+          <dt class="col-md-3"><%= field.to_s.humanize %></dt>
+          <dd class="col-md-9"><%= @incident.public_send(field) %></dd>
+        <% end %>
+
+        <dt class="col-md-3">Owner</dt>
+        <dd class="col-md-9"><%= @incident.owner.username %></dd>
+
+        <dt class="col-md-3">Description</dt>
+        <dd class="col-md-9"><%= simple_format @incident.description %></dd>
+
+        <dt class="col-md-3">Business impact</dt>
+        <dd class="col-md-9"><%= simple_format @incident.business_impact %></dd>
+      </dl>
+    </div>
+  </div>
+
+  <%= render "operations" %>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Incident evidence register</div>
+    <div class="card-body">
+      <% @evidence.each do |item| %>
+        <div class="border rounded p-3 mb-3">
+          <strong><%= item.category %> — <%= item.title %></strong>
+          <div class="small text-muted">
+            <%= item.recorded_at %> |
+            <%= item.recorded_by.username %>
+          </div>
+          <pre class="text-wrap mt-2"><%= item.content %></pre>
+          <div class="small text-break">
+            SHA256: <%= item.content_sha256 %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @evidence.empty? %>
+        <p class="text-muted">No evidence recorded.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Enterprise traceability</div>
+    <div class="card-body">
+      <% @links.each do |link| %>
+        <div class="border-bottom py-2">
+          <strong>
+            <%= link.target_type %> #<%= link.target_id %>
+          </strong>
+          <p class="mb-1"><%= link.rationale %></p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Incident chronology and audit history</div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Transition</th>
+            <th>Rationale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @events.each do |event| %>
+            <tr>
+              <td><%= event.occurred_at %></td>
+              <td><%= event.actor.username %></td>
+              <td><%= event.action %></td>
+              <td>
+                <%= event.previous_status %> →
+                <%= event.new_status %>
+              </td>
+              <td><%= event.rationale %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

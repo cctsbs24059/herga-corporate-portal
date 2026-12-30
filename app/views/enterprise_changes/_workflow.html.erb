@@ -1,0 +1,39 @@
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Change Governance Workflow</div>
+
+  <div class="card-body">
+    <% available = @transitions.select do |status|
+         if %w[Authorised Rejected].include?(status)
+           portal_can?(:change_approve) &&
+             @change.requested_by_id != current_user.id &&
+             ChangeCabMembership.active.exists?(user_id: current_user.id) &&
+             !@change.change_approval_decisions.exists?(decided_by_id: current_user.id)
+         else
+           portal_can?(:change_manage)
+         end
+       end %>
+
+    <% if available.any? %>
+      <%= form_with url: operation_enterprise_change_path(@change, "transition"),
+          method: :post do |f| %>
+
+        <%= f.select :status, available, {},
+            class: "form-select mb-3" %>
+
+        <%= render "rationale", f: f %>
+        <%= f.submit "Apply Governance Decision",
+            class: "btn btn-primary" %>
+      <% end %>
+    <% else %>
+      <p class="text-muted mb-0">
+        No authorised transitions are available.
+      </p>
+    <% end %>
+
+    <div class="alert alert-warning mt-3 mb-0">
+      Development workflow only. CAB approval is risk-based. Recording an approval does not
+      authorise infrastructure execution until the required
+      independent approval threshold is reached.
+    </div>
+  </div>
+</div>

@@ -1,0 +1,167 @@
+<% statistics = [
+
+  {
+    key: "total",
+    label: "Total Executions",
+    count: @total_run_count,
+    icon: "database",
+    colour: "secondary",
+    description: "All recorded discovery executions"
+  },
+
+  {
+    key: "active",
+    label: "Active Executions",
+    count: @active_run_count,
+    icon: "activity",
+    colour: "primary",
+    description: "Pending and running executions"
+  },
+
+  {
+    key: "pending",
+    label: "Pending",
+    count: @pending_run_count,
+    icon: "hourglass-split",
+    colour: "secondary",
+    description: "Awaiting execution"
+  },
+
+  {
+    key: "running",
+    label: "Running",
+    count: @running_run_count,
+    icon: "arrow-repeat",
+    colour: "primary",
+    description: "Discovery currently in progress"
+  },
+
+  {
+    key: "successful",
+    label: "Successful",
+    count: @successful_run_count,
+    icon: "check-circle-fill",
+    colour: "success",
+    description: "Successfully completed executions"
+  },
+
+  {
+    key: "partial",
+    label: "Partial",
+    count: @partial_run_count,
+    icon: "exclamation-triangle-fill",
+    colour: "warning",
+    description: "Completed with incomplete results"
+  },
+
+  {
+    key: "failed",
+    label: "Failed",
+    count: @failed_run_count,
+    icon: "x-circle-fill",
+    colour: "danger",
+    description: "Unsuccessful discovery executions"
+  },
+
+  {
+    key: "cancelled",
+    label: "Cancelled",
+    count: @cancelled_run_count,
+    icon: "slash-circle",
+    colour: "secondary",
+    description: "Cancelled discovery executions"
+  }
+
+] %>
+
+<section id="directory-discovery-statistics"
+         aria-label="Discovery execution statistics"
+         class="mb-4">
+
+  <div class="d-flex flex-wrap
+              justify-content-between
+              align-items-center gap-2 mb-3">
+
+    <h5 class="fw-bold mb-0">
+
+      <i class="bi bi-bar-chart-line text-primary me-2"></i>
+
+      Execution Overview
+
+    </h5>
+
+    <small class="text-muted">
+
+      Enterprise-wide domain controller discovery statistics
+
+    </small>
+
+  </div>
+
+  <div class="row g-3">
+
+    <% statistics.each do |statistic| %>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+
+        <div class="card h-100 shadow-sm
+                    border-0 border-start border-4
+                    border-<%= statistic[:colour] %>"
+             id="discovery-stat-<%= statistic[:key] %>">
+
+          <div class="card-body">
+
+            <div class="d-flex
+                        justify-content-between
+                        align-items-start gap-2">
+
+              <div>
+
+                <div class="text-muted small
+                            fw-semibold mb-2">
+
+                  <%= statistic[:label] %>
+
+                </div>
+
+                <div class="display-6 fw-bold
+                            text-<%= statistic[:colour] %>"
+                     data-statistic-value="<%= statistic[:key] %>">
+
+                  <%= number_with_delimiter(
+                        statistic[:count]
+                      ) %>
+
+                </div>
+
+              </div>
+
+              <div class="rounded-3 p-3
+                          bg-<%= statistic[:colour] %>-subtle
+                          text-<%= statistic[:colour] %>">
+
+                <i class="bi bi-<%= statistic[:icon] %>
+                          fs-4"
+                   aria-hidden="true"></i>
+
+              </div>
+
+            </div>
+
+            <div class="small text-muted mt-3">
+
+              <%= statistic[:description] %>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+</section>

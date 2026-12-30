@@ -1,0 +1,97 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+  <h4>Unified Ticket Work Queues</h4>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <%= form_with url: service_desk_queues_path,
+                    method: :get,
+                    local: true do |f| %>
+        <div class="row g-2">
+          <div class="col-md-3">
+            <%= f.label :queue, class: "form-label" %>
+            <%= f.select :queue,
+                         [["Outstanding", "outstanding"],
+                          ["My workload", "mine"],
+                          ["Unassigned", "unassigned"],
+                          ["Assignment group", "group"],
+                          ["All tickets", "all"]],
+                         { selected: @queue },
+                         class: "form-select" %>
+          </div>
+
+          <div class="col-md-3">
+            <%= f.label :group_id, "Assignment group", class: "form-label" %>
+            <%= f.collection_select :group_id, @groups, :id, :name,
+                                    { include_blank: true, selected: params[:group_id] },
+                                    class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= f.label :ticket_type, class: "form-label" %>
+            <%= f.select :ticket_type, %w[Incident ServiceRequest Problem],
+                         { include_blank: "All types", selected: params[:ticket_type] },
+                         class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= f.label :priority, class: "form-label" %>
+            <%= f.select :priority, %w[P1 P2 P3 P4],
+                         { include_blank: "All priorities", selected: params[:priority] },
+                         class: "form-select" %>
+          </div>
+
+          <div class="col-md-2 d-flex align-items-end">
+            <%= f.submit "Apply filters", class: "btn btn-primary w-100" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Ticket</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Assignment group</th>
+          <th>Opened</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @tickets.each do |ticket| %>
+          <tr>
+            <td>
+              <%= link_to ticket.ticket_number,
+                          service_desk_ticket_path(ticket) %>
+
+              <%= link_to "Impact assessment",
+                          enterprise_itsm_ticket_impact_path(ticket),
+                          class: "d-block small" %>
+            </td>
+            <td><%= ticket.ticket_type %></td>
+            <td><%= ticket.short_description %></td>
+            <td><%= service_desk_badge(ticket.priority) %></td>
+            <td><%= ticket.status %></td>
+            <td><%= ticket.itsm_assignment_group&.name || "Unassigned" %></td>
+            <td><%= ticket.opened_at %></td>
+          </tr>
+        <% end %>
+
+        <% if @tickets.empty? %>
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              No tickets match the selected queue.
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <%= render "pagination" %>
+</div>

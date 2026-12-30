@@ -1,0 +1,174 @@
+<% workflow = @dashboard.fetch(:workflow_intelligence) %>
+
+<div class="card mb-4">
+  <div class="card-header bg-dark text-white">
+    <strong>Integrated ITSM Workflow Intelligence</strong>
+  </div>
+
+  <div class="card-body">
+    <p class="text-muted">
+      Advisory operational intelligence across incident, problem,
+      configuration and change management.
+    </p>
+
+    <div class="row g-3 mb-4">
+      <% workflow.fetch(:totals).each do |key, value| %>
+        <div class="col-md-4 col-xl-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= key.to_s.humanize %></div>
+            <div class="fs-4 fw-bold"><%= number_with_delimiter(value) %></div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>Incident investigation and closure readiness</h5>
+
+    <% if workflow[:incidents].empty? %>
+      <p class="text-muted">No registered ITSM incidents are available.</p>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Incident ticket</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Configuration items</th>
+              <th>Service exposure</th>
+              <th>Linked changes</th>
+              <th>Closure review</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% workflow[:incidents].each do |incident| %>
+              <tr>
+                <td>#<%= incident[:ticket_id] %></td>
+                <td><%= incident[:status] %></td>
+                <td><%= incident[:priority] %></td>
+                <td>
+                  <% incident[:configuration_item_ids].each do |ci_id| %>
+                    <%= link_to "CI ##{ci_id}",
+                        enterprise_integration_context_path(
+                          kind: "configuration_item",
+                          record_id: ci_id
+                        ),
+                        class: "badge bg-secondary text-decoration-none" %>
+                  <% end %>
+                  <div class="small">
+                    <%= incident[:configuration_item_count] %> registered
+                  </div>
+                </td>
+                <td><%= incident[:business_service_count] %> potential</td>
+                <td><%= incident[:linked_change_count] %></td>
+                <td>
+                  <strong><%= incident.dig(:closure_review, :decision) %></strong>
+                  <% incident.dig(:closure_review, :gaps).each do |gap| %>
+                    <div class="small text-muted"><%= gap %></div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <hr>
+
+    <h5>Recurring incident and problem candidates</h5>
+    <p class="small text-muted">
+      Threshold: <%= workflow[:recurrence_threshold] %> distinct incidents
+      sharing a CI within <%= workflow[:recurrence_days] %> days.
+    </p>
+
+    <% if workflow[:recurrence_candidates].empty? %>
+      <p class="text-muted">No recurrence candidates identified.</p>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>Configuration item</th>
+              <th>Incidents</th>
+              <th>Related problem tickets</th>
+              <th>Review decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% workflow[:recurrence_candidates].each do |candidate| %>
+              <tr>
+                <td>
+                  <%= link_to "CI ##{candidate[:configuration_item_id]}",
+                      enterprise_integration_context_path(
+                        kind: "configuration_item",
+                        record_id: candidate[:configuration_item_id]
+                      ) %>
+                </td>
+                <td><%= candidate[:incident_count] %></td>
+                <td><%= candidate[:related_problem_ticket_ids].join(", ").presence || "None" %></td>
+                <td><%= candidate[:decision] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <hr>
+
+    <h5>Change risk and remediation intelligence</h5>
+
+    <% if workflow[:changes].empty? %>
+      <p class="text-muted">No registered change requests are available.</p>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>Change</th>
+              <th>Status</th>
+              <th>Risk</th>
+              <th>Incident tickets</th>
+              <th>Plan</th>
+              <th>Implementation records</th>
+              <th>Evidence gaps</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% workflow[:changes].each do |change| %>
+              <tr>
+                <td>#<%= change[:change_id] %></td>
+                <td><%= change[:status] %></td>
+                <td><%= change.dig(:review, :risk_level) %></td>
+                <td><%= change[:linked_incident_ticket_ids].join(", ").presence || "None" %></td>
+                <td><%= change.dig(:review, :plan_present) ? "Registered" : "Missing" %></td>
+                <td><%= change.dig(:review, :implementation_count) %></td>
+                <td>
+                  <% change.dig(:review, :evidence_gaps).each do |gap| %>
+                    <div class="small"><%= gap %></div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <div class="alert alert-secondary mt-3 mb-0">
+      <strong>Governance qualifications</strong>
+      <ul class="mb-2 mt-2">
+        <% workflow[:qualifications].each do |qualification| %>
+          <li><%= qualification %></li>
+        <% end %>
+      </ul>
+      <div class="small">
+        Latest <%= workflow[:sample_limit] %> records per displayed category.
+        Relationship identifier lists are limited to
+        <%= workflow[:relationship_limit] %> records.
+        No automatic workflow transitions are enabled.
+      </div>
+    </div>
+  </div>
+</div>

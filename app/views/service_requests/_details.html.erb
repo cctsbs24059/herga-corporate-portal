@@ -1,0 +1,30 @@
+<div class="card mb-3">
+  <div class="card-header fw-bold">Request information</div>
+  <div class="card-body">
+    <h4><%= @ticket.short_description %></h4>
+    <p class="text-muted"><%= @ticket.ticket_number %></p>
+
+    <div class="row g-3 mb-3">
+      <% {
+        "Status" => @ticket.status,
+        "Approval" => @request.approval_status,
+        "Opened" => @ticket.opened_at,
+        "Fulfilled" => @request.fulfilled_at,
+        "Closed" => @ticket.closed_at
+      }.each do |label, value| %>
+        <div class="col-md-4">
+          <small class="text-muted"><%= label %></small>
+          <div class="fw-semibold"><%= value.presence || "Not recorded" %></div>
+        </div>
+      <% end %>
+    </div>
+
+    <h6>Request description</h6>
+    <%= simple_format(@ticket.description) %>
+
+    <% if @request.fulfilment_summary.present? %>
+      <h6>Fulfilment summary</h6>
+      <%= simple_format(@request.fulfilment_summary) %>
+    <% end %>
+  </div>
+</div>

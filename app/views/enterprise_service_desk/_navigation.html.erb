@@ -1,0 +1,18 @@
+<div class="mb-4">
+  <h2 class="mb-1">Enterprise Service Desk</h2>
+  <p class="text-muted">HERGA.NET Enterprise Service Operations</p>
+
+  <div class="d-flex flex-wrap gap-2">
+    <%= link_to "Management Reporting",
+                enterprise_itsm_reporting_path,
+                class: "btn btn-outline-primary btn-sm" %>
+
+    <%= link_to "Overview", enterprise_service_desk_path, class: "btn btn-outline-primary btn-sm" %>
+    <%= link_to "Work Queues", service_desk_queues_path, class: "btn btn-outline-primary btn-sm" %>
+    <%= link_to "Assignment Groups", service_desk_groups_path, class: "btn btn-outline-primary btn-sm" %>
+    <%= link_to "SLA Policies", service_desk_policies_path, class: "btn btn-outline-primary btn-sm" %>
+    <%= link_to "Escalations", service_desk_escalations_path, class: "btn btn-outline-primary btn-sm" %>
+    <%= link_to "Administrative Audit", service_desk_audit_path, class: "btn btn-outline-primary btn-sm" %>
+    <%= link_to "Enterprise ITSM", enterprise_itsm_path, class: "btn btn-outline-secondary btn-sm" %>
+  </div>
+</div>

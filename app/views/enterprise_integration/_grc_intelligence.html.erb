@@ -1,0 +1,278 @@
+<% grc = @dashboard.fetch(:grc_intelligence) %>
+
+<div class="card border-dark mb-4">
+  <div class="card-header bg-dark text-white py-3">
+    <h4 class="mb-1">
+      Integrated Governance, Risk and Compliance Intelligence
+    </h4>
+    <div class="small">
+      HERGA Corporate Portal | Enterprise Assurance
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="alert alert-secondary">
+      <strong>Governance assurance boundary:</strong>
+      Registered evidence does not establish effective controls,
+      valid risk acceptance or current enterprise compliance.
+      This interface is advisory and read-only.
+    </div>
+
+    <h5>Enterprise governance populations</h5>
+
+    <div class="row g-3 mb-4">
+      <% {
+        "GrcRisk" => "Registered risks",
+        "GrcRiskAssessment" => "Risk assessments",
+        "GrcRiskTreatment" => "Risk treatments",
+        "GrcRiskAcceptance" => "Risk acceptances",
+        "GrcControl" => "Registered controls",
+        "GrcControlTest" => "Control tests",
+        "GrcAssuranceReview" => "Assurance reviews",
+        "GrcFinding" => "GRC findings",
+        "GrcRemediationAction" => "Remediation actions",
+        "CyberComplianceRun" => "Compliance runs",
+        "CyberComplianceResult" => "Compliance results",
+        "CyberIncident" => "Cyber incidents"
+      }.each do |model, label| %>
+        <div class="col-sm-6 col-lg-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-4 fw-bold">
+              <%= number_with_delimiter(
+                    grc.fetch(:populations).fetch(model)
+                  ) %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <% {
+      risk_coverage: "Risk and remediation traceability",
+      control_coverage: "Control and assurance evidence",
+      cybersecurity_coverage: "Cybersecurity evidence coverage"
+    }.each do |key, heading| %>
+      <h5><%= heading %></h5>
+
+      <div class="table-responsive mb-4">
+        <table class="table table-sm table-striped align-middle">
+          <thead>
+            <tr>
+              <th>Evidence indicator</th>
+              <th>Total</th>
+              <th>Covered</th>
+              <th>Uncovered</th>
+              <th>Coverage</th>
+              <th>Assessment</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% grc.fetch(key).each do |metric| %>
+              <tr>
+                <td><%= metric[:label] %></td>
+                <td><%= number_with_delimiter(metric[:total]) %></td>
+                <td><%= number_with_delimiter(metric[:covered]) %></td>
+                <td><%= number_with_delimiter(metric[:uncovered]) %></td>
+                <td>
+                  <% if metric[:percentage].nil? %>
+                    <span class="text-muted">Not assessed</span>
+                  <% else %>
+                    <progress
+                      value="<%= metric[:percentage] %>"
+                      max="100"
+                      class="w-100"
+                      aria-label="<%= metric[:label] %>">
+                    </progress>
+                    <small>
+                      <%= number_with_precision(
+                            metric[:percentage], precision: 2
+                          ) %>%
+                    </small>
+                  <% end %>
+                </td>
+                <td>
+                  <% if metric[:state] == "EvidenceGap" %>
+                    <span class="badge bg-warning text-dark">
+                      Evidence gap
+                    </span>
+                  <% elsif metric[:state] == "EvidencePresent" %>
+                    <span class="badge bg-secondary">
+                      Evidence present
+                    </span>
+                  <% else %>
+                    <span class="badge bg-secondary">
+                      Not assessed
+                    </span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <h5>Governance management attention</h5>
+
+    <p class="small text-muted">
+      <%= grc[:management_attention_categories] %> review categories.
+      Review applicability before classifying a control deficiency.
+    </p>
+
+    <% if grc[:management_attention].empty? %>
+      <p class="text-muted">
+        No evidence-gap categories identified by this policy.
+        This does not certify governance effectiveness.
+      </p>
+    <% else %>
+      <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover">
+          <thead>
+            <tr>
+              <th>Review category</th>
+              <th>Population</th>
+              <th>Rationale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% grc[:management_attention].each do |item| %>
+              <tr>
+                <td><%= item[:title] %></td>
+                <td><%= number_with_delimiter(item[:count]) %></td>
+                <td><%= item[:rationale] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <h5>Risk register relationship intelligence</h5>
+
+    <p class="small text-muted">
+      Up to <%= grc[:sample_limit] %> most recently registered
+      risk IDs. Relationship counts do not establish treatment
+      effectiveness or acceptance validity.
+    </p>
+
+    <% if grc[:risk_samples].empty? %>
+      <p class="text-muted">No registered risk records.</p>
+    <% else %>
+      <div class="table-responsive mb-4">
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>Risk</th>
+              <th>Registered attributes</th>
+              <th>Owner registered</th>
+              <th>Relationships</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% grc[:risk_samples].each do |risk| %>
+              <tr>
+                <td>#<%= risk[:id] %></td>
+                <td>
+                  <% risk[:attributes].each do |key, value| %>
+                    <div class="small">
+                      <strong><%= key.humanize %>:</strong>
+                      <%= value.presence || "Unspecified" %>
+                    </div>
+                  <% end %>
+                </td>
+                <td>
+                  <%= risk[:owner_registered] ? "Yes" : "No" %>
+                </td>
+                <td>
+                  <% risk[:registered_relationships].each do |key, count| %>
+                    <div class="small">
+                      <%= key.to_s.humanize %>: <%= count %>
+                    </div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <h5>Registered governance distributions</h5>
+
+    <div class="row g-3 mb-4">
+      <% grc[:distributions].each do |model, distributions| %>
+        <% next if distributions.values.all?(&:empty?) %>
+
+        <div class="col-md-6 col-xl-4">
+          <div class="border rounded p-3 h-100">
+            <h6><%= model.underscore.humanize %></h6>
+
+            <% distributions.each do |column, values| %>
+              <% next if values.empty? %>
+              <div class="small fw-bold">
+                <%= column.humanize %>
+              </div>
+
+              <table class="table table-sm">
+                <tbody>
+                  <% values.each do |value, count| %>
+                    <tr>
+                      <td><%= value.presence || "Unspecified" %></td>
+                      <td class="text-end">
+                        <%= number_with_delimiter(count) %>
+                      </td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>Enterprise assurance determination</h5>
+
+    <table class="table table-sm mb-4">
+      <tbody>
+        <tr>
+          <th>Independent review evidence</th>
+          <td><%= grc[:assurance_state] %></td>
+        </tr>
+        <tr>
+          <th>Risk appetite compliance</th>
+          <td>Not determined</td>
+        </tr>
+        <tr>
+          <th>Enterprise control effectiveness</th>
+          <td>Not established</td>
+        </tr>
+        <tr>
+          <th>Enterprise cybersecurity compliance</th>
+          <td>Not certified</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <% grc[:navigation].each do |item| %>
+        <%= link_to item[:label], item[:path],
+                    class: "btn btn-outline-secondary btn-sm" %>
+      <% end %>
+    </div>
+
+    <div class="alert alert-secondary mb-0">
+      <strong>Governance qualifications</strong>
+      <ul class="mt-2 mb-2">
+        <% grc[:qualifications].each do |qualification| %>
+          <li><%= qualification %></li>
+        <% end %>
+      </ul>
+      <small>
+        Policy: <%= grc[:policy_version] %> |
+        Generated: <%= grc[:generated_at] %>
+      </small>
+    </div>
+  </div>
+</div>

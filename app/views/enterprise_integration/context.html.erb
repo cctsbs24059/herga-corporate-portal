@@ -1,0 +1,173 @@
+<% provide(:title, "Enterprise Operational Context") %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center mb-4">
+    <div>
+      <h2>Enterprise Operational Context</h2>
+      <p class="text-muted mb-0">
+        Registered relationships and source identity evidence
+      </p>
+    </div>
+
+    <%= link_to "Integration Centre",
+        enterprise_integration_path,
+        class: "btn btn-outline-secondary" %>
+  </div>
+
+  <div class="alert alert-info">
+    Relationships shown here do not establish event causation,
+    service impact or remediation authorisation.
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Identity Resolution</strong>
+    </div>
+
+    <div class="card-body">
+      <dl class="row mb-0">
+        <% {
+          "Source record" => @context[:source],
+          "Monitoring target" => @context[:monitoring_target],
+          "Configuration item" => @context[:configuration_item]
+        }.each do |label, reference| %>
+          <dt class="col-md-4"><%= label %></dt>
+          <dd class="col-md-8">
+            <% if reference %>
+              <%= reference[:type] %> #<%= reference[:id] %>
+            <% else %>
+              Not resolved or not applicable
+            <% end %>
+          </dd>
+        <% end %>
+
+        <dt class="col-md-4">Configuration item resolution</dt>
+        <dd class="col-md-8">
+          <%= @context[:configuration_item_resolution] %>
+        </dd>
+
+        <dt class="col-md-4">Relationship scope</dt>
+        <dd class="col-md-8"><%= @context[:relationship_scope] %></dd>
+
+        <dt class="col-md-4">Impact assessment</dt>
+        <dd class="col-md-8"><%= @context[:impact_assessment] %></dd>
+
+        <dt class="col-md-4">Event incident correlation</dt>
+        <dd class="col-md-8">
+          <%= @context[:event_incident_correlation] || "Not applicable" %>
+        </dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% {
+      business_services: "Direct Business Services",
+      escalation_records: "Escalation Records",
+      related_tickets: "CI-related ITSM Tickets",
+      related_changes: "Ticket-related Changes",
+      source_references: "Registered Source References"
+    }.each do |key, label| %>
+
+      <% records = @context.fetch(key) %>
+
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-header">
+            <strong><%= label %></strong>
+          </div>
+
+          <div class="card-body">
+            <h3><%= records.length %></h3>
+
+            <% if records.empty? %>
+              <p class="text-muted mb-0">No registered relationships.</p>
+            <% else %>
+              <ul class="list-group list-group-flush">
+                <% records.each do |record| %>
+                  <li class="list-group-item px-0">
+                    <%= record[:type] %> #<%= record[:id] %>
+                  </li>
+                <% end %>
+              </ul>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if (identity = @context[:source_identity]) %>
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">
+        <strong>Source Identity Assessment</strong>
+      </div>
+
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-md-5">Registered references</dt>
+          <dd class="col-md-7"><%= identity[:total] %></dd>
+
+          <dt class="col-md-5">Resolved active references</dt>
+          <dd class="col-md-7"><%= identity[:resolved] %></dd>
+
+          <dt class="col-md-5">Unresolved active references</dt>
+          <dd class="col-md-7"><%= identity[:unresolved] %></dd>
+
+          <dt class="col-md-5">Inactive references</dt>
+          <dd class="col-md-7"><%= identity[:inactive] %></dd>
+        </dl>
+
+        <% identity.fetch(:exceptions).each do |item| %>
+          <p class="small mb-1">
+            Reference #<%= item[:reference_id] %>:
+            <%= item[:source_record_type] %>
+            #<%= item[:source_record_id] %> —
+            <%= item[:resolution] %>
+          </p>
+        <% end %>
+
+        <% if identity[:exceptions_truncated] %>
+          <p class="small text-muted">
+            Source exception display is truncated.
+          </p>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <strong>Integration Gaps and Limitations</strong>
+    </div>
+
+    <div class="card-body">
+      <% if @context.fetch(:gaps).empty? %>
+        <p>No gaps reported by the direct relationship resolver.</p>
+      <% else %>
+        <ul>
+          <% @context.fetch(:gaps).each do |gap| %>
+            <li><%= gap %></li>
+          <% end %>
+        </ul>
+      <% end %>
+
+      <% if @context.fetch(:truncated_collections).any? %>
+        <p>
+          Truncated collections:
+          <%= @context[:truncated_collections].join(", ") %>
+        </p>
+      <% end %>
+
+      <p class="small text-muted mb-0">
+        Ticket and change context is derived from registered
+        escalation relationships, not event-specific correlation.
+        Downstream relationships may be incomplete where
+        upstream collections are truncated.
+      </p>
+    </div>
+  </div>
+</div>
+
+<%= render "impact_assessment", impact: @context[:impact_assessment] %>

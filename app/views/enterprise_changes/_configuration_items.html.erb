@@ -1,0 +1,42 @@
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Affected Configuration Items</div>
+
+  <div class="card-body">
+    <% @ci_links.each do |link| %>
+      <div class="border-bottom py-2">
+        <%= link_to link.cmdb_configuration_item.name,
+            enterprise_cmdb_item_path(link.cmdb_configuration_item_id) %>
+        <div class="text-muted small"><%= link.description %></div>
+      </div>
+    <% end %>
+
+    <% if @ci_links.empty? %>
+      <p class="text-muted">No configuration items linked.</p>
+    <% end %>
+
+    <% if @change.status == "Draft" && portal_can?(:change_manage) %>
+      <%= form_with url: enterprise_change_path(@change),
+          method: :get, class: "input-group my-3" do |f| %>
+
+        <%= f.text_field :ci_q, value: @ci_query,
+            placeholder: "Search CMDB by name, identifier or FQDN",
+            class: "form-control" %>
+
+        <%= f.submit "Search", class: "btn btn-outline-primary" %>
+      <% end %>
+
+      <% if @ci_candidates.any? %>
+        <%= form_with url: operation_enterprise_change_path(@change, "link_ci"),
+            method: :post do |f| %>
+
+          <%= f.collection_select :ci_id, @ci_candidates,
+              :id, :name, {}, class: "form-select mb-3" %>
+
+          <%= render "rationale", f: f %>
+          <%= f.submit "Link Configuration Item",
+              class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

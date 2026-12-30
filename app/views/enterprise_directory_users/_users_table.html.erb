@@ -1,0 +1,111 @@
+<% if users.any? %>
+
+  <div class="table-responsive">
+
+    <table class="table table-hover align-middle mb-0">
+
+      <caption class="visually-hidden">
+        Enterprise Active Directory account inventory
+      </caption>
+
+      <thead class="table-light">
+
+        <tr>
+          <th scope="col" class="ps-3">Account Identity</th>
+          <th scope="col">Directory Domain</th>
+          <th scope="col">Department</th>
+          <th scope="col">Account Status</th>
+          <th scope="col">Lifecycle</th>
+          <th scope="col">Discovery Status</th>
+          <th scope="col" class="pe-3">Last Observed</th>
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        <% users.each do |user| %>
+
+          <tr>
+
+            <td class="ps-3">
+
+              <div class="fw-semibold text-break">
+                <%= link_to(
+                      user.account_display_name,
+                      enterprise_directory_user_path(user.id),
+                      class: "text-decoration-none"
+                    ) %>
+              </div>
+
+              <div class="small text-muted text-break">
+                <%= user.domain_qualified_username %>
+              </div>
+
+            </td>
+
+            <td>
+
+              <div class="fw-semibold text-break">
+                <%= user.directory_domain.dns_name %>
+              </div>
+
+              <div class="small text-muted">
+                <%= user.directory_domain.netbios_name %>
+              </div>
+
+            </td>
+
+            <td class="text-break">
+              <%= enterprise_directory_display_value(
+                    user.department
+                  ) %>
+            </td>
+
+            <td>
+              <%= render "account_status", user: user %>
+            </td>
+
+            <td>
+              <span class="badge <%= enterprise_directory_lifecycle_badge(user.status) %>">
+                <%= user.status %>
+              </span>
+            </td>
+
+            <td>
+              <span class="badge <%= enterprise_directory_discovery_badge(user.discovery_status) %>">
+                <%= user.discovery_status %>
+              </span>
+            </td>
+
+            <td class="small pe-3">
+              <%= enterprise_directory_timestamp(
+                    user.last_discovered_at
+                  ) %>
+            </td>
+
+          </tr>
+
+        <% end %>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+<% else %>
+
+  <div class="text-center py-5 px-3">
+
+    <h3 class="h5">
+      No matching directory accounts
+    </h3>
+
+    <p class="text-muted mb-0">
+      No directory account records match the current inventory scope.
+    </p>
+
+  </div>
+
+<% end %>

@@ -1,0 +1,138 @@
+<%
+  severity_classes = {
+    "Information" => "bg-info text-dark",
+    "Success" => "bg-success",
+    "Warning" => "bg-warning text-dark",
+    "Error" => "bg-danger"
+  }
+
+  event_descriptions = {
+    "Lifecycle" => "Execution lifecycle event",
+    "Connection" => "Directory connection event",
+    "Discovery" => "Directory discovery event",
+    "Creation" => "Object creation event",
+    "Update" => "Object update event",
+    "Unchanged" => "Unchanged object event",
+    "Validation" => "Validation event",
+    "Failure" => "Execution failure event",
+    "Cancellation" => "Execution cancellation event"
+  }
+
+  event_records = events.to_a
+  total_events = events.total_entries
+  current_page = events.current_page
+  total_pages = events.total_pages
+
+  first_event = event_records.empty? ? 0 : events.offset + 1
+  last_event = event_records.empty? ? 0 : events.offset + event_records.length
+
+  page_url = lambda do |page|
+    "/enterprise_directory_users/discovery_status/#{run.id}?event_page=#{page}"
+  end
+%>
+
+<div class="card shadow-sm mb-4">
+
+  <div class="card-header">
+    <h2 class="h5 mb-0">Execution Event History</h2>
+  </div>
+
+  <div class="card-body">
+
+    <p class="text-muted">
+      Recorded execution events, displayed newest first.
+      Internal diagnostic payloads and sensitive identifiers
+      are excluded from this presentation.
+    </p>
+
+    <% if event_records.empty? %>
+
+      <div class="alert alert-secondary">
+        No execution events are available on this page.
+      </div>
+
+    <% else %>
+
+      <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+
+          <thead class="table-light">
+            <tr>
+              <th scope="col">Event</th>
+              <th scope="col">Recorded</th>
+              <th scope="col">Type</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Description</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <% event_records.each do |event| %>
+              <tr>
+                <td>#<%= event.id %></td>
+
+                <td class="text-nowrap">
+                  <%= enterprise_directory_timestamp(event.occurred_at) %>
+                </td>
+
+                <td><%= event.event_type %></td>
+
+                <td>
+                  <span class="badge <%= severity_classes.fetch(event.severity, "bg-secondary") %>">
+                    <%= event.severity %>
+                  </span>
+                </td>
+
+                <td>
+                  <%= event_descriptions.fetch(event.event_type, "Recorded execution event") %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+
+        </table>
+      </div>
+
+    <% end %>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+      <div class="small text-muted">
+        <% if event_records.empty? %>
+          Showing 0 events of <%= number_with_delimiter(total_events) %>
+        <% else %>
+          Showing <%= number_with_delimiter(first_event) %>
+          to <%= number_with_delimiter(last_event) %>
+          of <%= number_with_delimiter(total_events) %> events
+        <% end %>
+      </div>
+
+      <% if total_pages > 1 || current_page > 1 %>
+        <nav aria-label="Execution event pagination">
+          <div class="btn-group">
+
+            <% if current_page > 1 %>
+              <%= link_to "First", page_url.call(1),
+                          class: "btn btn-outline-secondary btn-sm" %>
+
+              <%= link_to "Previous",
+                          page_url.call([current_page - 1, [total_pages, 1].max].min),
+                          class: "btn btn-outline-secondary btn-sm" %>
+            <% end %>
+
+            <% if current_page < total_pages %>
+              <%= link_to "Next", page_url.call(current_page + 1),
+                          class: "btn btn-outline-secondary btn-sm" %>
+
+              <%= link_to "Last", page_url.call(total_pages),
+                          class: "btn btn-outline-secondary btn-sm" %>
+            <% end %>
+
+          </div>
+        </nav>
+      <% end %>
+
+    </div>
+
+  </div>
+</div>

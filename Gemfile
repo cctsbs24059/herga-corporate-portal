@@ -5,9 +5,9 @@ gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
-gem "puma", ">= 5.0"
+gem "puma", "8.2.1"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
 gem "importmap-rails"
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
@@ -40,7 +40,7 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "2.3.1"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
@@ -65,14 +65,42 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
+  gem "minitest-mock"
 end
 
+# Devise manages user sessions, sign-in and sign-out.
 gem "devise", "~> 5.0"
 
 gem "pundit", "~> 2.5"
 
 gem "pagy", "~> 43.8"
 
-gem "rubocop", "~> 1.92", group: :development
+gem "rubocop", "~> 1.93", group: :development
 
-gem "dotenv-rails", "~> 3.2", groups: [:development, :test]
+gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
+
+# Net::LDAP provides encrypted Active Directory connectivity.
+gem "net-ldap"
+
+gem "will_paginate", "~> 4.0"
+
+gem "csv"
+
+
+# Stage 13 controlled security dependency
+gem "rack", "3.2.9"
+
+# Stage 13 controlled security dependency
+gem "websocket-driver", "0.9.2"
+
+# Stage 13 controlled security dependency
+gem "websocket-extensions", "0.3.0"
+
+# Stage 13 controlled security dependency
+gem "mini_magick", "5.4.1", require: false
+
+# Stage 13 controlled security dependency
+gem "ruby-vips", "2.3.0", require: false
+
+# Stage 13 controlled security dependency
+gem "ffi", "1.17.4", require: false

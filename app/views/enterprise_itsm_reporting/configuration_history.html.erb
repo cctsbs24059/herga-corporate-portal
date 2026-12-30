@@ -1,0 +1,118 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4>Configuration Item Service History</h4>
+
+  <p>
+    <strong><%= @ci.name %></strong>
+    — <%= @ci.ci_identifier %>
+  </p>
+
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <%= link_to "Open CMDB record",
+                enterprise_cmdb_item_path(@ci),
+                class: "btn btn-outline-secondary btn-sm" %>
+
+    <%= link_to "All ticket types",
+                enterprise_itsm_ci_history_path(@ci),
+                class: "btn btn-outline-primary btn-sm" %>
+
+    <% %w[Incident ServiceRequest Problem].each do |type| %>
+      <%= link_to type,
+                  enterprise_itsm_ci_history_path(
+                    @ci,
+                    ticket_type: type
+                  ),
+                  class: "btn btn-outline-primary btn-sm" %>
+    <% end %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <%= render "metric",
+               label: "Matching tickets",
+               value: @history[:total] %>
+
+    <%= render "metric",
+               label: "Outstanding tickets",
+               value: @history[:outstanding] %>
+
+    <%= render "metric",
+               label: "Historical incidents",
+               value: @history[:distribution].fetch("Incident", 0) %>
+
+    <%= render "metric",
+               label: "Historical problems",
+               value: @history[:distribution].fetch("Problem", 0) %>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover">
+      <thead class="table-dark">
+        <tr>
+          <th>Ticket</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Opened</th>
+          <th>Impact</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% @tickets.each do |ticket| %>
+          <tr>
+            <td>
+              <%= link_to ticket.ticket_number,
+                          reporting_ticket_path(ticket) %>
+            </td>
+            <td><%= ticket.ticket_type %></td>
+            <td><%= ticket.short_description %></td>
+            <td><%= ticket.priority %></td>
+            <td><%= ticket.status %></td>
+            <td><%= ticket.opened_at %></td>
+            <td>
+              <%= link_to "Assess",
+                          enterprise_itsm_ticket_impact_path(ticket),
+                          class: "btn btn-outline-primary btn-sm" %>
+            </td>
+          </tr>
+        <% end %>
+
+        <% if @tickets.empty? %>
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              No associated ITSM ticket history.
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-between">
+    <span>Page <%= @page %> of <%= @pages %></span>
+
+    <div class="btn-group">
+      <% if @page > 1 %>
+        <%= link_to "Previous",
+                    enterprise_itsm_ci_history_path(
+                      @ci,
+                      ticket_type: @ticket_type,
+                      page: @page - 1
+                    ),
+                    class: "btn btn-outline-secondary btn-sm" %>
+      <% end %>
+
+      <% if @page < @pages %>
+        <%= link_to "Next",
+                    enterprise_itsm_ci_history_path(
+                      @ci,
+                      ticket_type: @ticket_type,
+                      page: @page + 1
+                    ),
+                    class: "btn btn-outline-secondary btn-sm" %>
+      <% end %>
+    </div>
+  </div>
+</div>

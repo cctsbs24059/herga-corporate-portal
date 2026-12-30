@@ -1,0 +1,130 @@
+<% content_for :title, "Group Discovery Operations" %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold">Enterprise Group Discovery</h2>
+      <p class="text-muted">Background execution management across HERGA.NET</p>
+    </div>
+
+    <%= link_to "Group inventory", enterprise_directory_groups_path,
+        class: "btn btn-outline-primary" %>
+  </div>
+
+  <% if @can_discover_directory %>
+    <div class="card shadow-sm mb-4">
+      <div class="card-header fw-bold">Submit background discovery</div>
+
+      <div class="card-body">
+        <p class="text-muted">
+          Discovery reads Active Directory and reconciles the local
+          group and membership inventory.
+        </p>
+
+        <% if @available_domains.any? %>
+          <%= form_with url: start_enterprise_directory_group_discovery_path,
+              method: :post, local: true do %>
+
+            <div class="row g-3">
+              <div class="col-md-8">
+                <%= label_tag :directory_domain_id, "Target domain",
+                    class: "form-label" %>
+
+                <%= select_tag :directory_domain_id,
+                    options_from_collection_for_select(
+                      @available_domains, :id, :dns_name
+                    ),
+                    prompt: "Select a domain",
+                    required: true,
+                    class: "form-select" %>
+              </div>
+
+              <div class="col-md-4 align-self-end">
+                <%= submit_tag "Start group discovery",
+                    class: "btn btn-primary w-100" %>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="alert alert-warning">
+            No domains are currently enabled and ready for discovery.
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-bold">Discovery execution history</div>
+
+    <div class="card-body">
+      <%= form_with url: enterprise_directory_group_discovery_history_path,
+          method: :get, local: true do %>
+
+        <div class="row g-3">
+          <div class="col-md-8">
+            <%= label_tag :domain_id, "Filter by domain", class: "form-label" %>
+
+            <%= select_tag :domain_id,
+                options_from_collection_for_select(
+                  @history_domains, :id, :dns_name, @selected_domain_id
+                ),
+                include_blank: "All domains",
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-4 align-self-end">
+            <%= submit_tag "Apply filter", class: "btn btn-outline-primary" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Execution</th>
+            <th>Domain</th>
+            <th>Status</th>
+            <th>Trigger</th>
+            <th>Groups</th>
+            <th>Direct</th>
+            <th>Primary</th>
+            <th>Registered</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @discovery_runs.each do |run| %>
+            <tr>
+              <td>
+                <%= link_to "##{run.id}",
+                    enterprise_directory_group_discovery_status_path(run) %>
+              </td>
+              <td><%= run.directory_domain&.dns_name %></td>
+              <td><%= run.status %></td>
+              <td><%= run.trigger_type %></td>
+              <td><%= run.groups_discovered %></td>
+              <td><%= run.direct_memberships_discovered %></td>
+              <td><%= run.primary_memberships_discovered %></td>
+              <td><%= run.created_at.strftime("%d %b %Y %H:%M") %></td>
+            </tr>
+          <% end %>
+
+          <% if @discovery_runs.empty? %>
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                No group discovery executions found.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer">
+      <%= will_paginate @discovery_runs %>
+    </div>
+  </div>
+</div>

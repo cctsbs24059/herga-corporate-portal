@@ -1,0 +1,39 @@
+<% provide(:title, "Business Service Catalogue") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4 class="mb-3">Enterprise Business Service Catalogue</h4>
+
+  <div class="row g-3">
+    <% @services.each do |service| %>
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="small text-muted mb-2">
+              <%= service.service_identifier %>
+            </div>
+
+            <h5><%= service.name %></h5>
+
+            <%= cmdb_status_badge(service.status) %>
+            <%= cmdb_status_badge(service.criticality) %>
+
+            <dl class="mt-3 small">
+              <dt>Business Owner</dt>
+              <dd><%= cmdb_value(service.business_owner) %></dd>
+              <dt>Technical Owner</dt>
+              <dd><%= cmdb_value(service.technical_owner) %></dd>
+              <dt>Support Group</dt>
+              <dd><%= cmdb_value(service.support_group) %></dd>
+            </dl>
+
+            <%= link_to "Manage Service",
+                enterprise_cmdb_service_path(service),
+                class: "btn btn-outline-primary btn-sm" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,386 @@
+<% status_colours = {
+  "Pending" => "secondary",
+  "Running" => "primary",
+  "Successful" => "success",
+  "Partial" => "warning text-dark",
+  "Failed" => "danger",
+  "Cancelled" => "secondary"
+} %>
+
+<% status_icons = {
+  "Pending" => "hourglass-split",
+  "Running" => "arrow-repeat",
+  "Successful" => "check-circle-fill",
+  "Partial" => "exclamation-triangle-fill",
+  "Failed" => "x-circle-fill",
+  "Cancelled" => "slash-circle"
+} %>
+
+<% if @discovery_runs.empty? %>
+
+  <div class="text-center py-5"
+       id="directory-discovery-empty-state">
+
+    <i class="bi bi-clipboard-data display-5 text-muted"></i>
+
+    <h5 class="fw-semibold mt-3">
+
+      No discovery executions recorded
+
+    </h5>
+
+    <p class="text-muted mb-3">
+
+      No discovery executions match the current inventory selection.
+
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+
+      <%= link_to directory_discovery_runs_path,
+                  class: "btn btn-outline-secondary" do %>
+
+        <i class="bi bi-x-circle me-1"></i>
+        Clear Filters
+
+      <% end %>
+
+      <%= link_to directory_domains_path,
+                  class: "btn btn-outline-primary" do %>
+
+        <i class="bi bi-diagram-3 me-1"></i>
+        Browse Directory Domains
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+<% else %>
+
+  <div class="table-responsive"
+       id="directory-discovery-execution-table">
+
+    <table class="table table-hover align-middle mb-0">
+
+      <thead class="table-light">
+
+        <tr>
+
+          <th scope="col">Execution</th>
+          <th scope="col">Forest / Domain</th>
+          <th scope="col">Status</th>
+          <th scope="col">Trigger / Actor</th>
+          <th scope="col">Registered</th>
+          <th scope="col">Duration</th>
+          <th scope="col">Discovered</th>
+          <th scope="col">Warnings / Errors</th>
+          <th scope="col" class="text-end">Actions</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        <% @discovery_runs.each do |run| %>
+
+          <% actor = @discovery_actors[run.initiated_by_id] %>
+
+          <tr data-discovery-run-id="<%= run.id %>">
+
+            <td>
+
+              <%= link_to "Execution ##{run.id}",
+                          directory_discovery_run_path(run),
+                          class: "fw-semibold text-decoration-none" %>
+
+              <div class="small text-muted">
+
+                <%= run.discovery_type %>
+
+              </div>
+
+            </td>
+
+            <td>
+
+              <div class="fw-semibold">
+
+                <% if run.directory_forest.present? %>
+
+                  <%= link_to run.directory_forest.name,
+                              directory_forest_path(
+                                run.directory_forest
+                              ),
+                              class: "text-decoration-none" %>
+
+                <% else %>
+
+                  <span class="text-muted">Not recorded</span>
+
+                <% end %>
+
+              </div>
+
+              <div class="small">
+
+                <% if run.directory_domain.present? %>
+
+                  <%= link_to run.directory_domain.dns_name,
+                              directory_domain_path(
+                                run.directory_domain
+                              ),
+                              class: "text-decoration-none" %>
+
+                <% else %>
+
+                  <span class="text-muted">No domain assigned</span>
+
+                <% end %>
+
+              </div>
+
+            </td>
+
+            <td>
+
+              <span class="badge bg-<%= status_colours.fetch(
+                run.status, "secondary"
+              ) %>"
+                    data-execution-status="<%= run.status %>">
+
+                <i class="bi bi-<%= status_icons.fetch(
+                  run.status, "question-circle"
+                ) %> me-1"></i>
+
+                <%= run.status.presence || "Unknown" %>
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <div class="fw-semibold">
+
+                <%= run.trigger_type %>
+
+              </div>
+
+              <div class="small text-muted"
+                   data-execution-actor>
+
+                <% if actor.present? %>
+
+                  <%= actor.username %>
+
+                <% elsif run.initiated_by_id.present? %>
+
+                  User #<%= run.initiated_by_id %>
+
+                <% elsif run.trigger_type == "Manual" %>
+
+                  Actor not recorded
+
+                <% else %>
+
+                  System execution
+
+                <% end %>
+
+              </div>
+
+            </td>
+
+            <td class="text-nowrap">
+
+              <%= run.created_at&.strftime("%d %b %Y") || "Not recorded" %>
+
+              <div class="small text-muted">
+
+                <%= run.created_at&.strftime("%H:%M:%S %Z") %>
+
+              </div>
+
+            </td>
+
+            <td class="text-nowrap">
+
+              <%= run.duration_display.presence || "Not started" %>
+
+            </td>
+
+            <td>
+
+              <span class="fw-semibold">
+
+                <%= number_with_delimiter(
+                      run.domain_controllers_discovered
+                    ) %>
+
+              </span>
+
+              <div class="small text-muted">
+
+                Controllers
+
+              </div>
+
+            </td>
+
+            <td>
+
+              <div class="d-flex flex-wrap gap-2">
+
+                <span class="badge bg-warning text-dark"
+                      title="Warnings">
+
+                  <i class="bi bi-exclamation-triangle me-1"></i>
+
+                  <%= number_with_delimiter(run.warning_count) %>
+
+                </span>
+
+                <span class="badge bg-danger"
+                      title="Errors">
+
+                  <i class="bi bi-x-circle me-1"></i>
+
+                  <%= number_with_delimiter(run.error_count) %>
+
+                </span>
+
+              </div>
+
+            </td>
+
+            <td class="text-end">
+
+              <%= link_to directory_discovery_run_path(run),
+                          class: "btn btn-sm btn-outline-primary",
+                          title: "View execution",
+                          aria: {
+                            label: "View execution #{run.id}"
+                          } do %>
+
+                <i class="bi bi-eye"></i>
+
+              <% end %>
+
+            </td>
+
+          </tr>
+
+        <% end %>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <div class="d-flex flex-wrap
+              justify-content-between
+              align-items-center gap-3 mt-4"
+       id="directory-discovery-pagination">
+
+    <div class="small text-muted">
+
+      Showing
+
+      <%= number_with_delimiter(@discovery_runs.offset + 1) %>
+
+      to
+
+      <%= number_with_delimiter(
+            @discovery_runs.offset + @discovery_runs.size
+          ) %>
+
+      of
+
+      <%= number_with_delimiter(@filtered_run_count) %>
+
+      matching executions
+
+    </div>
+
+    <% if @discovery_runs.total_pages > 1 %>
+
+      <% pagination_parameters = {
+        q: @q,
+        forest_id: @forest_id,
+        domain_id: @domain_id,
+        status: @status,
+        trigger_type: @trigger_type
+      }.compact_blank %>
+
+      <nav aria-label="Discovery history pagination">
+
+        <ul class="pagination pagination-sm mb-0">
+
+          <li class="page-item <%= 'disabled' unless @discovery_runs.previous_page %>">
+
+            <% if @discovery_runs.previous_page %>
+
+              <%= link_to "Previous",
+                          directory_discovery_runs_path(
+                            pagination_parameters.merge(
+                              page: @discovery_runs.previous_page
+                            )
+                          ),
+                          class: "page-link" %>
+
+            <% else %>
+
+              <span class="page-link">Previous</span>
+
+            <% end %>
+
+          </li>
+
+          <li class="page-item active"
+              aria-current="page">
+
+            <span class="page-link">
+
+              <%= @discovery_runs.current_page %>
+
+              /
+
+              <%= @discovery_runs.total_pages %>
+
+            </span>
+
+          </li>
+
+          <li class="page-item <%= 'disabled' unless @discovery_runs.next_page %>">
+
+            <% if @discovery_runs.next_page %>
+
+              <%= link_to "Next",
+                          directory_discovery_runs_path(
+                            pagination_parameters.merge(
+                              page: @discovery_runs.next_page
+                            )
+                          ),
+                          class: "page-link" %>
+
+            <% else %>
+
+              <span class="page-link">Next</span>
+
+            <% end %>
+
+          </li>
+
+        </ul>
+
+      </nav>
+
+    <% end %>
+
+  </div>
+
+<% end %>

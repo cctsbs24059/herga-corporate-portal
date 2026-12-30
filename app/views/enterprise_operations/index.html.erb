@@ -1,0 +1,168 @@
+<% provide(:title, "Enterprise Operations Centre") %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2>Enterprise Operations Centre</h2>
+      <p class="text-muted">HERGA.NET Event and Alert Intelligence</p>
+    </div>
+
+    <%= link_to "Monitoring Administration",
+          enterprise_monitoring_admin_path,
+          class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% {
+      "Active collectors" => :active_collectors,
+      "Collection executions" => :collection_executions,
+      "Telemetry samples" => :telemetry_samples,
+      "Events (24 hours)" => :events_last_24_hours,
+      "Active alert rules" => :active_alert_rules,
+      "Open alerts" => :open_alerts,
+      "Acknowledged alerts" => :acknowledged_alerts,
+      "Resolved alerts" => :resolved_alerts
+    }.each do |label, key| %>
+      <div class="col-md-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <h3><%= number_with_delimiter(@report.fetch(key)) %></h3>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @can_manage %>
+    <%= button_to "Queue alert evaluation",
+          operate_enterprise_operations_path,
+          params: { operation: "evaluate" },
+          class: "btn btn-primary mb-4" %>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">Open Operational Alerts</div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Configuration item</th>
+            <th>Rule</th>
+            <th>Severity</th>
+            <th>Status</th>
+            <th>Last value</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @alerts.each do |alert| %>
+            <% rule = alert.enterprise_alert_rule %>
+            <tr>
+              <td><%= rule.enterprise_monitoring_target.cmdb_configuration_item.name %></td>
+              <td><%= rule.name %></td>
+              <td><%= alert.severity %></td>
+              <td><%= alert.status %></td>
+              <td><%= alert.last_value.to_s("F") %></td>
+              <td>
+                <% if @can_manage && alert.status == "Active" %>
+                  <%= form_with url: operate_enterprise_operations_path,
+                        method: :post, local: true do %>
+                    <%= hidden_field_tag :operation, "acknowledge" %>
+                    <%= hidden_field_tag :alert_id, alert.id %>
+                    <%= text_field_tag :rationale, nil,
+                          required: true, minlength: 10,
+                          class: "form-control form-control-sm mb-1",
+                          placeholder: "Acknowledgement rationale" %>
+                    <%= submit_tag "Acknowledge",
+                          class: "btn btn-sm btn-outline-primary" %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+
+          <% if @alerts.empty? %>
+            <tr>
+              <td colspan="6" class="text-muted">
+                No open alerts recorded.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">Recent Operational Events</div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Occurred</th>
+            <th>Configuration item</th>
+            <th>Source</th>
+            <th>Severity</th>
+            <th>Category</th>
+            <th>Message</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @events.each do |event| %>
+            <tr>
+              <td><%= event.occurred_at %></td>
+              <td><%= event.enterprise_monitoring_target.cmdb_configuration_item.name %></td>
+              <td><%= event.source %></td>
+              <td><%= event.severity %></td>
+              <td><%= event.category %></td>
+              <td><%= truncate(event.message, length: 250) %></td>
+            </tr>
+          <% end %>
+
+          <% if @events.empty? %>
+            <tr>
+              <td colspan="6" class="text-muted">
+                No operational events recorded.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">Registered Collectors</div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Platform</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @collectors.each do |collector| %>
+            <tr>
+              <td><%= collector.code %></td>
+              <td><%= collector.name %></td>
+              <td><%= collector.platform %></td>
+              <td><%= collector.active? ? "Active" : "Inactive" %></td>
+            </tr>
+          <% end %>
+
+          <% if @collectors.empty? %>
+            <tr>
+              <td colspan="4" class="text-muted">
+                No collectors registered.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

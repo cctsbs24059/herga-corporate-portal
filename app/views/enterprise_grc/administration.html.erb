@@ -1,0 +1,133 @@
+<div class="container-fluid py-4">
+  <h2>Enterprise GRC administration</h2>
+  <%= render "navigation" %>
+
+  <div class="alert alert-info">
+    Governance configuration requires explicit administrative action.
+    Technical administrator access alone does not confer risk acceptance authority.
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">Risk taxonomy</div>
+    <div class="card-body">
+      <table class="table">
+        <thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Active</th></tr></thead>
+        <tbody>
+          <% @categories.each do |category| %>
+            <tr>
+              <td><%= category.id %></td>
+              <td><%= category.code %></td>
+              <td><%= category.name %></td>
+              <td><%= category.active? ? "Yes" : "No" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <% if portal_can?(:grc_administer) %>
+        <%= form_with url: configure_enterprise_grc_index_path do |f| %>
+          <%= f.hidden_field :operation, value: "category" %>
+          <% %i[code name description].each do |field| %>
+            <div class="mb-3">
+              <%= f.label field %>
+              <%= f.text_field field, required: true, class: "form-control" %>
+            </div>
+          <% end %>
+          <%= f.submit "Create category", class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">Risk appetite and tolerance</div>
+    <div class="card-body">
+      <% @appetites.each do |appetite| %>
+        <div class="border rounded p-3 mb-3">
+          <strong><%= appetite.grc_risk_category.name %></strong>
+          <p>Appetite: <%= appetite.appetite_score %> |
+             Tolerance: <%= appetite.tolerance_score %> |
+             Status: <%= appetite.status %></p>
+          <%= simple_format(appetite.rationale) %>
+
+          <% if portal_can?(:grc_approve) && appetite.status == "Draft" %>
+            <%= form_with url: configure_enterprise_grc_index_path do |f| %>
+              <%= f.hidden_field :operation, value: "approve_appetite" %>
+              <%= f.hidden_field :id, value: appetite.id %>
+              <%= f.text_area :rationale, required: true, minlength: 10,
+                  placeholder: "Approval rationale",
+                  class: "form-control mb-2" %>
+              <%= f.submit "Approve appetite", class: "btn btn-warning" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if portal_can?(:grc_administer) && @categories.any?(&:active?) %>
+        <h5>Draft appetite thresholds</h5>
+        <%= form_with url: configure_enterprise_grc_index_path do |f| %>
+          <%= f.hidden_field :operation, value: "appetite" %>
+          <%= f.label :category_id, "Category" %>
+          <%= f.collection_select :category_id, @categories.select(&:active?),
+              :id, :name, {}, class: "form-select mb-2" %>
+          <% %i[appetite_score tolerance_score].each do |field| %>
+            <%= f.label field %>
+            <%= f.number_field field, min: 1, max: 25, required: true,
+                class: "form-control mb-2" %>
+          <% end %>
+          <%= f.label :rationale %>
+          <%= f.text_area :rationale, required: true, minlength: 10,
+              class: "form-control mb-2" %>
+          <%= f.submit "Create draft", class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">Delegated risk acceptance authorities</div>
+    <div class="card-body">
+      <% @authorities.each do |authority| %>
+        <div class="border rounded p-3 mb-3">
+          <strong><%= authority.user.username %></strong>
+          <p>Maximum score: <%= authority.maximum_score %> |
+             Active: <%= authority.active? %> |
+             Valid until: <%= authority.valid_until %></p>
+          <%= simple_format(authority.rationale) %>
+
+          <% if portal_can?(:grc_administer) && authority.active? %>
+            <%= form_with url: configure_enterprise_grc_index_path do |f| %>
+              <%= f.hidden_field :operation, value: "revoke_authority" %>
+              <%= f.hidden_field :id, value: authority.id %>
+              <%= f.text_area :rationale, required: true, minlength: 10,
+                  placeholder: "Revocation rationale",
+                  class: "form-control mb-2" %>
+              <%= f.submit "Revoke authority", class: "btn btn-outline-danger" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if portal_can?(:grc_administer) %>
+        <h5>Delegate acceptance authority</h5>
+        <%= form_with url: configure_enterprise_grc_index_path do |f| %>
+          <%= f.hidden_field :operation, value: "authority" %>
+          <%= f.label :user_id, "Delegated authority holder" %>
+          <%= f.collection_select :user_id,
+              @users.reject { |user| user.id == current_user.id },
+              :id, :username, {}, class: "form-select mb-2" %>
+          <%= f.label :maximum_score %>
+          <%= f.number_field :maximum_score, min: 1, max: 25,
+              required: true, class: "form-control mb-2" %>
+          <%= f.label :valid_until %>
+          <%= f.datetime_local_field :valid_until, required: true,
+              class: "form-control mb-2" %>
+          <%= f.label :rationale %>
+          <%= f.text_area :rationale, required: true, minlength: 10,
+              class: "form-control mb-2" %>
+          <%= f.submit "Delegate authority", class: "btn btn-warning" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,115 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h1 class="h3">HERGA Enterprise Security Operations</h1>
+    <p class="mb-0">Security incident management and response governance</p>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+
+    <%= link_to "Enterprise patch management",
+      enterprise_cyber_patches_path,
+      class: "btn btn-outline-danger" %>
+    <%= link_to "Cybersecurity",
+      enterprise_cybersecurity_index_path,
+      class: "btn btn-outline-primary" %>
+
+    <%= link_to "Configuration compliance",
+      enterprise_cyber_compliance_index_path,
+      class: "btn btn-outline-primary" %>
+
+    <% if @can_manage %>
+      <%= link_to "Register security incident",
+        new_enterprise_cyber_incident_path,
+        class: "btn btn-danger" %>
+    <% end %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% @report.each do |name, count| %>
+      <div class="col-md-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= name.to_s.humanize %></div>
+            <div class="h3"><%= count %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <%= form_with url: enterprise_cyber_incidents_path,
+          method: :get, local: true do |f| %>
+        <div class="row g-2">
+          <div class="col-md-5">
+            <%= f.text_field :q, value: params[:q],
+              placeholder: "Search incidents",
+              class: "form-control" %>
+          </div>
+          <div class="col-md-3">
+            <%= f.select :status, CyberIncident::STATUSES,
+              { include_blank: "All statuses", selected: params[:status] },
+              class: "form-select" %>
+          </div>
+          <div class="col-md-3">
+            <%= f.select :severity, CyberIncident::SEVERITIES,
+              { include_blank: "All severities", selected: params[:severity] },
+              class: "form-select" %>
+          </div>
+          <div class="col-md-1">
+            <%= f.submit "Filter", class: "btn btn-primary" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <h2 class="h4">Enterprise security incident register</h2>
+
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th>Incident</th>
+          <th>Category</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Owner</th>
+          <th>Detected</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @incidents.each do |incident| %>
+          <tr>
+            <td>
+              <%= link_to incident.title,
+                enterprise_cyber_incident_path(incident) %>
+              <div class="small text-muted">
+                <%= incident.incident_number %>
+              </div>
+            </td>
+            <td><%= incident.category %></td>
+            <td>
+              <span class="badge <%= incident.severity == "Critical" ?
+                "bg-danger" : "bg-secondary" %>">
+                <%= incident.severity %>
+              </span>
+            </td>
+            <td><%= incident.status %></td>
+            <td><%= incident.owner.username %></td>
+            <td><%= incident.detected_at %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+
+    <% if @incidents.empty? %>
+      <div class="alert alert-light border">
+        No security incidents found.
+      </div>
+    <% end %>
+  </div>
+
+  <%= will_paginate @incidents %>
+</div>

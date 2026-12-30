@@ -1,0 +1,23 @@
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <%= link_to "Service Portal", service_portal_path,
+      class: "btn btn-outline-primary btn-sm" %>
+  <%= link_to "Service Catalogue", service_catalogue_path,
+      class: "btn btn-outline-primary btn-sm" %>
+  <%= link_to "My Requests", my_service_requests_path,
+      class: "btn btn-outline-primary btn-sm" %>
+
+  <% if portal_can?(:itsm_read) %>
+    <%= link_to "Enterprise Requests",
+        enterprise_service_requests_path,
+        class: "btn btn-outline-primary btn-sm" %>
+    <%= link_to "ITSM Management Centre",
+        enterprise_itsm_path,
+        class: "btn btn-outline-secondary btn-sm" %>
+  <% end %>
+
+  <% if portal_can?(:itsm_manage) %>
+    <%= link_to "Catalogue Administration",
+        service_catalogue_admin_path,
+        class: "btn btn-outline-secondary btn-sm" %>
+  <% end %>
+</div>

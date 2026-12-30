@@ -1,0 +1,77 @@
+<% provide(:title, "Enterprise CMDB") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <div class="alert alert-secondary">
+    <strong>Enterprise configuration intelligence</strong>
+    <div>
+      Discovered inventory, technical relationships, business service
+      dependencies and controlled governance.
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% @metrics.each do |label, value| %>
+      <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="small text-muted"><%= label %></div>
+            <div class="display-6 fw-semibold">
+              <%= number_with_delimiter(value) %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="row g-3">
+    <% [
+      ["Classification Coverage", @classifications],
+      ["CI Lifecycle", @lifecycle],
+      ["Criticality Distribution", @criticality]
+    ].each do |heading, values| %>
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header fw-semibold"><%= heading %></div>
+          <div class="card-body">
+            <% total = values.values.sum %>
+
+            <% values.sort_by { |name, count| [-count, name.to_s] }.each do |name, count| %>
+              <div class="d-flex justify-content-between small mb-1">
+                <span><%= name %></span>
+                <span><%= number_with_delimiter(count) %></span>
+              </div>
+
+              <% percentage = total.positive? ? (count * 100.0 / total).round : 0 %>
+
+              <div class="mb-3">
+                <span class="badge bg-primary">
+                  <%= percentage %>% of population
+                </span>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card mt-4">
+    <div class="card-header fw-semibold">Reconciliation Health</div>
+    <div class="card-body">
+      <%= cmdb_status_badge(@health[:health]) %>
+      <p class="mt-2 mb-0">
+        Health reflects reconciliation execution, not complete
+        infrastructure discovery coverage.
+      </p>
+    </div>
+  </div>
+
+  <div class="alert alert-warning mt-4">
+    Classification-based business service dependencies remain
+    unapproved until explicitly reviewed. Discovered configuration
+    items do not automatically represent operationally available services.
+  </div>
+</div>

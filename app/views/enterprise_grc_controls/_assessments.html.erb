@@ -1,0 +1,50 @@
+<div class="card mb-4">
+  <div class="card-header">Control design and implementation assessment</div>
+  <div class="card-body">
+    <div class="alert alert-secondary">
+      Design: <strong><%= @assessment&.design_adequacy || "Not assessed" %></strong>
+      |
+      Implementation: <strong><%= @assessment&.implementation_status || "Not verified" %></strong>
+    </div>
+
+    <% @control.grc_control_assessments.recent.limit(50).each do |assessment| %>
+      <details class="border rounded p-3 mb-2">
+        <summary>
+          <%= assessment.assessed_at %> —
+          <%= assessment.design_adequacy %> /
+          <%= assessment.implementation_status %>
+        </summary>
+        <p>Assessor: <%= assessment.assessed_by.username %></p>
+        <% %i[rationale evidence limitations].each do |field| %>
+          <strong><%= field.to_s.humanize %></strong>
+          <%= simple_format(assessment.public_send(field)) %>
+        <% end %>
+      </details>
+    <% end %>
+
+    <% if portal_can?(:grc_manage) && @control.status != "Retired" %>
+      <hr>
+      <%= form_with url: operate_enterprise_grc_control_path(@control) do |f| %>
+        <%= f.hidden_field :operation, value: "assess" %>
+
+        <%= f.label :design_adequacy %>
+        <%= f.select :design_adequacy,
+            GrcControlAssessment::DESIGN_RESULTS,
+            {}, class: "form-select mb-3" %>
+
+        <%= f.label :implementation_status %>
+        <%= f.select :implementation_status,
+            GrcControlAssessment::IMPLEMENTATION_RESULTS,
+            {}, class: "form-select mb-3" %>
+
+        <% %i[rationale evidence limitations].each do |field| %>
+          <%= f.label field %>
+          <%= f.text_area field, required: true, minlength: 10,
+              class: "form-control mb-3", rows: 3 %>
+        <% end %>
+
+        <%= f.submit "Record assessment", class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

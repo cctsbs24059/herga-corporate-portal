@@ -1,0 +1,94 @@
+<% dependency = @dashboard.fetch(:dependency_coverage) %>
+
+<section class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white">
+    <h5 class="mb-0">CMDB Dependency Intelligence</h5>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3 mb-4">
+      <% [
+        ["Configuration items", dependency[:configuration_items]],
+        ["Registered relationships", dependency[:relationship_records]],
+        ["Connected configuration items",
+          dependency[:connected_configuration_items]],
+        ["Disconnected configuration items",
+          dependency[:disconnected_configuration_items]]
+      ].each do |label, value| %>
+        <div class="col-md-3">
+          <div class="border rounded p-3 h-100">
+            <div class="text-muted small"><%= label %></div>
+            <div class="fs-3 fw-semibold">
+              <%= number_with_delimiter(value) %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h6>Dependency coverage</h6>
+
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Coverage measure</th>
+            <th>Total</th>
+            <th>Covered</th>
+            <th>Uncovered</th>
+            <th>Coverage</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% [
+            ["Configuration items linked to services",
+              dependency[:direct_service_coverage]],
+            ["Business services linked to configuration items",
+              dependency[:business_service_coverage]]
+          ].each do |label, metric| %>
+            <tr>
+              <td><%= label %></td>
+              <td><%= metric[:total] %></td>
+              <td><%= metric[:covered] %></td>
+              <td><%= metric[:uncovered] %></td>
+              <td>
+                <%= metric[:percentage].nil? ?
+                  "Not applicable" : "#{metric[:percentage]}%" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h6>Registered relationship types</h6>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>Relationship type</th>
+            <th>Records</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% dependency[:relationship_type_distribution].sort.each do |type, count| %>
+            <tr>
+              <td><%= type %></td>
+              <td><%= number_with_delimiter(count) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-secondary mb-0">
+      <strong>Assessment qualification</strong>
+      <ul class="mb-0 mt-2">
+        <% dependency[:qualifications].each do |qualification| %>
+          <li><%= qualification %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+</section>

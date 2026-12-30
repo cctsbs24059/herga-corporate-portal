@@ -1,0 +1,125 @@
+<% if @can_read_directory == true && @directory_execution_statistics.is_a?(Hash) %>
+
+  <section id="dashboard-directory-execution-statistics"
+           class="card shadow-sm border-0 mb-4">
+
+    <div class="card-header bg-white py-3">
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+
+        <div>
+
+          <h5 class="mb-1">
+            <i class="bi bi-activity me-2 text-primary"></i>
+            Directory Discovery Operations
+          </h5>
+
+          <small class="text-muted">
+            Domain controller discovery execution history
+          </small>
+
+        </div>
+
+        <%= link_to directory_discovery_runs_path,
+                    class: "btn btn-outline-primary btn-sm" do %>
+          <i class="bi bi-clock-history me-1"></i>
+          View Discovery History
+        <% end %>
+
+      </div>
+
+    </div>
+
+    <div class="card-body">
+
+      <% metrics = [
+        [:total, "Total Executions", "bi-list-task", "primary"],
+        [:active, "Active Executions", "bi-activity", "info"],
+        [:pending, "Pending", "bi-hourglass", "secondary"],
+        [:running, "Running", "bi-arrow-repeat", "primary"],
+        [:successful, "Successful", "bi-check-circle", "success"],
+        [:partial, "Partial", "bi-exclamation-triangle", "warning"],
+        [:failed, "Failed", "bi-x-circle", "danger"],
+        [:cancelled, "Cancelled", "bi-slash-circle", "secondary"]
+      ] %>
+
+      <div class="row g-3">
+
+        <% metrics.each do |key, label, icon, colour| %>
+
+          <div class="col-6 col-md-4 col-xl-3">
+
+            <div class="card border h-100">
+
+              <div class="card-body">
+
+                <div class="text-<%= colour %> mb-2">
+                  <i class="bi <%= icon %> fs-4"></i>
+                </div>
+
+                <div class="fs-3 fw-semibold text-<%= colour %>"
+                     data-execution-statistic="<%= key %>">
+                  <%= number_with_delimiter(
+                        @directory_execution_statistics.fetch(key)
+                      ) %>
+                </div>
+
+                <div class="small text-muted">
+                  <%= label %>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <% if @directory_execution_statistics.fetch(:total).zero? %>
+
+        <div id="dashboard-execution-empty-state"
+             class="alert alert-light border mt-3 mb-0">
+
+          <i class="bi bi-info-circle me-2"></i>
+
+          No discovery executions have been recorded.
+
+        </div>
+
+      <% end %>
+
+      <% if @directory_execution_statistics.fetch(:active).positive? %>
+
+        <div id="dashboard-active-discovery-notice"
+             class="alert alert-info mt-3 mb-0">
+
+          <i class="bi bi-activity me-2"></i>
+
+          One or more discovery executions are pending or running.
+
+          <%= link_to "Review discovery executions",
+                      directory_discovery_runs_path,
+                      class: "alert-link" %>.
+
+        </div>
+
+      <% end %>
+
+      <div class="small text-muted mt-3">
+
+        <i class="bi bi-database me-1"></i>
+
+        Statistics are restricted to domain controller discovery.
+        Active executions include pending and running executions.
+        Values reflect persisted records at page load.
+
+      </div>
+
+    </div>
+
+  </section>
+
+<% end %>

@@ -1,0 +1,339 @@
+
+<div class="card border-0 shadow-sm mb-4"
+     id="directory-topology-details">
+
+  <div class="card-header bg-white py-3">
+
+    <h5 class="fw-bold mb-0">
+
+      <i class="bi bi-diagram-3 text-primary me-2"
+         aria-hidden="true"></i>
+
+      Directory Topology and Object Identity
+
+    </h5>
+
+  </div>
+
+  <div class="card-body">
+
+    <div class="row g-4">
+
+      <!-- Logical directory relationships -->
+
+      <div class="col-lg-5">
+
+        <h6 class="fw-bold mb-3">
+          Directory Relationships
+        </h6>
+
+        <div class="border rounded-3 bg-light p-3">
+
+          <div class="d-flex flex-column
+                      align-items-center gap-2">
+
+            <div class="card border w-100 text-center">
+
+              <div class="card-body">
+
+                <i class="bi bi-diagram-3
+                          text-primary fs-3"
+                   aria-hidden="true"></i>
+
+                <div class="small text-muted mt-2">
+                  Directory Forest
+                </div>
+
+                <%= link_to @forest.name,
+                            directory_forest_path(@forest),
+                            class: "fw-semibold text-break
+                                    text-decoration-none" %>
+
+              </div>
+
+            </div>
+
+            <i class="bi bi-arrow-down text-secondary"
+               aria-hidden="true"></i>
+
+            <div class="card border w-100 text-center">
+
+              <div class="card-body">
+
+                <i class="bi bi-globe2
+                          text-primary fs-3"
+                   aria-hidden="true"></i>
+
+                <div class="small text-muted mt-2">
+                  Directory Domain
+                </div>
+
+                <%= link_to @domain.dns_name,
+                            directory_domain_path(@domain),
+                            class: "fw-semibold text-break
+                                    text-decoration-none" %>
+
+                <div class="mt-2">
+
+                  <span class="badge bg-light
+                               text-secondary border">
+
+                    <%= @domain.domain_type %>
+
+                  </span>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <i class="bi bi-arrow-down text-secondary"
+               aria-hidden="true"></i>
+
+            <div class="card border border-primary
+                        w-100 text-center">
+
+              <div class="card-body">
+
+                <i class="bi bi-server
+                          text-primary fs-3"
+                   aria-hidden="true"></i>
+
+                <div class="small text-muted mt-2">
+                  Domain Controller
+                </div>
+
+                <div class="fw-bold text-break">
+
+                  <%= @domain_controller.hostname %>
+
+                </div>
+
+                <div class="small text-muted text-break">
+
+                  <%= @domain_controller.fqdn.presence ||
+                      "FQDN not available" %>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <i class="bi bi-arrow-down text-secondary"
+               aria-hidden="true"></i>
+
+            <div class="card border w-100 text-center">
+
+              <div class="card-body">
+
+                <i class="bi bi-geo-alt
+                          text-primary fs-3"
+                   aria-hidden="true"></i>
+
+                <div class="small text-muted mt-2">
+                  Associated Directory Site
+                </div>
+
+                <% if @site.present? %>
+
+                  <div class="fw-semibold text-break">
+
+                    <%= @site.name %>
+
+                  </div>
+
+                <% else %>
+
+                  <span class="badge bg-warning-subtle
+                               text-warning-emphasis mt-2">
+
+                    Unassigned site
+
+                  </span>
+
+                <% end %>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <p class="small text-muted mt-3 mb-0">
+
+          Logical inventory relationships only.
+          This diagram does not represent physical network
+          connectivity or Active Directory replication paths.
+
+        </p>
+
+      </div>
+
+      <!-- Directory object identity -->
+
+      <div class="col-lg-7">
+
+        <h6 class="fw-bold mb-3">
+          Active Directory Object Identity
+        </h6>
+
+        <div class="border rounded-3 p-3 mb-4">
+
+          <dl class="row mb-0">
+
+            <dt class="col-md-4 text-muted">
+              Object GUID
+            </dt>
+
+            <dd class="col-md-8 font-monospace text-break"
+                id="directory-object-guid">
+
+              <%= @domain_controller.ad_object_guid.presence ||
+                  "Not recorded" %>
+
+            </dd>
+
+            <dt class="col-md-4 text-muted">
+              Distinguished Name
+            </dt>
+
+            <dd class="col-md-8 font-monospace text-break"
+                id="directory-distinguished-name">
+
+              <%= @domain_controller.distinguished_name.presence ||
+                  "Not recorded" %>
+
+            </dd>
+
+            <dt class="col-md-4 text-muted">
+              DNS Domain
+            </dt>
+
+            <dd class="col-md-8 text-break">
+
+              <%= @domain.dns_name %>
+
+            </dd>
+
+            <dt class="col-md-4 text-muted">
+              NetBIOS Domain
+            </dt>
+
+            <dd class="col-md-8 text-break">
+
+              <%= @domain.netbios_name.presence ||
+                  "Not recorded" %>
+
+            </dd>
+
+          </dl>
+
+        </div>
+
+        <!-- Standard directory service endpoints -->
+
+        <h6 class="fw-bold mb-3">
+
+          <i class="bi bi-hdd-network text-primary me-2"
+             aria-hidden="true"></i>
+
+          Directory Service Endpoints
+
+        </h6>
+
+        <% services = [
+          ["LDAP", 389, "Directory queries"],
+          ["LDAPS", 636, "TLS-protected LDAP"],
+          ["Global Catalog", 3268, "Forest-wide directory queries"],
+          ["Secure Global Catalog", 3269, "TLS-protected Global Catalog"]
+        ] %>
+
+        <div class="table-responsive border rounded-3">
+
+          <table class="table align-middle mb-0"
+                 id="directory-service-endpoints">
+
+            <thead class="table-light">
+
+              <tr>
+
+                <th scope="col">Service</th>
+                <th scope="col">Standard Port</th>
+                <th scope="col">Availability</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              <% services.each do |name, port, description| %>
+
+                <tr>
+
+                  <td>
+
+                    <div class="fw-semibold">
+
+                      <%= name %>
+
+                    </div>
+
+                    <div class="small text-muted">
+
+                      <%= description %>
+
+                    </div>
+
+                  </td>
+
+                  <td class="font-monospace">
+
+                    <%= port %>/TCP
+
+                  </td>
+
+                  <td>
+
+                    <span class="badge bg-light
+                                 text-secondary border">
+
+                      Not tested
+
+                    </span>
+
+                  </td>
+
+                </tr>
+
+              <% end %>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div class="alert alert-light border small mt-3 mb-0">
+
+          <i class="bi bi-info-circle text-primary me-1"
+             aria-hidden="true"></i>
+
+          These are standard Active Directory service ports,
+          not confirmed listener configurations. No network
+          connection or service availability test is performed
+          when viewing this profile.
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
