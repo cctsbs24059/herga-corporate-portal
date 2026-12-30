@@ -1,0 +1,166 @@
+<% content_for :title, "Directory Group Profile" %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold"><%= @group.sam_account_name %></h2>
+      <p class="text-muted"><%= @group.directory_domain.dns_name %></p>
+    </div>
+    <%= link_to "Group inventory", enterprise_directory_groups_path,
+        class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% @membership_statistics.each do |label, value| %>
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label.to_s.humanize %></div>
+            <h4 class="fw-bold"><%= number_with_delimiter(value) %></h4>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Identity and security classification</div>
+    <div class="card-body">
+      <dl class="row mb-0">
+        <% {
+          "Display name" => @group.display_name,
+          "Distinguished name" => @group.distinguished_name,
+          "Object GUID" => @group.ad_object_guid,
+          "Object SID" => @group.object_sid,
+          "Group type" => @group.group_type,
+          "Scope" => @group.group_scope,
+          "Category" => @group.group_category,
+          "Security enabled" => @group.security_enabled,
+          "Built-in group" => @group.built_in,
+          "Administrative count" => @group.admin_count,
+          "Critical system object" => @group.is_critical_system_object,
+          "Managed by" => @group.managed_by_distinguished_name,
+          "Description" => @group.description,
+          "Status" => @group.status,
+          "Discovery status" => @group.discovery_status,
+          "Membership discovery" => @group.membership_discovery_status,
+          "Last membership discovery" => @group.last_membership_discovery_at,
+          "Discovery execution ID" => @group.directory_discovery_run_id
+        }.each do |label, value| %>
+          <dt class="col-md-4"><%= label %></dt>
+          <dd class="col-md-8 text-break"><%= value.nil? ? "Unknown" : value %></dd>
+        <% end %>
+      </dl>
+    </div>
+  </div>
+
+  <!-- Stage 5g WP4B - Nested membership navigation -->
+  <% if @group.active? %>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+        <div>
+          <h5 class="fw-bold">Nested membership analysis</h5>
+          <p class="text-muted mb-0">
+            Explore reachable groups and users across directory domains.
+          </p>
+        </div>
+
+        <%= link_to "Analyse nested memberships",
+            enterprise_directory_group_nested_memberships_path(@group),
+            class: "btn btn-outline-primary" %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="alert alert-warning">
+
+    Membership information represents persisted observations.
+    It does not establish effective access permissions or prove
+    complete current Active Directory membership.
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Direct and primary memberships</div>
+    <div class="card-body">
+      <%= form_with url: enterprise_directory_group_path(@group), method: :get, local: true do %>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <%= label_tag :membership_type, "Membership type", class: "form-label" %>
+            <%= select_tag :membership_type,
+                options_for_select(%w[Direct Primary], @membership_type),
+                include_blank: "All types", class: "form-select" %>
+          </div>
+          <div class="col-md-4">
+            <%= label_tag :resolution_status, "Resolution", class: "form-label" %>
+            <%= select_tag :resolution_status,
+                options_for_select(%w[Resolved Unresolved Ambiguous], @resolution_status),
+                include_blank: "All statuses", class: "form-select" %>
+          </div>
+          <div class="col-md-4 align-self-end">
+            <%= submit_tag "Apply filters", class: "btn btn-primary" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Member</th>
+            <th>Object type</th>
+            <th>Domain</th>
+            <th>Relationship</th>
+            <th>Resolution</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @memberships.each do |membership| %>
+            <tr>
+              <td class="text-break">
+                <% if membership.member_directory_user %>
+                  <%= link_to membership.member_directory_user.sam_account_name,
+                      enterprise_directory_user_path(membership.member_directory_user) %>
+                <% elsif membership.member_directory_group %>
+                  <%= link_to membership.member_directory_group.sam_account_name,
+                      enterprise_directory_group_path(membership.member_directory_group) %>
+                <% else %>
+                  <%= membership.member_distinguished_name %>
+                <% end %>
+              </td>
+              <td><%= membership.member_type %></td>
+              <td><%= membership.member_directory_domain&.dns_name || "Unresolved" %></td>
+              <td><%= membership.membership_type %></td>
+              <td><%= membership.resolution_status %></td>
+            </tr>
+          <% end %>
+          <% if @memberships.empty? %>
+            <tr><td colspan="5" class="text-muted text-center">No matching membership observations.</td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer"><%= will_paginate @memberships %></div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Parent groups</div>
+    <div class="card-body">
+      <% @parent_memberships.each do |membership| %>
+        <div class="border-bottom py-2">
+          <%= link_to membership.directory_group.sam_account_name,
+              enterprise_directory_group_path(membership.directory_group) %>
+          <span class="text-muted">
+            <%= membership.directory_group.directory_domain.dns_name %>
+          </span>
+        </div>
+      <% end %>
+
+      <% if @parent_memberships.empty? %>
+        <p class="text-muted">No resolved parent group observations.</p>
+      <% end %>
+
+      <%= will_paginate @parent_memberships, param_name: :parent_page %>
+    </div>
+  </div>
+</div>

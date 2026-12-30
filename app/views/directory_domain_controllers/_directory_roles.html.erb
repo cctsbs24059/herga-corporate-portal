@@ -1,0 +1,364 @@
+
+<% role_groups = [
+  {
+    title: "Forest-wide Roles",
+    icon: "bi-diagram-3",
+    roles: [
+      [
+        :schema_master,
+        "Schema Master",
+        "Controls modifications to the Active Directory schema."
+      ],
+      [
+        :domain_naming_master,
+        "Domain Naming Master",
+        "Coordinates the addition and removal of directory domains."
+      ]
+    ]
+  },
+  {
+    title: "Domain-specific Roles",
+    icon: "bi-globe2",
+    roles: [
+      [
+        :pdc_emulator,
+        "PDC Emulator",
+        "Supports password coordination, time synchronisation and legacy compatibility."
+      ],
+      [
+        :rid_master,
+        "RID Master",
+        "Allocates Relative Identifier pools within the domain."
+      ],
+      [
+        :infrastructure_master,
+        "Infrastructure Master",
+        "Maintains cross-domain directory object references."
+      ]
+    ]
+  }
+] %>
+
+<div class="card border-0 shadow-sm mb-4"
+     id="directory-role-ownership">
+
+  <div class="card-header bg-white py-3">
+
+    <div class="d-flex flex-wrap
+                justify-content-between
+                align-items-center gap-2">
+
+      <h5 class="fw-bold mb-0">
+
+        <i class="bi bi-key text-primary me-2"
+           aria-hidden="true"></i>
+
+        FSMO Role Ownership
+
+      </h5>
+
+      <span class="badge bg-primary-subtle text-primary">
+
+        <%= @fsmo_roles.size %> of 5 recorded
+
+      </span>
+
+    </div>
+
+  </div>
+
+  <div class="card-body">
+
+    <p class="small text-muted">
+
+      Flexible Single Master Operations roles recorded
+      against this domain controller.
+
+    </p>
+
+    <div class="row g-4">
+
+      <% role_groups.each do |group| %>
+
+        <div class="col-xl-6">
+
+          <div class="border rounded-3 h-100">
+
+            <div class="bg-light rounded-top p-3">
+
+              <h6 class="fw-bold mb-0">
+
+                <i class="bi <%= group[:icon] %>
+                          text-primary me-2"
+                   aria-hidden="true"></i>
+
+                <%= group[:title] %>
+
+              </h6>
+
+            </div>
+
+            <div class="list-group list-group-flush">
+
+              <% group[:roles].each do |attribute, label, description| %>
+
+                <% recorded_owner =
+                  @domain_controller.public_send(attribute) == true %>
+
+                <div class="list-group-item p-3"
+                     data-fsmo-role="<%= attribute %>">
+
+                  <div class="d-flex flex-wrap
+                              justify-content-between
+                              align-items-center gap-2 mb-2">
+
+                    <span class="fw-semibold">
+
+                      <i class="bi bi-key me-1
+                                text-secondary"
+                         aria-hidden="true"></i>
+
+                      <%= label %>
+
+                    </span>
+
+                    <% if recorded_owner %>
+
+                      <span class="badge bg-success-subtle
+                                   text-success">
+
+                        <i class="bi bi-check-circle me-1"
+                           aria-hidden="true"></i>
+
+                        Recorded owner
+
+                      </span>
+
+                    <% else %>
+
+                      <span class="badge bg-light
+                                   text-secondary border">
+
+                        Not recorded
+
+                      </span>
+
+                    <% end %>
+
+                  </div>
+
+                  <div class="small text-muted">
+
+                    <%= description %>
+
+                  </div>
+
+                </div>
+
+              <% end %>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      <% end %>
+
+    </div>
+
+    <div class="alert alert-light border small mt-3 mb-0">
+
+      <i class="bi bi-info-circle text-primary me-1"
+         aria-hidden="true"></i>
+
+      Role ownership reflects recorded inventory attributes.
+      A role that is not recorded may not have been
+      discovered or independently verified.
+
+    </div>
+
+  </div>
+
+</div>
+
+<div class="card border-0 shadow-sm mb-4"
+     id="directory-operational-classification">
+
+  <div class="card-header bg-white py-3">
+
+    <h5 class="fw-bold mb-0">
+
+      <i class="bi bi-shield-check text-primary me-2"
+         aria-hidden="true"></i>
+
+      Directory Operational Classification
+
+    </h5>
+
+  </div>
+
+  <div class="card-body">
+
+    <div class="row g-3">
+
+      <div class="col-lg-6">
+
+        <div class="border rounded-3 p-3 h-100"
+             id="controller-write-classification">
+
+          <div class="d-flex align-items-center gap-2 mb-3">
+
+            <i class="bi bi-database fs-4 text-primary"
+               aria-hidden="true"></i>
+
+            <h6 class="fw-bold mb-0">
+              Directory Write Capability
+            </h6>
+
+          </div>
+
+          <% case @domain_controller.read_only %>
+          <% when true %>
+
+            <span class="badge bg-warning-subtle
+                         text-warning-emphasis mb-3">
+
+              Read-only Domain Controller (RODC)
+
+            </span>
+
+            <p class="small text-muted mb-0">
+
+              Maintains a read-only directory database.
+              Directory changes must be processed by
+              an appropriate writable domain controller.
+
+            </p>
+
+          <% when false %>
+
+            <span class="badge bg-primary-subtle
+                         text-primary mb-3">
+
+              Writable Domain Controller
+
+            </span>
+
+            <p class="small text-muted mb-0">
+
+              Classified as a writable directory controller.
+              Authorised directory changes can be processed
+              subject to Active Directory permissions.
+
+            </p>
+
+          <% else %>
+
+            <span class="badge bg-light text-secondary
+                         border mb-3">
+
+              Controller type unknown
+
+            </span>
+
+            <p class="small text-muted mb-0">
+
+              Directory write capability has not been
+              established in the recorded inventory.
+
+            </p>
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+      <div class="col-lg-6">
+
+        <div class="border rounded-3 p-3 h-100"
+             id="global-catalog-classification">
+
+          <div class="d-flex align-items-center gap-2 mb-3">
+
+            <i class="bi bi-globe2 fs-4 text-primary"
+               aria-hidden="true"></i>
+
+            <h6 class="fw-bold mb-0">
+              Global Catalog Capability
+            </h6>
+
+          </div>
+
+          <% case @domain_controller.global_catalog %>
+          <% when true %>
+
+            <span class="badge bg-success-subtle
+                         text-success mb-3">
+
+              Global Catalog Enabled
+
+            </span>
+
+            <p class="small text-muted mb-0">
+
+              Classified as a Global Catalog server,
+              supporting forest-wide directory searches
+              and universal group membership resolution.
+
+            </p>
+
+          <% when false %>
+
+            <span class="badge bg-light text-secondary
+                         border mb-3">
+
+              Global Catalog Disabled
+
+            </span>
+
+            <p class="small text-muted mb-0">
+
+              Not classified as a Global Catalog server
+              in the recorded directory inventory.
+
+            </p>
+
+          <% else %>
+
+            <span class="badge bg-light text-secondary
+                         border mb-3">
+
+              Global Catalog status unknown
+
+            </span>
+
+            <p class="small text-muted mb-0">
+
+              Global Catalog capability has not been
+              established in the recorded inventory.
+
+            </p>
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="alert alert-light border small mt-3 mb-0">
+
+      <i class="bi bi-info-circle text-primary me-1"
+         aria-hidden="true"></i>
+
+      These classifications describe recorded directory
+      capabilities and do not establish current service health.
+
+    </div>
+
+  </div>
+
+</div>

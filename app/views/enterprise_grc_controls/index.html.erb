@@ -1,0 +1,122 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h2>HERGA Enterprise Control Library</h2>
+    <p class="mb-0">Internal control governance and risk coverage</p>
+  </div>
+
+  <%= render "navigation" %>
+
+  <div class="row g-3 mb-4">
+    <% @report.each do |key, value| %>
+      <% next unless value.is_a?(Numeric) %>
+      <div class="col-md-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="text-muted"><%= key.to_s.humanize %></div>
+            <h2><%= value %></h2>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="alert alert-info">
+    Approved control coverage is not evidence of operating effectiveness.
+    Formal control testing is required separately.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% %i[status_distribution nature_distribution execution_distribution].each do |key| %>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-header"><%= key.to_s.humanize %></div>
+          <ul class="list-group list-group-flush">
+            <% @report[key].each do |label, count| %>
+              <li class="list-group-item d-flex justify-content-between">
+                <%= label %><strong><%= count %></strong>
+              </li>
+            <% end %>
+            <% if @report[key].empty? %>
+              <li class="list-group-item text-muted">No records</li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Enterprise control register</div>
+    <div class="card-body">
+      <%= form_with url: enterprise_grc_controls_path,
+          method: :get, class: "row g-2 mb-3" do |f| %>
+        <div class="col-md-6">
+          <%= f.text_field :q, value: params[:q],
+              placeholder: "Control number or name",
+              class: "form-control" %>
+        </div>
+        <div class="col-md-4">
+          <%= f.select :status,
+              options_for_select(GrcControl::STATUSES, params[:status]),
+              { include_blank: "All statuses" },
+              class: "form-select" %>
+        </div>
+        <div class="col-md-2">
+          <%= f.submit "Search", class: "btn btn-primary w-100" %>
+        </div>
+      <% end %>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Control</th><th>Name</th><th>Owner</th>
+              <th>Nature</th><th>Execution</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @controls.each do |control| %>
+              <tr>
+                <td><%= link_to control.control_number,
+                    enterprise_grc_control_path(control) %></td>
+                <td>
+                  <%= control.name %>
+                  <% if control.key_control? %>
+                    <span class="badge bg-warning text-dark">Key</span>
+                  <% end %>
+                </td>
+                <td><%= control.owner.username %></td>
+                <td><%= control.control_nature %></td>
+                <td><%= control.execution_method %></td>
+                <td><%= control.status %></td>
+              </tr>
+            <% end %>
+            <% if @controls.empty? %>
+              <tr><td colspan="6" class="text-center text-muted py-4">
+                No controls match the current selection.
+              </td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-between">
+        <span><%= @total %> records — Page <%= @page %></span>
+        <div>
+          <% if @page > 1 %>
+            <%= link_to "Previous",
+                enterprise_grc_controls_path(page: @page - 1,
+                  q: params[:q], status: params[:status]),
+                class: "btn btn-outline-secondary" %>
+          <% end %>
+          <% if @page * 25 < @total %>
+            <%= link_to "Next",
+                enterprise_grc_controls_path(page: @page + 1,
+                  q: params[:q], status: params[:status]),
+                class: "btn btn-outline-secondary" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

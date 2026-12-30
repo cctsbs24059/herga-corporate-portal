@@ -1,0 +1,107 @@
+<% provide(:title, "Enterprise User Discovery") %>
+
+<div class="container-fluid py-4">
+
+  <div class="bg-dark text-white rounded-3 p-4 mb-4">
+
+    <div class="small text-white-50 mb-2">
+      HERGA.NET | Enterprise Directory Services
+    </div>
+
+    <h1 class="h3 mb-2">Enterprise User Discovery</h1>
+
+    <p class="mb-3 text-white-50">
+      Domain-specific discovery initiation and execution history.
+    </p>
+
+    <%= link_to "Return to User Inventory",
+                "/enterprise_directory_users",
+                class: "btn btn-outline-light btn-sm" %>
+
+  </div>
+
+  <div class="alert alert-info">
+    Discovery executes asynchronously using the enterprise directory
+    background processing framework. Discovery does not modify
+    Active Directory or grant portal access.
+  </div>
+
+  <%= render "enterprise_directory_users/discovery_start",
+             domains: @available_domains,
+             can_discover: @can_discover_directory %>
+
+  <div class="card shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+
+      <h2 class="h5 mb-1">Execution History</h2>
+
+      <p class="small text-muted mb-0">
+        Persistent user discovery executions across registered domains.
+      </p>
+
+    </div>
+
+    <div class="card-body border-bottom">
+
+      <%= form_with url: "/enterprise_directory_users/discovery_history",
+                    method: :get,
+                    local: true do %>
+
+        <div class="row g-3 align-items-end">
+
+          <div class="col-md-6 col-lg-4">
+
+            <%= label_tag :domain_id,
+                          "Directory domain",
+                          class: "form-label" %>
+
+            <%= select_tag :domain_id,
+                  options_for_select(
+                    [["All registered domains", ""]] +
+                    @history_domains.map { |domain|
+                      [domain.dns_name, domain.id]
+                    },
+                    @selected_domain_id.to_s
+                  ),
+                  class: "form-select" %>
+
+          </div>
+
+          <div class="col-auto">
+
+            <%= submit_tag "Filter History",
+                           class: "btn btn-primary" %>
+
+            <%= link_to "Reset",
+                        "/enterprise_directory_users/discovery_history",
+                        class: "btn btn-outline-secondary" %>
+
+          </div>
+
+        </div>
+
+      <% end %>
+
+    </div>
+
+    <%= render "enterprise_directory_users/discovery_history_table",
+               runs: @discovery_runs %>
+
+    <div class="card-footer bg-white">
+
+      <%= render "enterprise_directory_users/discovery_history_pagination",
+                 runs: @discovery_runs,
+                 domain_id: @selected_domain_id %>
+
+    </div>
+
+  </div>
+
+  <p class="small text-muted">
+    Successful discovery represents a completed observation and
+    reconciliation. It does not independently establish directory
+    population completeness.
+  </p>
+
+</div>

@@ -1,0 +1,245 @@
+<% performance = EnterpriseMonitoring::PerformanceAnalytics.new.call %>
+<% summary = performance.fetch(:summary) %>
+
+<section class="container-fluid my-4"
+         id="enterprise-performance-analytics">
+
+  <div class="border-bottom pb-3 mb-4">
+    <h3>Enterprise Service-Level and Performance Management</h3>
+
+    <p class="text-muted">
+      Seven-day measurement window.
+      Proposed analytical objectives, not contractual SLA policies.
+    </p>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Microsoft targets", summary[:targets]],
+      ["Sufficient coverage", summary[:sufficient_coverage_targets]],
+      ["Measurement series", summary[:measurement_series]],
+      ["Forecast-ready series", summary[:forecast_ready_series]]
+    ].each do |label, value| %>
+      <div class="col-md-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-3 fw-bold"><%= value %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Contractual SLA compliance:</strong>
+    <%= summary[:contractual_sla_status] %>.
+    <strong>Service availability:</strong>
+    <%= summary[:service_availability_status] %>.
+    Telemetry coverage and resource compliance do not establish
+    continuous service availability.
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">
+      Measurement Coverage
+    </div>
+
+    <div class="card-body">
+      <p class="small text-muted">
+        Reference collection interval: five minutes.
+        Minimum proposed coverage: 95%.
+        The reference interval is not an enabled collection schedule.
+      </p>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Platform</th>
+            <th>Executions</th>
+            <th>Observed slots</th>
+            <th>Expected slots</th>
+            <th>Coverage</th>
+            <th>Classification</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% performance[:coverage].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:platform] %></td>
+              <td><%= row[:executions] %></td>
+              <td><%= row[:observed_slots] %></td>
+              <td><%= row[:expected_slots] %></td>
+              <td>
+                <%= number_to_percentage(
+                  row[:coverage_percentage], precision: 3
+                ) %>
+              </td>
+              <td><%= row[:classification] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">
+      Historical Resource Performance
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Indicator</th>
+            <th>Dimension</th>
+            <th>Samples</th>
+            <th>Minimum</th>
+            <th>Average</th>
+            <th>Maximum</th>
+            <th>P95</th>
+            <th>Last observed</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% performance[:measurements].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:label] %></td>
+              <td class="text-break"><%= row[:dimension] %></td>
+              <td><%= row[:observation_count] %></td>
+
+              <% %i[minimum average maximum p95].each do |key| %>
+                <td>
+                  <%= number_to_percentage(
+                    row[key], precision: 2
+                  ) %>
+                </td>
+              <% end %>
+
+              <td><%= row[:latest_at]&.utc %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">
+      Observed Resource Objective Compliance
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Indicator</th>
+            <th>Dimension</th>
+            <th>Threshold</th>
+            <th>Observed compliance</th>
+            <th>Coverage</th>
+            <th>Classification</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% performance[:measurements].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:label] %></td>
+              <td class="text-break"><%= row[:dimension] %></td>
+              <td>
+                Below <%= row[:threshold] %>%
+              </td>
+              <td>
+                <%= number_to_percentage(
+                  row[:observed_compliance], precision: 2
+                ) %>
+              </td>
+              <td>
+                <%= number_to_percentage(
+                  row[:coverage_percentage], precision: 3
+                ) %>
+              </td>
+              <td><%= row[:classification] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer small text-muted">
+      Proposed objective: 99% of observed measurement slots
+      below the defined resource threshold.
+      Missing measurements are not counted as successful observations.
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">
+      Storage Capacity Forecasting
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Volume</th>
+            <th>Observations</th>
+            <th>Daily growth</th>
+            <th>Days to 95%</th>
+            <th>Days to 100%</th>
+            <th>Classification</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% performance[:forecasts].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:dimension] %></td>
+              <td><%= row[:observations] %></td>
+              <td>
+                <%= row[:daily_growth].nil? ? "Unknown" :
+                  "#{row[:daily_growth].round(3)} pp/day" %>
+              </td>
+              <td>
+                <%= row[:days_to_critical]&.round(1) || "Unknown" %>
+              </td>
+              <td>
+                <%= row[:days_to_full]&.round(1) || "Unknown" %>
+              </td>
+              <td><%= row[:classification] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer small text-muted">
+      Forecasts are indicative linear projections, not guaranteed
+      exhaustion dates. At least 24 observations spanning seven
+      days are required. Forecasting uses an independent
+      <%= performance[:forecast_window_days] %>-day history window.
+      Storage expansion, cleanup and workload
+      changes may invalidate historical trends.
+    </div>
+  </div>
+
+  <p class="small text-muted">
+    Analysis generated: <%= performance[:generated_at].utc %>.
+    Read-only analysis.
+  </p>
+
+</section>

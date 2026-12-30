@@ -1,0 +1,146 @@
+<% intelligence = local_assigns.fetch(:intelligence) %>
+<% summary = intelligence.fetch(:summary) %>
+
+<section id="enterprise-executive-intelligence" class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white">
+    <h4 class="mb-1">Enterprise Executive Intelligence</h4>
+    <small>Business service impact and operational governance</small>
+  </div>
+
+  <div class="card-body">
+    <div class="alert alert-info">
+      This assessment identifies potential dependency exposure.
+      It does not confirm service outages, root causes or contractual
+      SLA breaches. Automatic incident creation is disabled.
+    </div>
+
+    <div class="row g-3 mb-4">
+      <% [
+        ["Active business services", summary[:active_business_services]],
+        ["Current exceptions", summary[:current_exceptions]],
+        ["Historical exceptions", summary[:historical_exceptions]],
+        ["Potential current service impacts", summary[:potential_current_service_impacts]],
+        ["Incident review candidates", summary[:incident_review_candidates]],
+        ["Open ITSM incidents", summary[:open_itsm_incidents]]
+      ].each do |label, value| %>
+        <div class="col-md-4 col-xl-2">
+          <div class="card h-100">
+            <div class="card-body">
+              <small class="text-muted"><%= label %></small>
+              <h3 class="mb-0"><%= value %></h3>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>Infrastructure Exception Review</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-striped align-middle">
+        <thead>
+          <tr>
+            <th>Configuration item</th>
+            <th>Metric</th>
+            <th>Value</th>
+            <th>Severity</th>
+            <th>Evidence</th>
+            <th>Related services</th>
+            <th>Related incidents</th>
+            <th>Review disposition</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% intelligence.fetch(:exceptions).each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:metric] %> <%= row[:dimension] %></td>
+              <td><%= number_to_percentage(row[:value], precision: 2) %></td>
+              <td>
+                <span class="badge <%= !row[:current] ? 'bg-secondary' : (row[:severity] == 'Critical' ? 'bg-danger' : 'bg-warning text-dark') %>">
+                  <%= row[:severity] %>
+                </span>
+              </td>
+              <td>
+                <%= row[:current] ? "Current" : "Historical" %>
+                <small class="d-block text-muted"><%= row[:observed_at] %></small>
+              </td>
+              <td><%= row[:related_business_service_ids].size %></td>
+              <td><%= row[:related_incident_ids].join(", ").presence || "None identified" %></td>
+              <td><%= row[:review_state] %></td>
+            </tr>
+          <% end %>
+          <% if intelligence.fetch(:exceptions).empty? %>
+            <tr>
+              <td colspan="8">No resource threshold exceptions identified in the available evidence.</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Business Service Impact Assessment</h5>
+
+    <% if intelligence.dig(:business_impact, :truncated) %>
+      <div class="alert alert-warning">
+        Dependency traversal reached a configured boundary.
+        Results may be incomplete.
+      </div>
+    <% end %>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered">
+        <thead>
+          <tr>
+            <th>Business service</th>
+            <th>Criticality</th>
+            <th>Direct links</th>
+            <th>Indirect links</th>
+            <th>Assessment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% intelligence.fetch(:business_services).each do |service| %>
+            <tr>
+              <td><%= service[:name] %></td>
+              <td><%= service[:criticality] %></td>
+              <td><%= service[:direct_links] %></td>
+              <td><%= service[:indirect_links] %></td>
+              <td><%= service[:classification] %></td>
+            </tr>
+          <% end %>
+          <% if intelligence.fetch(:business_services).empty? %>
+            <tr>
+              <td colspan="5">
+                No active business service dependency linkage established
+                for the evaluated exceptions. This does not establish
+                absence of business impact.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Operational Governance</h5>
+
+    <dl class="row">
+      <dt class="col-sm-6">Contractual SLA compliance</dt>
+      <dd class="col-sm-6"><%= intelligence[:contractual_sla_status] %></dd>
+
+      <dt class="col-sm-6">Confirmed service availability</dt>
+      <dd class="col-sm-6"><%= intelligence[:confirmed_service_availability] %></dd>
+
+      <dt class="col-sm-6">Automatic incident creation</dt>
+      <dd class="col-sm-6">Disabled</dd>
+
+      <dt class="col-sm-6">Unattended orchestration</dt>
+      <dd class="col-sm-6">Blocked</dd>
+    </dl>
+
+    <small class="text-muted">
+      Generated: <%= intelligence[:generated_at].utc %>.
+      Read-only management intelligence.
+    </small>
+  </div>
+</section>

@@ -1,0 +1,65 @@
+<section class="card border-0 shadow-sm mb-4">
+
+  <div class="card-header bg-light py-3">
+
+    <div class="d-flex flex-wrap align-items-center
+                justify-content-between gap-2">
+
+      <h2 class="h5 mb-0">Directory Discovery Provenance</h2>
+
+      <span class="badge <%= enterprise_directory_discovery_badge(provenance.fetch(:discovery_status)) %>">
+        <%= provenance.fetch(:discovery_status) %>
+      </span>
+
+    </div>
+
+  </div>
+
+  <div class="card-body">
+
+    <div class="row g-4">
+
+      <div class="col-12 col-lg-6">
+
+        <%= render "enterprise_directory_users/profile_information",
+                   heading: "Observation History",
+                   fields: {
+                     "First discovered" => enterprise_directory_timestamp(provenance.fetch(:first_discovered_at)),
+                     "Last observed" => enterprise_directory_timestamp(provenance.fetch(:last_discovered_at)),
+                     "Last successful discovery" => enterprise_directory_timestamp(provenance.fetch(:last_successful_discovery_at))
+                   } %>
+
+      </div>
+
+      <div class="col-12 col-lg-6">
+
+        <%= render "enterprise_directory_users/profile_information",
+                   heading: "Associated Discovery Execution",
+                   fields: {
+                     "Execution ID" => provenance.fetch(:discovery_run_id),
+                     "Discovery type" => provenance.fetch(:discovery_run_type),
+                     "Execution status" => provenance.fetch(:discovery_run_status),
+                     "Trigger type" => provenance.fetch(:discovery_trigger_type)
+                   } %>
+
+      </div>
+
+    </div>
+
+    <% if provenance.fetch(:discovery_run_id).nil? %>
+
+      <div class="alert alert-secondary mt-3 mb-0">
+        No discovery execution is associated with this record.
+      </div>
+
+    <% end %>
+
+    <p class="small text-muted mt-3 mb-0">
+      Discovery provenance identifies the recorded observation source.
+      It does not independently establish directory population
+      completeness or effective account permissions.
+    </p>
+
+  </div>
+
+</section>

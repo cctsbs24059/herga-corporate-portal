@@ -1,0 +1,284 @@
+<%= render "executive_intelligence" %>
+
+<%= render "operational_command_centre" %>
+
+<%= render "grc_intelligence" %>
+
+<% provide(:title, "Enterprise Integration Centre") %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Enterprise Integration Centre</h2>
+      <p class="text-muted mb-0">
+        Operational relationships, source identity and integration assurance
+      </p>
+    </div>
+
+    <%= link_to "Enterprise Infrastructure",
+        enterprise_infrastructure_path,
+        class: "btn btn-outline-secondary" %>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Read-only operational intelligence.</strong>
+    This dashboard does not create incidents, approve changes,
+    modify configuration items or establish business impact.
+  </div>
+
+  <p class="small text-muted">
+    Reporting snapshot: <%= @dashboard.fetch(:generated_at) %>
+  </p>
+
+  <div class="row g-3 mb-4">
+    <% @dashboard.fetch(:metrics).each do |metric| %>
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <h6 class="text-muted">
+              <%= metric.fetch(:label) %>
+            </h6>
+
+            <% percentage = metric[:coverage_percentage] %>
+
+            <h3>
+              <%= percentage.nil? ? "N/A" : "#{percentage}%" %>
+            </h3>
+
+            <% unless percentage.nil? %>
+              <progress class="w-100"
+                        value="<%= percentage %>"
+                        max="100"
+                        aria-label="<%= metric.fetch(:label) %>">
+                <%= percentage %>%
+              </progress>
+            <% end %>
+
+            <div class="d-flex justify-content-between small mt-2">
+              <span>
+                Resolved: <%= number_with_delimiter(metric[:resolved]) %>
+              </span>
+              <span>
+                Total: <%= number_with_delimiter(metric[:total]) %>
+              </span>
+            </div>
+
+            <div class="small text-muted mt-2">
+              Unresolved:
+              <%= number_with_delimiter(metric[:unresolved]) %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% identity = @dashboard.fetch(:source_identity) %>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Enterprise Source Identity Assurance</strong>
+    </div>
+
+    <div class="card-body">
+      <div class="row g-3 mb-4">
+        <% {
+          "Registered references" => identity[:total],
+          "Resolved active references" => identity[:resolved],
+          "Unresolved active references" => identity[:unresolved],
+          "Inactive references" => identity[:inactive]
+        }.each do |label, value| %>
+          <div class="col-6 col-lg-3">
+            <div class="border rounded p-3 h-100">
+              <div class="small text-muted"><%= label %></div>
+              <h3 class="mb-0"><%= number_with_delimiter(value) %></h3>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <p>
+        Active source coverage:
+        <strong>
+          <%= identity[:coverage_percentage].nil? ?
+              "N/A" : "#{identity[:coverage_percentage]}%" %>
+        </strong>
+      </p>
+
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Source system</th>
+              <th>Resolved</th>
+              <th>Missing record</th>
+              <th>Unapproved</th>
+              <th>Invalid ID</th>
+              <th>Inactive</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% identity.fetch(:systems).each do |system, counts| %>
+              <tr>
+                <td><%= system %></td>
+                <td><%= counts["Resolved"] %></td>
+                <td><%= counts["MissingRecord"] %></td>
+                <td><%= counts["UnapprovedSource"] %></td>
+                <td><%= counts["InvalidIdentifier"] %></td>
+                <td><%= counts["InactiveReference"] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Source Identity Exceptions</strong>
+    </div>
+
+    <div class="card-body">
+      <% if identity.fetch(:exceptions).empty? %>
+        <p class="mb-0">
+          No unresolved active source references identified
+          in this assessment.
+        </p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Configuration item</th>
+                <th>Source system</th>
+                <th>Source record</th>
+                <th>Resolution</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% identity.fetch(:exceptions).each do |item| %>
+                <tr>
+                  <td>#<%= item[:reference_id] %></td>
+                  <td>
+                    <%= link_to "CI ##{item[:configuration_item_id]}",
+                        enterprise_integration_context_path(
+                          kind: "configuration_item",
+                          record_id: item[:configuration_item_id]
+                        ) %>
+                  </td>
+                  <td><%= item[:source_system] %></td>
+                  <td>
+                    <%= item[:source_record_type] %>
+                    #<%= item[:source_record_id] %>
+                  </td>
+                  <td>
+                    <span class="badge bg-warning text-dark">
+                      <%= item[:resolution].underscore.humanize %>
+                    </span>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+
+      <% if identity[:exceptions_truncated] %>
+        <p class="small text-muted">
+          Showing the first <%= identity[:exception_limit] %>
+          exceptions. Aggregate counts include all assessed references.
+        </p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Change Management Integration</strong>
+    </div>
+
+    <div class="card-body">
+      <% changes = @dashboard.fetch(:change_ticket_relationships) %>
+
+      <p>
+        Change requests:
+        <strong><%= changes[:change_requests] %></strong>
+      </p>
+
+      <p class="mb-0">
+        Change requests linked to ITSM tickets:
+        <strong><%= changes[:linked_change_requests] %></strong>
+      </p>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Operational Context Explorer</strong>
+    </div>
+
+    <div class="card-body">
+      <%= form_with url: enterprise_integration_context_path,
+                    method: :get,
+                    local: true do %>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-5">
+            <%= label_tag :kind, "Record type",
+                class: "form-label" %>
+
+            <%= select_tag :kind,
+                options_for_select(
+                  EnterpriseIntegration::Dashboard::EXPLORER_TYPES.map {
+                    |key, label| [label, key]
+                  }
+                ),
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-4">
+            <%= label_tag :record_id, "Record identifier",
+                class: "form-label" %>
+
+            <%= number_field_tag :record_id, nil,
+                min: 1,
+                step: 1,
+                required: true,
+                class: "form-control" %>
+          </div>
+
+          <div class="col-md-3">
+            <%= submit_tag "Resolve context",
+                class: "btn btn-primary w-100" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <%= render "incident_correlation",
+      correlation: @dashboard.fetch(:incident_correlation) %>
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <strong>Reporting Qualifications</strong>
+    </div>
+
+    <div class="card-body">
+      <ul class="mb-0">
+        <% @dashboard.fetch(:qualifications).each do |qualification| %>
+          <li><%= qualification %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<%= render "dependency_coverage" %>
+
+<%= render "impact_readiness" %>
+
+<%= render "workflow_intelligence" %>

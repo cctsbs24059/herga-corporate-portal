@@ -1,0 +1,32 @@
+<div class="card mb-4">
+  <div class="card-header">Enterprise control coverage</div>
+  <div class="card-body">
+    <% mappings = GrcRiskControl.where(grc_risk_id: @risk.id)
+         .includes(:grc_control).order(:id) %>
+
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Control</th><th>Coverage</th><th>Mapping</th><th>Control status</th></tr>
+        </thead>
+        <tbody>
+          <% mappings.each do |mapping| %>
+            <tr>
+              <td><%= link_to mapping.grc_control.name,
+                  enterprise_grc_control_path(mapping.grc_control) %></td>
+              <td><%= mapping.coverage %></td>
+              <td><%= mapping.status %></td>
+              <td><%= mapping.grc_control.status %></td>
+            </tr>
+          <% end %>
+          <% if mappings.empty? %>
+            <tr><td colspan="4" class="text-muted">No control mappings recorded.</td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <%= link_to "Open control library", enterprise_grc_controls_path,
+        class: "btn btn-outline-primary" %>
+  </div>
+</div>

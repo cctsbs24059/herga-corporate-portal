@@ -1,0 +1,125 @@
+<% unless Itsm::LifecyclePolicy.terminal?(@ticket.status) %>
+
+  <% if @ticket.status != "Resolved" %>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h5 class="fw-bold">Assignment</h5>
+
+        <%= form_with url: enterprise_problem_operation_path(@ticket, "assign"),
+            scope: :operation do |f| %>
+          <div class="mb-3">
+            <%= f.collection_select :group_id, @groups, :id, :name,
+                { prompt: "Select active support group" },
+                required: true, class: "form-select" %>
+          </div>
+          <div class="mb-3">
+            <%= f.label :assignee_id, "Assignee user ID (optional)" %>
+            <%= f.number_field :assignee_id, min: 1, class: "form-control" %>
+          </div>
+          <%= render "rationale", f: f %>
+          <%= f.submit "Assign", class: "btn btn-primary" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h5 class="fw-bold">Lifecycle Management</h5>
+      <%= form_with url: enterprise_problem_operation_path(@ticket, "transition"),
+          scope: :operation do |f| %>
+        <div class="mb-3">
+          <%= f.select :status, Itsm::LifecyclePolicy.available(@ticket.status),
+              {}, class: "form-select" %>
+        </div>
+        <%= render "rationale", f: f %>
+        <%= f.submit "Update Status", class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if %w[Assigned InProgress Pending].include?(@ticket.status) %>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h5 class="fw-bold">Investigation Findings</h5>
+
+        <%= form_with url: enterprise_problem_operation_path(@ticket, "investigate"),
+            scope: :operation do |f| %>
+          <% %i[root_cause workaround permanent_resolution].each do |field| %>
+            <div class="mb-3">
+              <%= f.label field, class: "form-label" %>
+              <%= f.text_area field, value: @problem.public_send(field),
+                  rows: 4, maxlength: 20000, class: "form-control" %>
+            </div>
+          <% end %>
+          <%= render "rationale", f: f %>
+          <%= f.submit "Save Investigation", class: "btn btn-primary" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% [
+    ["Correlate Incident", "correlate", :incident_id],
+    ["Remove Incident Correlation", "unlink_incident", :incident_id],
+    ["Associate Configuration Item", "link_ci", :ci_id],
+    ["Remove Configuration Item", "unlink_ci", :ci_id]
+  ].each do |label, operation, field| %>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h5 class="fw-bold"><%= label %></h5>
+        <%= form_with url: enterprise_problem_operation_path(@ticket, operation),
+            scope: :operation do |f| %>
+          <div class="mb-3">
+            <%= f.label field, class: "form-label" %>
+            <%= f.number_field field, required: true,
+                min: 1, class: "form-control" %>
+          </div>
+          <%= render "rationale", f: f %>
+          <%= f.submit label, class: "btn btn-outline-primary" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h5 class="fw-bold">Internal Investigation Note</h5>
+      <%= form_with url: enterprise_problem_operation_path(@ticket, "comment"),
+          scope: :operation do |f| %>
+        <%= f.text_area :body, required: true,
+            rows: 4, class: "form-control mb-3" %>
+        <%= f.submit "Add Note", class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+
+<% end %>
+
+<% unless @ticket.status == "Cancelled" %>
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <h5 class="fw-bold">Register Known Error</h5>
+      <%= form_with url: enterprise_problem_operation_path(@ticket, "register_error"),
+          scope: :operation do |f| %>
+        <div class="mb-3">
+          <%= f.label :title, class: "form-label" %>
+          <%= f.text_field :title, required: true,
+              maxlength: 200, class: "form-control" %>
+        </div>
+        <div class="mb-3">
+          <%= f.label :description, class: "form-label" %>
+          <%= f.text_area :description, required: true,
+              rows: 3, class: "form-control" %>
+        </div>
+        <div class="mb-3">
+          <%= f.label :workaround, class: "form-label" %>
+          <%= f.text_area :workaround, required: true,
+              value: @problem.workaround, rows: 3, class: "form-control" %>
+        </div>
+        <%= render "rationale", f: f %>
+        <%= f.submit "Create Draft Known Error", class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,64 @@
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3">
+    <h5 class="fw-bold mb-0">Enterprise Technology Management</h5>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3">
+      <% [
+        ["Virtualisation", [
+          ["Hyper-V Hosts", "topology", "HyperVHost"],
+          ["Virtual Machines", "topology", "VirtualMachine"],
+          ["Virtual Switches", "topology", "VirtualSwitch"],
+          ["Virtual Disks", "topology", "VirtualDisk"],
+          ["Host Storage Volumes", "topology", "HostVolume"]
+        ]],
+        ["Network and Directory Services", [
+          ["DNS Zones", "configurations", "DNSZone"],
+          ["DNS Forwarders", "configurations", "DNSForwarderConfiguration"],
+          ["DHCP Scopes", "configurations", "DHCPv4Scope"],
+          ["Certificate Authorities", "configurations", "CertificateAuthority"],
+          ["Network Policy Services", "configurations", "NetworkPolicyServer"]
+        ]],
+        ["Storage and File Services", [
+          ["SMB Shares", "configurations", "SMBShare"],
+          ["SMB Configuration", "configurations", "SMBServerConfiguration"],
+          ["DFS Namespaces", "configurations", "DFSNamespace"],
+          ["DFS Folders", "configurations", "DFSFolder"],
+          ["DFS Replication", "configurations", "DFSReplicationMembership"]
+        ]],
+        ["Application and Remote Access", [
+          ["IIS Websites", "configurations", "IISWebsite"],
+          ["IIS Application Pools", "configurations", "IISApplicationPool"],
+          ["IIS Bindings", "configurations", "IISBinding"],
+          ["Remote Desktop Services", "configurations", "RDSService"],
+          ["Database Instances", "configurations", "SQLServerInstance"]
+        ]]
+      ].each do |heading, links| %>
+        <div class="col-md-6 col-xl-3">
+          <div class="border rounded h-100 p-3">
+            <h6 class="fw-bold text-primary mb-3"><%= heading %></h6>
+
+            <div class="d-grid gap-2">
+              <% links.each do |label, dataset, type| %>
+                <%= link_to label,
+                    enterprise_infrastructure_inventory_path(
+                      dataset: dataset,
+                      resource_type: type
+                    ),
+                    class: "btn btn-sm btn-outline-secondary text-start" %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="small text-muted mt-3 mb-0">
+      An empty inventory indicates that no matching configuration
+      observations have been retained. It does not establish that
+      the service is absent from the enterprise.
+    </p>
+  </div>
+</div>

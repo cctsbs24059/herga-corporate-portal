@@ -1,0 +1,228 @@
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <h4>Enterprise Management Reporting</h4>
+
+    <div class="btn-group">
+      <% [7, 30, 90, 365].each do |days| %>
+        <%= link_to "#{days} days",
+                    enterprise_itsm_reporting_path(days: days),
+                    class: "btn btn-sm #{@days == days ? 'btn-primary' : 'btn-outline-primary'}" %>
+      <% end %>
+    </div>
+  </div>
+
+  <p class="text-muted">
+    Reporting period: <%= @report[:period_start] %> to
+    <%= @report[:assessed_at] %>.
+    Outstanding workload metrics represent the current population.
+  </p>
+
+  <div class="row g-3 mb-4">
+    <% {
+      "Total registered tickets" => :total_tickets,
+      "Opened in period" => :opened_in_period,
+      "Resolved in period" => :resolved_in_period,
+      "Outstanding tickets" => :outstanding,
+      "Critical outstanding" => :critical,
+      "Unassigned outstanding" => :unassigned,
+      "Tickets linked to CMDB" => :linked_tickets,
+      "Outstanding without CI" => :unlinked_outstanding,
+      "Linked configuration items" => :linked_configuration_items,
+      "Open SLA breaches" => :open_sla_breaches,
+      "Overdue unassessed objectives" => :overdue_unassessed
+    }.each do |label, key| %>
+      <%= render "metric", label: label, value: @report.fetch(key) %>
+    <% end %>
+
+    <%= render "metric",
+               label: "Completed SLA compliance",
+               value: reporting_metric(
+                 @report[:sla_compliance_percentage],
+                 suffix: "%"
+               ) %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-dark text-white">
+          Tickets opened during reporting period
+        </div>
+
+        <div class="card-body">
+          <% %w[Incident ServiceRequest Problem].each do |type| %>
+            <div class="d-flex justify-content-between border-bottom py-3">
+              <span><%= type %></span>
+              <strong><%= @report[:type_distribution].fetch(type, 0) %></strong>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-dark text-white">
+          SLA and resolution performance
+        </div>
+
+        <div class="card-body">
+          <% {
+            "Completed SLA objectives" => :sla_completed,
+            "Objectives met" => :sla_met,
+            "Objectives breached" => :sla_breached
+          }.each do |label, key| %>
+            <div class="d-flex justify-content-between border-bottom py-3">
+              <span><%= label %></span>
+              <strong><%= @report.fetch(key) %></strong>
+            </div>
+          <% end %>
+
+          <div class="d-flex justify-content-between py-3">
+            <span>Mean resolution time</span>
+            <strong>
+              <%= reporting_metric(
+                    @report[:mean_resolution_minutes],
+                    suffix: " minutes"
+                  ) %>
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-dark text-white">
+          Current outstanding priority distribution
+        </div>
+
+        <div class="card-body">
+          <% %w[P1 P2 P3 P4].each do |priority| %>
+            <% count = @report[:priority_distribution].fetch(priority, 0) %>
+
+            <% percentage = @report[:outstanding].zero? ?
+                 0 : (100.0 * count / @report[:outstanding]).round %>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between">
+                <strong><%= priority %></strong>
+                <span><%= count %> tickets</span>
+              </div>
+
+              <progress class="w-100" value="<%= percentage %>" max="100">
+                <%= percentage %>%
+              </progress>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header bg-dark text-white">
+          Ticket lifecycle distribution — all records
+        </div>
+
+        <div class="card-body">
+          <% @report[:status_distribution].sort.each do |status, count| %>
+            <div class="d-flex justify-content-between border-bottom py-2">
+              <span><%= status %></span>
+              <strong><%= count %></strong>
+            </div>
+          <% end %>
+
+          <% if @report[:status_distribution].empty? %>
+            <p class="text-muted">No registered tickets.</p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      Assignment group workload
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Assignment group</th>
+            <th>Operational status</th>
+            <th>Outstanding workload</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @groups.each do |group| %>
+            <tr>
+              <td><%= group.name %></td>
+              <td><%= group.active? ? "Active" : "Inactive" %></td>
+              <td>
+                <%= link_to @report[:group_workload].fetch(group.id, 0),
+                            service_desk_queues_path(
+                              queue: "group",
+                              group_id: group.id
+                            ) %>
+              </td>
+            </tr>
+          <% end %>
+
+          <tr>
+            <td>Unassigned</td>
+            <td>Requires triage</td>
+            <td><%= @report[:unassigned] %></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-dark text-white">
+      Daily ticket activity
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Date (database reporting date)</th>
+            <th>Opened</th>
+            <th>Resolved</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% dates = (
+               @report[:daily_opened].keys |
+               @report[:daily_resolved].keys
+             ).sort.reverse %>
+
+          <% dates.each do |date| %>
+            <tr>
+              <td><%= date %></td>
+              <td><%= @report[:daily_opened].fetch(date, 0) %></td>
+              <td><%= @report[:daily_resolved].fetch(date, 0) %></td>
+            </tr>
+          <% end %>
+
+          <% if dates.empty? %>
+            <tr>
+              <td colspan="3" class="text-center text-muted py-3">
+                No ticket activity during this reporting period.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

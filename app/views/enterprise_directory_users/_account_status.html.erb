@@ -1,0 +1,33 @@
+<% label, badge_class = enterprise_directory_account_badge(user) %>
+
+<div class="d-flex flex-wrap gap-1">
+
+  <span class="badge <%= badge_class %>">
+    <%= label %>
+  </span>
+
+  <% if user.account_locked == true %>
+    <span class="badge bg-warning text-dark">
+      Locked
+    </span>
+  <% end %>
+
+  <% if user.account_expired == true %>
+    <span class="badge bg-danger">
+      Expired
+    </span>
+  <% end %>
+
+  <% if user.account_locked.nil? %>
+    <span class="badge bg-secondary">
+      Lock state unknown
+    </span>
+  <% end %>
+
+  <% if user.account_expired.nil? %>
+    <span class="badge bg-secondary">
+      Expiry state unknown
+    </span>
+  <% end %>
+
+</div>

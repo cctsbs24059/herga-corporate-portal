@@ -1,0 +1,81 @@
+<%
+  security_labels = {
+    account_enabled: "Account enabled",
+    account_locked: "Account locked",
+    account_expired: "Account expired",
+    password_expired: "Password expired",
+    password_never_expires: "Password never expires",
+    password_change_required: "Password change required",
+    password_not_required: "Password not required",
+    smartcard_required: "Smartcard required"
+  }
+%>
+
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-header bg-light py-3">
+    <h2 class="h5 mb-1">Account Security Statistics</h2>
+
+    <div class="small text-muted">
+      Recorded security attributes for
+      <%= number_with_delimiter(total) %> matching accounts.
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <caption class="visually-hidden">
+          Recorded directory account security distributions
+        </caption>
+
+        <thead class="table-light">
+          <tr>
+            <th scope="col" class="ps-3">Security Attribute</th>
+            <th scope="col" class="text-end">True</th>
+            <th scope="col" class="text-end">False</th>
+            <th scope="col" class="text-end pe-3">Unknown</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% security_labels.each do |attribute, label| %>
+            <% distribution = security_statistics.fetch(attribute) %>
+
+            <tr data-security-attribute="<%= attribute %>">
+              <th scope="row" class="ps-3 fw-semibold">
+                <%= label %>
+              </th>
+
+              <% %i[true false unknown].each do |state| %>
+                <td class="text-end <%= state == :unknown ? 'text-muted pe-3' : '' %>"
+                    data-security-state="<%= state %>">
+                  <%= number_with_delimiter(distribution.fetch(state)) %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card-footer bg-light p-3">
+    <p class="small text-muted mb-2">
+      Unknown indicates that the relevant security state
+      was not established from the recorded directory attributes.
+      Unknown is not equivalent to false.
+    </p>
+
+    <p class="small text-muted mb-2">
+      Password not required is an Active Directory configuration
+      flag and does not establish that an account has a blank password.
+    </p>
+
+    <p class="small text-muted mb-0">
+      These indicators can overlap and must not be added together
+      to calculate the number of affected accounts.
+      They represent recorded observations, not a live
+      authentication or security compliance assessment.
+    </p>
+  </div>
+</div>

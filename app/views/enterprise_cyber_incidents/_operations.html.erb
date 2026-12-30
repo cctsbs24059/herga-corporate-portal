@@ -1,0 +1,139 @@
+<% owner = @can_manage &&
+  @incident.owner_id == current_user.id &&
+  @incident.status != "Closed" %>
+
+<% if owner %>
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Incident response operations</div>
+    <div class="card-body">
+
+      <details class="border rounded p-3 mb-3">
+        <summary>Update classification</summary>
+
+        <%= form_with url: operate_enterprise_cyber_incident_path(@incident),
+            local: true, class: "mt-3" do |f| %>
+
+          <%= f.hidden_field :operation, value: "classify" %>
+
+          <%= f.select :category, CyberIncident::CATEGORIES,
+            { selected: @incident.category },
+            class: "form-select mb-2" %>
+
+          <%= f.select :severity, CyberIncident::SEVERITIES,
+            { selected: @incident.severity },
+            class: "form-select mb-2" %>
+
+          <%= f.text_area :business_impact,
+            value: @incident.business_impact,
+            required: true, class: "form-control mb-2" %>
+
+          <%= f.text_area :rationale, required: true,
+            placeholder: "Classification rationale",
+            class: "form-control mb-2" %>
+
+          <%= f.submit "Update classification",
+            class: "btn btn-primary" %>
+        <% end %>
+      </details>
+
+      <details class="border rounded p-3 mb-3">
+        <summary>Record investigation or response evidence</summary>
+
+        <%= form_with url: operate_enterprise_cyber_incident_path(@incident),
+            local: true, class: "mt-3" do |f| %>
+
+          <%= f.hidden_field :operation, value: "evidence" %>
+
+          <%= f.select :category,
+            CyberIncidentEvidence::CATEGORIES - ["ClosureVerification"],
+            {}, class: "form-select mb-2" %>
+
+          <%= f.text_field :title, required: true,
+            placeholder: "Evidence title",
+            class: "form-control mb-2" %>
+
+          <%= f.text_area :content, required: true,
+            rows: 5, placeholder: "Evidence and action details",
+            class: "form-control mb-2" %>
+
+          <%= f.submit "Record evidence", class: "btn btn-primary" %>
+        <% end %>
+      </details>
+
+      <details class="border rounded p-3 mb-3">
+        <summary>Link enterprise record</summary>
+
+        <%= form_with url: operate_enterprise_cyber_incident_path(@incident),
+            local: true, class: "mt-3" do |f| %>
+
+          <%= f.hidden_field :operation, value: "link" %>
+
+          <%= f.select :kind,
+            [["Configuration item", "ci"],
+             ["Vulnerability finding", "finding"],
+             ["ITSM ticket", "ticket"],
+             ["Change request", "change"],
+             ["GRC risk", "risk"]],
+            {}, class: "form-select mb-2" %>
+
+          <%= f.number_field :target_id, min: 1,
+            required: true, placeholder: "Record ID",
+            class: "form-control mb-2" %>
+
+          <%= f.text_area :rationale, required: true,
+            placeholder: "Enterprise linkage rationale",
+            class: "form-control mb-2" %>
+
+          <%= f.submit "Link record", class: "btn btn-primary" %>
+        <% end %>
+      </details>
+
+      <% next_status =
+        Cybersecurity::IncidentManagement::TRANSITIONS[@incident.status] %>
+
+      <% if next_status %>
+        <%= form_with url: operate_enterprise_cyber_incident_path(@incident),
+            local: true do |f| %>
+
+          <%= f.hidden_field :operation, value: "advance" %>
+          <%= f.hidden_field :status, value: next_status %>
+
+          <%= f.text_area :rationale, required: true,
+            placeholder: "Lifecycle transition rationale",
+            class: "form-control mb-2" %>
+
+          <%= f.submit "Advance to #{next_status}",
+            class: "btn btn-warning" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<% if @can_approve &&
+      @incident.status == "UnderReview" &&
+      ![@incident.owner_id, @incident.registered_by_id].include?(current_user.id) %>
+
+  <div class="card mb-4 border-success">
+    <div class="card-header fw-bold">Independent incident closure</div>
+    <div class="card-body">
+
+      <%= form_with url: operate_enterprise_cyber_incident_path(@incident),
+          local: true do |f| %>
+
+        <%= f.hidden_field :operation, value: "close" %>
+
+        <%= f.text_area :verification, required: true,
+          rows: 5, placeholder: "Independent verification evidence",
+          class: "form-control mb-2" %>
+
+        <%= f.text_area :rationale, required: true,
+          placeholder: "Closure approval rationale",
+          class: "form-control mb-2" %>
+
+        <%= f.submit "Approve incident closure",
+          class: "btn btn-success" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

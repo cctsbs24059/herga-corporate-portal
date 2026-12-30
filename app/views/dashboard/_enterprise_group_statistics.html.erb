@@ -1,0 +1,24 @@
+<% if @can_read_directory_users && @enterprise_group_statistics %>
+  <div class="container-fluid px-3 px-lg-4 pb-4">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Enterprise Directory Groups</strong>
+        <%= link_to "Open group inventory",
+            enterprise_directory_groups_path,
+            class: "btn btn-sm btn-primary" %>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <% @enterprise_group_statistics.each do |label, value| %>
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-3 h-100">
+                <div class="text-muted"><%= label.to_s.humanize %></div>
+                <h4 class="fw-bold"><%= number_with_delimiter(value) %></h4>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

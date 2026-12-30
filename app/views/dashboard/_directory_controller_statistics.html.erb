@@ -1,0 +1,105 @@
+<% if @can_read_directory == true && @directory_controller_statistics.is_a?(Hash) %>
+
+  <section id="dashboard-directory-controller-statistics"
+           class="card shadow-sm border-0 mb-4">
+
+    <div class="card-header bg-white py-3">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+
+        <div>
+          <h5 class="mb-1">
+            <i class="bi bi-hdd-network me-2 text-primary"></i>
+            Domain Controller Inventory
+          </h5>
+
+          <small class="text-muted">
+            Enterprise-wide directory controller inventory
+          </small>
+        </div>
+
+        <%= link_to directory_domain_controllers_path,
+                    class: "btn btn-outline-primary btn-sm" do %>
+          <i class="bi bi-server me-1"></i>
+          View Controller Inventory
+        <% end %>
+
+      </div>
+    </div>
+
+    <div class="card-body">
+
+      <% metrics = [
+        [:total, "Total Controllers", "bi-server", "primary"],
+        [:active, "Active Controllers", "bi-check-circle", "success"],
+        [:writable, "Writable Controllers", "bi-database", "primary"],
+        [:read_only, "Read-only Controllers", "bi-lock", "info"],
+        [:unknown_type, "Unknown Type", "bi-question-circle", "secondary"],
+        [:global_catalog, "Global Catalog", "bi-globe", "primary"],
+        [:linked, "Linked Assets", "bi-link-45deg", "success"],
+        [:unlinked, "Unlinked Assets", "bi-exclamation-circle", "secondary"]
+      ] %>
+
+      <div class="row g-3">
+
+        <% metrics.each do |key, label, icon, colour| %>
+
+          <div class="col-6 col-md-4 col-xl-3">
+
+            <div class="card border h-100">
+
+              <div class="card-body">
+
+                <div class="text-<%= colour %> mb-2">
+                  <i class="bi <%= icon %> fs-4"></i>
+                </div>
+
+                <div class="fs-3 fw-semibold text-<%= colour %>"
+                     data-controller-statistic="<%= key %>">
+                  <%= number_with_delimiter(
+                        @directory_controller_statistics.fetch(key)
+                      ) %>
+                </div>
+
+                <div class="small text-muted">
+                  <%= label %>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <% if @directory_controller_statistics.fetch(:total).zero? %>
+
+        <div id="dashboard-controller-empty-state"
+             class="alert alert-light border mt-3 mb-0">
+
+          <i class="bi bi-info-circle me-2"></i>
+
+          No domain controllers have been discovered.
+          Inventory statistics will update after discovery.
+
+        </div>
+
+      <% end %>
+
+      <div class="small text-muted mt-3">
+
+        <i class="bi bi-database me-1"></i>
+
+        Statistics are derived from persisted directory inventory.
+        Active status represents the recorded inventory lifecycle,
+        not a live connectivity assessment.
+
+      </div>
+
+    </div>
+
+  </section>
+
+<% end %>

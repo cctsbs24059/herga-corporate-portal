@@ -1,0 +1,156 @@
+<% content_for :title, "Directory Discovery History" %>
+
+<div class="container-fluid py-4">
+
+  <!-- Page heading -->
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+
+    <div>
+
+      <h2 class="fw-bold mb-1">
+
+        <i class="bi bi-activity text-primary me-2"></i>
+
+        Directory Discovery History
+
+      </h2>
+
+      <p class="text-muted mb-0">
+
+        Enterprise directory discovery execution monitoring,
+        operational oversight and lifecycle history.
+
+      </p>
+
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+
+      <%= link_to directory_domains_path,
+                  class: "btn btn-outline-primary" do %>
+
+        <i class="bi bi-diagram-3 me-1"></i>
+
+        Directory Domains
+
+      <% end %>
+
+      <%= link_to directory_domain_controllers_path,
+                  class: "btn btn-outline-primary" do %>
+
+        <i class="bi bi-hdd-network me-1"></i>
+
+        Domain Controllers
+
+      <% end %>
+
+      <%= link_to directory_discovery_runs_path(
+                    request.query_parameters
+                  ),
+                  class: "btn btn-outline-secondary" do %>
+
+        <i class="bi bi-arrow-clockwise me-1"></i>
+
+        Refresh
+
+      <% end %>
+
+      <%= link_to root_path,
+                  class: "btn btn-outline-secondary" do %>
+
+        <i class="bi bi-house me-1"></i>
+
+        Portal Home
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+  <!-- Operational statistics -->
+
+  <%= render "statistics" %>
+
+  <!-- Operational information -->
+
+  <div class="alert alert-light border
+              d-flex align-items-start gap-3 mb-4"
+       id="directory-discovery-information">
+
+    <i class="bi bi-info-circle text-primary fs-4"></i>
+
+    <div>
+
+      <h6 class="fw-bold mb-1">
+
+        Discovery Execution Monitoring
+
+      </h6>
+
+      <p class="mb-1">
+
+        Discovery executions are recorded throughout their
+        operational lifecycle, from initial registration
+        through processing and completion.
+
+      </p>
+
+      <small class="text-muted">
+
+        Discovery must be enabled at both forest and domain
+        level before an authorised administrator can initiate
+        a new execution.
+
+      </small>
+
+    </div>
+
+  </div>
+
+  <%= render "filters" %>
+
+  <!-- Execution inventory -->
+
+  <div class="card border-0 shadow-sm mb-4"
+       id="directory-discovery-history">
+
+    <div class="card-header bg-body py-3">
+
+      <div class="d-flex flex-wrap
+                  justify-content-between
+                  align-items-center gap-2">
+
+        <h5 class="fw-bold mb-0">
+
+          <i class="bi bi-clock-history text-primary me-2"></i>
+
+          Discovery Execution History
+
+        </h5>
+
+        <span class="badge bg-primary rounded-pill">
+
+          <%= number_with_delimiter(
+                @filtered_run_count
+              ) %>
+
+          matching executions
+
+        </span>
+
+      </div>
+
+    </div>
+
+    <div class="card-body">
+
+      <%= render "execution_table" %>
+
+    </div>
+
+  </div>
+
+</div>

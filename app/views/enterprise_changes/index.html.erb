@@ -1,0 +1,133 @@
+
+<% if portal_can?(:change_read) %>
+  <div class="container-fluid pt-3">
+    <%= link_to "Change and Release Governance Reporting",
+      enterprise_change_reporting_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
+
+<% if portal_can?(:change_read) %>
+  <div class="container-fluid pt-3">
+    <%= link_to "Enterprise Release Management",
+      enterprise_releases_path,
+      class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
+
+<div class="container-fluid pt-3">
+  <%= link_to "Forward Schedule of Change",
+    enterprise_change_scheduling_path,
+    class: "btn btn-outline-primary" %>
+</div>
+
+<% content_for :title, "Enterprise Change Management" %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+  <%= render "navigation" %>
+
+  <div class="card bg-primary text-white mb-4">
+    <div class="card-body p-4">
+      <h2 class="fw-bold">Enterprise Change Management</h2>
+      <p class="mb-0">
+        HERGA.NET Change Enablement and Configuration Governance
+      </p>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% ChangeRequest::STATUSES.each do |status| %>
+      <div class="col-6 col-lg-2">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= status %></div>
+            <h2 class="fw-bold"><%= @summary.fetch(status, 0) %></h2>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-bold">Enterprise Change Register</div>
+    <div class="card-body">
+      <%= form_with url: enterprise_changes_path,
+          method: :get, class: "row g-2 mb-3" do |f| %>
+
+        <div class="col-md-6">
+          <%= f.text_field :q, value: @query,
+              placeholder: "Change number or title",
+              class: "form-control" %>
+        </div>
+
+        <div class="col-md-4">
+          <%= f.select :status,
+              options_for_select(ChangeRequest::STATUSES, @status),
+              { include_blank: "All statuses" },
+              class: "form-select" %>
+        </div>
+
+        <div class="col-md-2">
+          <%= f.submit "Filter", class: "btn btn-primary w-100" %>
+        </div>
+      <% end %>
+
+      <p class="text-muted"><%= @total %> matching changes</p>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Change</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Risk</th>
+              <th>Requester</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @changes.each do |change| %>
+              <tr>
+                <td>
+                  <%= link_to change.title,
+                      enterprise_change_path(change) %>
+                  <div class="small text-muted">
+                    <%= change.change_number %>
+                  </div>
+                </td>
+                <td><%= change.change_type %></td>
+                <td><%= change.status %></td>
+                <td><%= change.risk_level %></td>
+                <td><%= change.requested_by.username %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if @changes.empty? %>
+        <div class="alert alert-info mb-0">
+          No change requests match the current selection.
+        </div>
+      <% end %>
+
+      <div class="d-flex gap-2 align-items-center mt-3">
+        <% if @page > 1 %>
+          <%= link_to "Previous",
+              enterprise_changes_path(page: @page - 1, q: @query, status: @status),
+              class: "btn btn-outline-secondary" %>
+        <% end %>
+
+        <span>Page <%= @page %> of <%= @pages %></span>
+
+        <% if @page < @pages %>
+          <%= link_to "Next",
+              enterprise_changes_path(page: @page + 1, q: @query, status: @status),
+              class: "btn btn-outline-secondary" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

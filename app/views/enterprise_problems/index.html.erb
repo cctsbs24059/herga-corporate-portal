@@ -1,0 +1,78 @@
+<% content_for :title, "Enterprise Problem Management" %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+  <h2 class="fw-bold">Enterprise Problem Management</h2>
+  <p class="text-muted">HERGA.NET Root Cause and Operational Resilience Management</p>
+
+  <%= render "navigation" %>
+
+  <div class="row g-3 mb-4">
+    <% @summary.each do |name, count| %>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= name.to_s.humanize %></div>
+            <h3 class="fw-bold mb-0"><%= count %></h3>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <h5 class="fw-bold">Enterprise Problem Register</h5>
+
+      <%= form_with url: enterprise_problems_path, method: :get,
+          class: "row g-2 mb-3" do |f| %>
+        <div class="col-md-6">
+          <%= f.text_field :q, value: @query,
+              placeholder: "Problem number or description",
+              class: "form-control" %>
+        </div>
+        <div class="col-md-4">
+          <%= f.select :status,
+              options_for_select(ItsmTicket::STATUSES, @status),
+              { include_blank: "All statuses" },
+              class: "form-select" %>
+        </div>
+        <div class="col-md-2">
+          <%= f.submit "Search", class: "btn btn-primary w-100" %>
+        </div>
+      <% end %>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Problem</th>
+              <th>Description</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Assignment group</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @tickets.each do |ticket| %>
+              <tr>
+                <td><%= link_to ticket.ticket_number,
+                    enterprise_problem_path(ticket) %></td>
+                <td><%= ticket.short_description %></td>
+                <td><%= ticket.priority %></td>
+                <td><span class="badge bg-secondary"><%= ticket.status %></span></td>
+                <td><%= ticket.itsm_assignment_group&.name || "Unassigned" %></td>
+              </tr>
+            <% end %>
+            <% if @tickets.empty? %>
+              <tr><td colspan="5" class="text-center text-muted py-4">
+                No problem records found.
+              </td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <%= render "pagination", destination: enterprise_problems_path %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,75 @@
+<div class="card mb-4">
+  <div class="card-header">Risk treatment and remediation</div>
+  <div class="card-body">
+    <% @risk.grc_risk_treatments.order(:id).each do |treatment| %>
+      <div class="border rounded p-3 mb-3">
+        <h6><%= treatment.strategy %> — <%= treatment.status %></h6>
+        <%= simple_format(treatment.description) %>
+        <p>Owner: <%= treatment.assigned_to.username %></p>
+        <p>Due: <%= treatment.due_at %></p>
+        <strong>Success criteria</strong>
+        <%= simple_format(treatment.success_criteria) %>
+        <% if treatment.completion_evidence.present? %>
+          <strong>Completion evidence</strong>
+          <%= simple_format(treatment.completion_evidence) %>
+        <% end %>
+
+        <% if portal_can?(:grc_manage) &&
+              @risk.status != "Closed" &&
+              %w[Planned InProgress].include?(treatment.status) %>
+          <%= form_with url: operate_enterprise_grc_path(@risk),
+              class: "row g-2" do |f| %>
+            <%= f.hidden_field :operation, value: "progress" %>
+            <%= f.hidden_field :treatment_id, value: treatment.id %>
+            <div class="col-md-3">
+              <%= f.select :status,
+                  treatment.status == "Planned" ?
+                    %w[InProgress Cancelled] : %w[Completed Cancelled],
+                  {}, class: "form-select" %>
+            </div>
+            <div class="col-md-7">
+              <%= f.text_area :rationale, required: true,
+                  minlength: 10, placeholder: "Progress or completion evidence",
+                  class: "form-control" %>
+            </div>
+            <div class="col-md-2">
+              <%= f.submit "Update", class: "btn btn-outline-primary" %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if portal_can?(:grc_manage) && @risk.status != "Closed" %>
+      <h5>Register treatment</h5>
+      <%= form_with url: operate_enterprise_grc_path(@risk) do |f| %>
+        <%= f.hidden_field :operation, value: "treatment" %>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <%= f.label :strategy %>
+            <%= f.select :strategy, %w[Avoid Mitigate Transfer Accept],
+                {}, class: "form-select" %>
+          </div>
+          <div class="col-md-4">
+            <%= f.label :assigned_to_id, "Assigned owner" %>
+            <%= f.collection_select :assigned_to_id, @users,
+                :id, :username, {}, class: "form-select" %>
+          </div>
+          <div class="col-md-4">
+            <%= f.label :due_at %>
+            <%= f.datetime_local_field :due_at, required: true,
+                class: "form-control" %>
+          </div>
+        </div>
+        <% %i[description success_criteria].each do |field| %>
+          <div class="my-3">
+            <%= f.label field %>
+            <%= f.text_area field, required: true, minlength: 10,
+                class: "form-control" %>
+          </div>
+        <% end %>
+        <%= f.submit "Register treatment", class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

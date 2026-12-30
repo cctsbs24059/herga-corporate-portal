@@ -1,0 +1,114 @@
+<% content_for :title, "Group Discovery Execution" %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold">Group Discovery #<%= @discovery_run.id %></h2>
+      <p class="text-muted"><%= @discovery_run.directory_domain&.dns_name %></p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <%= link_to "Execution history",
+          enterprise_directory_group_discovery_history_path,
+          class: "btn btn-outline-secondary" %>
+
+      <%= link_to "Refresh status",
+          enterprise_directory_group_discovery_status_path(@discovery_run),
+          class: "btn btn-outline-primary" %>
+
+      <% if @can_cancel_discovery %>
+        <%= button_to "Cancel discovery",
+            cancel_enterprise_directory_group_discovery_path(@discovery_run),
+            method: :post,
+            class: "btn btn-outline-danger",
+            form: {
+              data: {
+                turbo_confirm: "Cancel this group discovery execution?"
+              }
+            } %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-md-4">Execution status</dt>
+        <dd class="col-md-8 fw-bold"><%= @discovery_run.status %></dd>
+
+        <dt class="col-md-4">Discovery type</dt>
+        <dd class="col-md-8"><%= @discovery_run.discovery_type %></dd>
+
+        <dt class="col-md-4">Trigger</dt>
+        <dd class="col-md-8"><%= @discovery_run.trigger_type %></dd>
+
+        <dt class="col-md-4">Registered</dt>
+        <dd class="col-md-8"><%= @discovery_run.created_at %></dd>
+
+        <dt class="col-md-4">Last updated</dt>
+        <dd class="col-md-8"><%= @discovery_run.updated_at %></dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% {
+      "Groups discovered" => @discovery_run.groups_discovered,
+      "Direct memberships" => @discovery_run.direct_memberships_discovered,
+      "Primary memberships" => @discovery_run.primary_memberships_discovered,
+      "Memberships created" => @discovery_run.memberships_created,
+      "Memberships updated" => @discovery_run.memberships_updated,
+      "Memberships unchanged" => @discovery_run.memberships_unchanged,
+      "Warnings" => @discovery_run.warning_count,
+      "Errors" => @discovery_run.error_count
+    }.each do |label, value| %>
+
+      <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <h4 class="fw-bold"><%= number_with_delimiter(value) %></h4>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-bold">Execution event history</div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Occurred</th>
+            <th>Severity</th>
+            <th>Event</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @events.each do |event| %>
+            <tr>
+              <td><%= event.occurred_at %></td>
+              <td><%= event.severity %></td>
+              <td><%= event.event_type %></td>
+            </tr>
+          <% end %>
+
+          <% if @events.empty? %>
+            <tr>
+              <td colspan="3" class="text-center text-muted">
+                No execution events recorded.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer">
+      <%= will_paginate @events, param_name: :event_page %>
+    </div>
+  </div>
+</div>

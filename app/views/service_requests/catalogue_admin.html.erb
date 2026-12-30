@@ -1,0 +1,70 @@
+<% content_for :title, "Catalogue Administration" %>
+<div class="container-fluid py-4">
+  <h2 class="fw-bold">Enterprise Service Catalogue Administration</h2>
+  <%= render "navigation" %>
+
+  <% if @groups.empty? %>
+    <div class="alert alert-warning">
+      No active assignment groups exist.
+      Draft catalogue items can be prepared, but publication
+      requires an active support group.
+    </div>
+  <% end %>
+
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Register catalogue item</div>
+    <div class="card-body">
+      <%= form_with url: register_catalogue_item_path,
+          scope: :item do |f| %>
+        <%= f.label :code, class: "form-label" %>
+        <%= f.text_field :code, required: true,
+            class: "form-control mb-2" %>
+        <%= render "catalogue_fields",
+            f: f, item: ItsmServiceCatalogueItem.new(
+              approval_required: true
+            ) %>
+        <%= f.submit "Register Draft", class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% @items.each do |item| %>
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <strong><%= item.code %> — <%= item.name %></strong>
+        <span class="badge text-bg-secondary"><%= item.status %></span>
+      </div>
+      <div class="card-body">
+        <% if item.status == "Draft" %>
+          <%= form_with url: catalogue_item_operation_path(
+              item.id, "update"
+            ), scope: :item do |f| %>
+            <%= render "catalogue_fields", f: f, item: item %>
+            <%= f.submit "Save Draft", class: "btn btn-primary" %>
+          <% end %>
+        <% else %>
+          <p><%= item.description %></p>
+        <% end %>
+
+        <% transitions = {
+          "Draft" => %w[Published Retired],
+          "Published" => %w[Draft Retired]
+        }.fetch(item.status, []) %>
+
+        <% if transitions.any? %>
+          <hr>
+          <%= form_with url: catalogue_item_operation_path(
+              item.id, "transition"
+            ), scope: :item, class: "d-flex gap-2" do |f| %>
+            <%= f.select :status, transitions,
+                {}, class: "form-select" %>
+            <%= f.submit "Change Status",
+                class: "btn btn-outline-primary" %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%= render "pagination" %>
+</div>

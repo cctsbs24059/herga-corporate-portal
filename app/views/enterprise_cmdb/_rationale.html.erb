@@ -1,0 +1,10 @@
+<div class="mb-3">
+  <%= label_tag :rationale, "Decision rationale", class: "form-label" %>
+  <%= text_area_tag :rationale, nil,
+      class: "form-control",
+      rows: 2,
+      minlength: 10,
+      maxlength: 2000,
+      required: true %>
+  <div class="form-text">Required for the governance audit record.</div>
+</div>

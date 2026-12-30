@@ -1,0 +1,82 @@
+<% provide(:title, "Configuration Item Register") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Configuration Item Register</h4>
+
+    <% if portal_can?(:infrastructure_manage) %>
+      <%= link_to "Register Configuration Item",
+          enterprise_cmdb_register_path,
+          class: "btn btn-primary" %>
+    <% end %>
+  </div>
+
+  <%= form_with url: enterprise_cmdb_items_path,
+      method: :get, local: true, class: "row g-2 mb-4" do %>
+
+    <div class="col-md-4">
+      <%= text_field_tag :q, @query,
+          placeholder: "Search name, FQDN or CI identifier",
+          class: "form-control" %>
+    </div>
+
+    <div class="col-md-4">
+      <%= select_tag :classification,
+          options_for_select(
+            @types.map { |t| ["#{t.category} — #{t.name}", t.code] },
+            @classification
+          ), include_blank: "All classifications",
+          class: "form-select" %>
+    </div>
+
+    <div class="col-md-2">
+      <%= select_tag :status,
+          options_for_select(
+            %w[Planned Active Inactive Retired Unknown], @status
+          ), include_blank: "All statuses", class: "form-select" %>
+    </div>
+
+    <div class="col-md-2">
+      <%= submit_tag "Search", class: "btn btn-primary w-100" %>
+    </div>
+  <% end %>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Configuration Item</th>
+            <th>Classification</th>
+            <th>Status</th>
+            <th>Environment</th>
+            <th>Criticality</th>
+            <th>Owner</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @items.each do |item| %>
+            <tr>
+              <td>
+                <%= link_to item.name, enterprise_cmdb_item_path(item),
+                    class: "fw-semibold" %>
+                <div class="small text-muted"><%= item.fqdn %></div>
+              </td>
+              <td><%= item.cmdb_ci_type.name %></td>
+              <td><%= cmdb_status_badge(item.status) %></td>
+              <td><%= item.environment %></td>
+              <td><%= cmdb_status_badge(item.criticality) %></td>
+              <td><%= cmdb_value(item.owner) %></td>
+              <td><%= item.management_source %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <%= render "pagination" %>
+</div>

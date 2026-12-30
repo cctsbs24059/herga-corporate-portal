@@ -1,0 +1,119 @@
+<% owner = @can_manage &&
+  @exposure.owner_id == current_user.id &&
+  @exposure.status != "Verified" %>
+
+<% if owner %>
+  <div class="card mb-4">
+    <div class="card-header fw-bold">Patch remediation operations</div>
+    <div class="card-body">
+
+      <% if @exposure.status == "Missing" %>
+        <%= form_with url: operate_enterprise_cyber_patches_path,
+            local: true do |f| %>
+
+          <%= f.hidden_field :operation, value: "assign" %>
+          <%= f.hidden_field :id, value: @exposure.id %>
+
+          <%= f.collection_select :campaign_id, @campaigns,
+            :id, :title, {}, class: "form-select mb-2" %>
+
+          <%= f.text_area :rationale, required: true,
+            placeholder: "Campaign assignment rationale",
+            class: "form-control mb-2" %>
+
+          <%= f.submit "Assign campaign", class: "btn btn-primary" %>
+        <% end %>
+
+      <% elsif @exposure.status == "Planned" %>
+
+        <%= form_with url: operate_enterprise_cyber_patches_path,
+            local: true do |f| %>
+
+          <%= f.hidden_field :operation, value: "schedule" %>
+          <%= f.hidden_field :id, value: @exposure.id %>
+
+          <%= f.label :change_request_id, class: "form-label" %>
+          <%= f.number_field :change_request_id, required: true,
+            min: 1, class: "form-control mb-2" %>
+
+          <%= f.label :scheduled_at, class: "form-label" %>
+          <%= f.datetime_local_field :scheduled_at, required: true,
+            class: "form-control mb-2" %>
+
+          <%= f.text_area :rationale, required: true,
+            placeholder: "Deployment scheduling rationale",
+            class: "form-control mb-2" %>
+
+          <%= f.submit "Schedule deployment", class: "btn btn-primary" %>
+        <% end %>
+
+      <% elsif @exposure.status == "Scheduled" %>
+
+        <%= form_with url: operate_enterprise_cyber_patches_path,
+            local: true do |f| %>
+
+          <%= f.hidden_field :operation, value: "deploy" %>
+          <%= f.hidden_field :id, value: @exposure.id %>
+
+          <%= f.text_area :evidence, required: true,
+            placeholder: "Actual installation and deployment evidence",
+            rows: 4, class: "form-control mb-2" %>
+
+          <%= f.submit "Record deployment", class: "btn btn-warning" %>
+        <% end %>
+      <% end %>
+
+      <% unless @exposure.current_exception? ||
+          @exceptions.any? { |e| e.status == "Requested" } %>
+
+        <details class="border rounded p-3 mt-3">
+          <summary>Request time-limited patch exception</summary>
+
+          <%= form_with url: operate_enterprise_cyber_patches_path,
+              local: true, class: "mt-3" do |f| %>
+
+            <%= f.hidden_field :operation, value: "request_exception" %>
+            <%= f.hidden_field :id, value: @exposure.id %>
+
+            <%= f.text_area :rationale, required: true,
+              placeholder: "Risk and deferral rationale",
+              class: "form-control mb-2" %>
+
+            <%= f.label :expires_at, class: "form-label" %>
+            <%= f.datetime_local_field :expires_at, required: true,
+              class: "form-control mb-2" %>
+
+            <%= f.submit "Request exception", class: "btn btn-warning" %>
+          <% end %>
+        </details>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<% if @can_approve &&
+      @exposure.status == "Deployed" &&
+      ![@exposure.owner_id, @exposure.registered_by_id,
+        @exposure.deployed_by_id].include?(current_user.id) %>
+
+  <div class="card mb-4 border-success">
+    <div class="card-header fw-bold">Independent patch verification</div>
+    <div class="card-body">
+      <%= form_with url: operate_enterprise_cyber_patches_path,
+          local: true do |f| %>
+
+        <%= f.hidden_field :operation, value: "verify" %>
+        <%= f.hidden_field :id, value: @exposure.id %>
+
+        <%= f.select :result, %w[Passed Failed],
+          {}, class: "form-select mb-2" %>
+
+        <%= f.text_area :evidence, required: true,
+          placeholder: "Independent installation verification evidence",
+          rows: 4, class: "form-control mb-2" %>
+
+        <%= f.submit "Record verification", class: "btn btn-success" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,61 @@
+<% readiness = @dashboard.fetch(:impact_readiness) %>
+
+<section class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white">
+    <h5 class="mb-0">Operational Impact Readiness</h5>
+  </div>
+
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Governance population</th>
+            <th>Registered</th>
+            <th>Active</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% [
+            ["Configuration items", :configuration_items],
+            ["Business services", :business_services],
+            ["Service dependencies", :service_dependencies]
+          ].each do |label, key| %>
+            <tr>
+              <td><%= label %></td>
+              <td><%= readiness[key][:total] %></td>
+              <td><%= readiness[key][:active] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="row g-3">
+      <% [
+        ["Unknown CI criticality",
+          readiness[:configuration_items][:unknown_criticality]],
+        ["Unknown service criticality",
+          readiness[:business_services][:unknown_criticality]],
+        ["Qualified operational dependencies",
+          readiness[:service_dependencies][:qualified_operational]],
+        ["Qualified required dependencies",
+          readiness[:service_dependencies][:qualified_required]]
+      ].each do |label, value| %>
+        <div class="col-md-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-3 fw-semibold">
+              <%= number_with_delimiter(value) %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="alert alert-secondary mt-3 mb-0">
+      Registered relationships are not equivalent to operational
+      dependencies. Automatic incident priority assignment is disabled.
+    </div>
+  </div>
+</section>

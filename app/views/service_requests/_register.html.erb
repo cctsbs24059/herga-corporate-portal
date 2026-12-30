@@ -1,0 +1,66 @@
+<%= form_with url: destination, method: :get,
+    class: "row g-2 mb-3" do |f| %>
+  <div class="col-md-6">
+    <%= f.search_field :q, value: params[:q],
+        placeholder: "Request number or service name",
+        class: "form-control" %>
+  </div>
+  <div class="col-md-3">
+    <%= f.select :status,
+        options_for_select(
+          ItsmTicket::STATUSES, params[:status]
+        ),
+        { include_blank: "All statuses" },
+        class: "form-select" %>
+  </div>
+  <div class="col-md-3">
+    <%= f.submit "Filter", class: "btn btn-primary" %>
+    <%= link_to "Reset", destination,
+        class: "btn btn-outline-secondary" %>
+  </div>
+<% end %>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Request</th>
+          <th>Service</th>
+          <th>Status</th>
+          <th>Approval</th>
+          <th>Opened</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @tickets.each do |ticket| %>
+          <tr>
+            <td>
+              <%= link_to ticket.ticket_number,
+                  management ?
+                    enterprise_service_request_path(ticket.id) :
+                    my_service_request_path(ticket.id) %>
+            </td>
+            <td><%= ticket.short_description %></td>
+            <td>
+              <span class="badge text-bg-secondary">
+                <%= ticket.status %>
+              </span>
+            </td>
+            <td><%= ticket.itsm_service_request.approval_status %></td>
+            <td><%= ticket.opened_at.strftime("%d %b %Y %H:%M") %></td>
+          </tr>
+        <% end %>
+        <% if @tickets.empty? %>
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">
+              No matching service requests.
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%= render "pagination" %>

@@ -1,0 +1,219 @@
+<% provide(:title, "Enterprise Security Intelligence") %>
+
+<div class="container-fluid py-4">
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body bg-dark text-white">
+      <h2 class="mb-2">
+        HERGA Enterprise Security Intelligence
+      </h2>
+
+      <p class="mb-2">
+        Enterprise cybersecurity posture, exposure management
+        and governance reporting.
+      </p>
+
+      <small>
+        Report generated:
+        <%= @report[:generated_at].strftime("%d %B %Y %H:%M %Z") %>
+      </small>
+    </div>
+
+    <div class="card-body">
+      <%= link_to "Cybersecurity Register",
+          enterprise_cybersecurity_index_path,
+          class: "btn btn-outline-primary btn-sm mb-2" %>
+
+      <%= link_to "Security Assessments",
+          enterprise_cyber_assessments_path,
+          class: "btn btn-outline-primary btn-sm mb-2" %>
+
+      <%= link_to "Configuration Compliance",
+          enterprise_cyber_compliance_index_path,
+          class: "btn btn-outline-primary btn-sm mb-2" %>
+
+      <%= link_to "Security Incidents",
+          "/enterprise_cyber_incidents",
+          class: "btn btn-outline-primary btn-sm mb-2" %>
+
+      <%= link_to "Patch Management",
+          "/enterprise_cyber_patches",
+          class: "btn btn-outline-primary btn-sm mb-2" %>
+
+      <%= link_to "Export Management Information",
+          export_enterprise_cyber_intelligence_path,
+          class: "btn btn-success btn-sm mb-2" %>
+    </div>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Evidence interpretation:</strong>
+    This report reflects recorded cybersecurity evidence.
+    An empty register does not establish that the enterprise
+    is secure. Historical evidence coverage is not equivalent
+    to current scanner coverage or continuous monitoring.
+  </div>
+
+  <h4 class="mb-3">Executive Security Indicators</h4>
+
+  <div class="row">
+    <%= render "metric",
+        label: "Critical open findings",
+        value: @report[:vulnerabilities][:critical_open] %>
+
+    <%= render "metric",
+        label: "High priority open findings",
+        value: @report[:vulnerabilities][:high_open] %>
+
+    <%= render "metric",
+        label: "Open security incidents",
+        value: @report[:incidents][:open_incidents] %>
+
+    <%= render "metric",
+        label: "Open patch exposures",
+        value: @report[:patches][:open_exposures] %>
+
+    <%= render "metric",
+        label: "Overdue vulnerability remediation",
+        value: @report[:vulnerabilities][:overdue] %>
+
+    <%= render "metric",
+        label: "Determinate configuration compliance",
+        value: @report[:compliance][:compliance_percentage],
+        suffix: "%",
+        description: "Excludes indeterminate and non-applicable results" %>
+
+    <%= render "metric",
+        label: "Recorded assessment evidence coverage",
+        value: @report[:enterprise][:recorded_evidence_coverage_percentage],
+        suffix: "%",
+        description: "Historical evidence across eligible CMDB items" %>
+
+    <%= render "metric",
+        label: "Affected eligible configuration items",
+        value: @report[:enterprise][:affected_eligible_items] %>
+  </div>
+
+  <% if @report[:compliance][:determinate_results].zero? %>
+    <div class="alert alert-warning">
+      Configuration compliance posture: Not assessed.
+      No determinate results exist for the latest assessments
+      of currently approved baselines.
+    </div>
+  <% end %>
+
+  <%= render "correlation",
+      correlation: @report.fetch(:correlation) %>
+
+  <h4 class="mt-4 mb-3">Enterprise Evidence and Governance</h4>
+
+  <div class="row">
+    <% [
+      [:vulnerabilities, "Vulnerability Management"],
+      [:assessments, "Security Assessments"],
+      [:compliance, "Configuration Compliance"],
+      [:incidents, "Security Incident Management"],
+      [:patches, "Patch Management"],
+      [:enterprise, "Enterprise Exposure and Coverage"],
+      [:grc, "GRC Risk Traceability"],
+      [:ageing, "Vulnerability Remediation Ageing"]
+    ].each do |section, heading| %>
+
+      <div class="col-xl-6 mb-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-header bg-dark text-white">
+            <strong><%= heading %></strong>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm table-striped mb-0">
+              <tbody>
+                <% @report.fetch(section).each do |key, value| %>
+                  <% next if value.is_a?(Hash) || value.is_a?(Array) %>
+
+                  <tr>
+                    <th scope="row" class="pl-3">
+                      <%= key.to_s.humanize %>
+                    </th>
+
+                    <td class="text-right pr-3">
+                      <% if value.nil? %>
+                        N/A
+                      <% elsif value == true %>
+                        Available
+                      <% elsif value == false %>
+                        Unavailable
+                      <% elsif value.is_a?(Numeric) %>
+                        <%= number_with_delimiter(value) %>
+                        <%= "%" if key.to_s.end_with?("_percentage") %>
+                      <% else %>
+                        <%= value %>
+                      <% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white">
+      <strong>Configuration Item Exposure Concentration</strong>
+    </div>
+
+    <div class="card-body">
+      <p class="text-muted">
+        Up to 100 eligible configuration items with recorded
+        open vulnerabilities, unverified patches or
+        configuration deviations.
+        Ordering reflects exposure counts, not a composite
+        risk score.
+      </p>
+
+      <% if @report[:affected_items].empty? %>
+        <div class="alert alert-secondary mb-0">
+          No affected eligible configuration items are
+          currently recorded.
+        </div>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover">
+            <thead>
+              <tr>
+                <th>CMDB Item ID</th>
+                <th>Open Findings</th>
+                <th>Open Patch Exposures</th>
+                <th>Configuration Deviations</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <% @report[:affected_items].each do |item| %>
+                <tr>
+                  <td><%= item[:configuration_item_id] %></td>
+                  <td><%= item[:open_findings] %></td>
+                  <td><%= item[:open_patch_exposures] %></td>
+                  <td><%= item[:configuration_deviations] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="alert alert-secondary">
+    <strong>Governance qualification:</strong>
+    Direct GRC risk links do not establish risk acceptance.
+    Business service exposure represents recorded direct
+    dependencies, not confirmed service disruption.
+    Approved exceptions do not remove underlying exposures
+    from the security register.
+  </div>
+
+</div>

@@ -1,0 +1,56 @@
+<div class="card mb-4">
+  <div class="card-header">Risk-to-control coverage</div>
+  <div class="card-body">
+    <% @mappings.each do |mapping| %>
+      <div class="border rounded p-3 mb-3">
+        <h6>
+          <%= link_to mapping.grc_risk.title,
+              enterprise_grc_path(mapping.grc_risk) %>
+        </h6>
+        <p><%= mapping.coverage %> — <%= mapping.status %></p>
+        <%= simple_format(mapping.rationale) %>
+
+        <% if portal_can?(:grc_approve) && mapping.status != "Withdrawn" %>
+          <%= form_with url: operate_enterprise_grc_control_path(@control) do |f| %>
+            <%= f.hidden_field :mapping_id, value: mapping.id %>
+            <% operations = [["Withdraw mapping", "withdraw_mapping"]] %>
+            <% if mapping.status == "Proposed" && @control.status == "Active" %>
+              <% operations.unshift(["Approve mapping", "approve_mapping"]) %>
+            <% end %>
+            <%= f.select :operation, operations,
+                {}, class: "form-select mb-2" %>
+            <%= f.text_area :rationale, required: true, minlength: 10,
+                placeholder: "Independent decision rationale",
+                class: "form-control mb-2" %>
+            <%= f.submit "Record decision", class: "btn btn-warning" %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @mappings.empty? %>
+      <p class="text-muted">No risk associations recorded.</p>
+    <% end %>
+
+    <% if portal_can?(:grc_manage) && @control.status != "Retired" %>
+      <% if @risks.any? %>
+        <%= form_with url: operate_enterprise_grc_control_path(@control) do |f| %>
+          <%= f.hidden_field :operation, value: "map" %>
+          <%= f.label :risk_id, "Enterprise risk" %>
+          <%= f.collection_select :risk_id, @risks,
+              :id, :title, {}, class: "form-select mb-2" %>
+          <%= f.label :coverage %>
+          <%= f.select :coverage, GrcRiskControl::COVERAGES,
+              {}, class: "form-select mb-2" %>
+          <%= f.label :rationale %>
+          <%= f.text_area :rationale, required: true, minlength: 10,
+              class: "form-control mb-2" %>
+          <%= f.submit "Propose risk mapping", class: "btn btn-primary" %>
+        <% end %>
+        <small class="text-muted">Latest 100 open risks.</small>
+      <% else %>
+        <p class="text-muted">Register an enterprise risk before mapping controls.</p>
+      <% end %>
+    <% end %>
+  </div>
+</div>
