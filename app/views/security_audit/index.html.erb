@@ -1,0 +1,107 @@
+<% provide(:title, "Security & Audit") %>
+<% filters = @feed.filters %>
+<div class="container-fluid py-4" data-turbo="false">
+  <%= link_to "Back to dashboard", root_path, class: "small text-decoration-none" %>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Security &amp; Audit</h1>
+      <p class="text-muted mb-0">
+        <%= @audit_sources.size == 1 ? "Directory configuration changes." : "Directory configuration changes, notification retention and legal holds." %>
+        Sign-in attempts are not included.
+      </p>
+    </div>
+    <span class="badge text-bg-light border text-dark px-3 py-2">Read only</span>
+  </div>
+
+  <section class="card border shadow-sm mb-4" aria-label="Filter audit events">
+    <div class="card-body p-3 p-lg-4">
+      <%= form_tag security_audit_path, method: :get, class: "row align-items-end g-3", autocomplete: "off" do %>
+        <% if @audit_sources.size > 1 %>
+          <div class="col-12 col-md-6 col-xl-3">
+            <%= label_tag :source, "Event source", class: "form-label fw-semibold" %>
+            <%= select_tag :source, options_for_select(@audit_sources.map { |key, name| [name, key] }, filters[:source]), include_blank: "All sources", class: "form-select" %>
+          </div>
+        <% end %>
+        <div class="col-12 col-md-6 col-xl">
+          <%= label_tag :actor, "Actor", class: "form-label fw-semibold" %>
+          <%= search_field_tag :actor, filters[:actor], maxlength: 80, placeholder: "Name or account", class: "form-control" %>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <%= label_tag :from, "From (UTC)", class: "form-label fw-semibold" %>
+          <%= date_field_tag :from, filters[:from], class: "form-control" %>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <%= label_tag :to, "To (UTC)", class: "form-label fw-semibold" %>
+          <%= date_field_tag :to, filters[:to], class: "form-control" %>
+        </div>
+        <div class="col-12 col-md-4 col-xl-auto d-flex gap-2">
+          <%= button_tag "Apply filters", type: "submit", name: nil, class: "btn btn-primary flex-grow-1" %>
+          <%= link_to "Clear", security_audit_path, class: "btn btn-outline-secondary" %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @filter_error %>
+    <div class="alert alert-warning" role="alert"><%= @filter_error %></div>
+  <% elsif @feed.events.empty? %>
+    <div class="card border text-center p-5">
+      <h2 class="h5 mb-2"><%= filters.any? ? "No matching events" : "No audit records yet" %></h2>
+      <p class="text-muted mb-0">
+        <%= filters.any? ? "Try another date range or clear the filters." : "Recorded events from your available sources will appear here." %>
+      </p>
+      <div class="mt-3"><%= link_to "Show latest events", security_audit_path %></div>
+    </div>
+  <% else %>
+    <section class="card border shadow-sm" aria-labelledby="audit-events">
+      <div class="card-header bg-white d-flex align-items-center justify-content-between py-3 px-4">
+        <h2 id="audit-events" class="h5 fw-bold mb-0">Audit history</h2>
+        <span class="small text-muted">Newest first · UTC</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <caption class="visually-hidden">Recorded audit events in reverse chronological order</caption>
+          <thead class="table-light">
+            <tr>
+              <th scope="col" class="ps-4">Date and time</th>
+              <th scope="col">Source</th>
+              <th scope="col">Action</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Target</th>
+              <th scope="col" class="pe-4 text-end">Event ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @feed.events.each do |event| %>
+              <tr>
+                <td class="ps-4 text-nowrap">
+                  <time datetime="<%= event.time.iso8601(6) %>" title="<%= event.time.iso8601(6) %>">
+                    <%= event.time.strftime("%d %b %Y") %>
+                    <span class="d-block text-muted small"><%= event.time.strftime("%H:%M:%S") %></span>
+                  </time>
+                </td>
+                <td><span class="badge bg-light text-dark border text-wrap"><%= @audit_sources.fetch(event.source) %></span></td>
+                <td class="fw-semibold text-break"><%= event.action %></td>
+                <td class="text-break"><%= event.actor %></td>
+                <td class="text-break"><%= event.target %></td>
+                <td class="pe-4 text-end text-muted text-nowrap">#<%= event.id %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white px-4 py-3 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <span class="small text-muted"><%= pluralize(@feed.events.size, "event") %> on this page</span>
+        <nav class="d-flex gap-2" aria-label="Audit pages">
+          <% if @feed.newer %>
+            <%= link_to "Newer", security_audit_path(filters.merge(newer: @feed.newer)), class: "btn btn-sm btn-outline-primary" %>
+          <% end %>
+          <% if @feed.older %>
+            <%= link_to "Older", security_audit_path(filters.merge(older: @feed.older)), class: "btn btn-sm btn-outline-primary" %>
+          <% end %>
+        </nav>
+      </div>
+    </section>
+  <% end %>
+</div>
