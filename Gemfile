@@ -5,9 +5,9 @@ gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
-gem "puma", "8.1.4"
+gem "puma", "8.2.1"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
 gem "importmap-rails"
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
@@ -97,7 +97,7 @@ gem "websocket-driver", "0.9.2"
 gem "websocket-extensions", "0.3.0"
 
 # Stage 13 controlled security dependency
-gem "mini_magick", "5.4.0", require: false
+gem "mini_magick", "5.4.1", require: false
 
 # Stage 13 controlled security dependency
 gem "ruby-vips", "2.3.0", require: false
