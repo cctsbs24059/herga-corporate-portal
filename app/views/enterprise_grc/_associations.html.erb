@@ -1,0 +1,52 @@
+<div class="card mb-4">
+  <div class="card-header">Enterprise traceability</div>
+  <div class="card-body">
+    <% {
+      "Configuration items" => [@risk.grc_risk_configuration_items, :cmdb_configuration_item, :name],
+      "Business services" => [@risk.grc_risk_business_services, :cmdb_business_service, :name],
+      "ITSM tickets" => [@risk.grc_risk_tickets, :itsm_ticket, :short_description],
+      "Change requests" => [@risk.grc_risk_changes, :change_request, :title]
+    }.each do |label, definition| %>
+      <h6><%= label %></h6>
+      <ul>
+        <% definition[0].each do |link| %>
+          <% target = link.public_send(definition[1]) %>
+          <li>
+            #<%= target.id %> — <%= target.public_send(definition[2]) %>
+            <small class="d-block text-muted"><%= link.rationale %></small>
+          </li>
+        <% end %>
+        <% if definition[0].empty? %>
+          <li class="text-muted">No associations</li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <% if portal_can?(:grc_manage) && @risk.status != "Closed" %>
+      <%= form_with url: operate_enterprise_grc_path(@risk),
+          class: "row g-2" do |f| %>
+        <%= f.hidden_field :operation, value: "link" %>
+        <div class="col-md-3">
+          <%= f.label :kind, "Object type" %>
+          <%= f.select :kind,
+              [["Configuration item", "ci"], ["Business service", "service"],
+               ["ITSM ticket", "ticket"], ["Change request", "change"]],
+              {}, class: "form-select" %>
+        </div>
+        <div class="col-md-2">
+          <%= f.label :target_id, "Record ID" %>
+          <%= f.number_field :target_id, min: 1, required: true,
+              class: "form-control" %>
+        </div>
+        <div class="col-md-5">
+          <%= f.label :rationale %>
+          <%= f.text_area :rationale, required: true, minlength: 10,
+              class: "form-control" %>
+        </div>
+        <div class="col-md-2 align-self-end">
+          <%= f.submit "Link record", class: "btn btn-primary" %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>

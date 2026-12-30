@@ -1,0 +1,122 @@
+<%
+  records = runs.to_a
+  total = runs.total_entries
+  current_page = runs.current_page
+  total_pages = runs.total_pages
+
+  page_url = lambda do |page_number|
+    parameters = { page: page_number }
+    parameters[:domain_id] = domain_id if domain_id.present?
+
+    "/enterprise_directory_users/discovery_history?#{parameters.to_query}"
+  end
+%>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+  <div class="small text-muted">
+
+    <% if records.empty? %>
+
+      Showing 0 records of
+      <%= number_with_delimiter(total) %> executions
+
+    <% else %>
+
+      Showing <%= number_with_delimiter(runs.offset + 1) %>
+      to <%= number_with_delimiter(runs.offset + records.length) %>
+      of <%= number_with_delimiter(total) %> executions
+
+    <% end %>
+
+  </div>
+
+  <% if total_pages > 1 || current_page > 1 %>
+
+    <nav aria-label="Discovery history pagination">
+
+      <ul class="pagination pagination-sm mb-0">
+
+        <li class="page-item <%= "disabled" if current_page <= 1 %>">
+
+          <% if current_page > 1 %>
+
+            <%= link_to "First",
+                        page_url.call(1),
+                        class: "page-link" %>
+
+          <% else %>
+
+            <span class="page-link">First</span>
+
+          <% end %>
+
+        </li>
+
+        <li class="page-item <%= "disabled" if current_page <= 1 %>">
+
+          <% if current_page > 1 %>
+
+            <%= link_to "Previous",
+                        page_url.call(current_page - 1),
+                        class: "page-link" %>
+
+          <% else %>
+
+            <span class="page-link">Previous</span>
+
+          <% end %>
+
+        </li>
+
+        <li class="page-item active" aria-current="page">
+
+          <span class="page-link">
+            <%= current_page %> / <%= total_pages %>
+          </span>
+
+        </li>
+
+        <li class="page-item <%= "disabled" if current_page >= total_pages %>">
+
+          <% if current_page < total_pages %>
+
+            <%= link_to "Next",
+                        page_url.call(current_page + 1),
+                        class: "page-link" %>
+
+          <% else %>
+
+            <span class="page-link">Next</span>
+
+          <% end %>
+
+        </li>
+
+        <% if total_pages.positive? %>
+
+          <li class="page-item <%= "disabled" if current_page == total_pages %>">
+
+            <% if current_page != total_pages %>
+
+              <%= link_to "Last",
+                          page_url.call(total_pages),
+                          class: "page-link" %>
+
+            <% else %>
+
+              <span class="page-link">Last</span>
+
+            <% end %>
+
+          </li>
+
+        <% end %>
+
+      </ul>
+
+    </nav>
+
+  <% end %>
+
+</div>

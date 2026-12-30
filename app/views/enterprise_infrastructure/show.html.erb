@@ -1,0 +1,88 @@
+
+<% content_for :title, @record.name %>
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+  <h2 class="fw-bold"><%= @record.name %></h2>
+  <p class="text-muted"><%= @title %></p>
+
+  <%= render "navigation" %>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h5 class="fw-bold mb-0">Resource Identity</h5>
+    </div>
+
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-md-3">Record ID</dt>
+        <dd class="col-md-9"><%= @record.id %></dd>
+
+        <dt class="col-md-3">Resource Name</dt>
+        <dd class="col-md-9"><%= @record.name %></dd>
+
+        <dt class="col-md-3">Infrastructure Asset</dt>
+        <dd class="col-md-9">
+          <%= link_to @asset.hostname,
+              enterprise_infrastructure_asset_path(id: @asset.id) %>
+        </dd>
+
+        <dt class="col-md-3">FQDN</dt>
+        <dd class="col-md-9"><%= @asset.fqdn.presence || "Not recorded" %></dd>
+
+        <% if @dataset == "services" %>
+          <dt class="col-md-3">Service Type</dt>
+          <dd class="col-md-9"><%= @record.infrastructure_service_type.name %></dd>
+
+          <dt class="col-md-3">Observed Status</dt>
+          <dd class="col-md-9"><%= @record.status %></dd>
+        <% else %>
+          <dt class="col-md-3">Resource Type</dt>
+          <dd class="col-md-9"><%= @record.resource_type %></dd>
+        <% end %>
+
+        <dt class="col-md-3">First Observed</dt>
+        <dd class="col-md-9"><%= @record.first_observed_at %></dd>
+
+        <dt class="col-md-3">Last Observed</dt>
+        <dd class="col-md-9"><%= @record.last_observed_at %></dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h5 class="fw-bold mb-0">Observed Configuration Properties</h5>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Property</th><th>Observed Value</th></tr>
+        </thead>
+        <tbody>
+          <% @properties.sort_by { |key, _| key.to_s }.each do |key, value| %>
+            <% next if key.to_s.match?(/password|credential|secret|token|private.?key/i) %>
+            <tr>
+              <td class="fw-semibold"><%= key.to_s.humanize %></td>
+              <td class="text-break">
+                <% if value.is_a?(Hash) || value.is_a?(Array) %>
+                  <pre class="small text-wrap mb-0"><%= JSON.pretty_generate(value) %></pre>
+                <% else %>
+                  <%= value.nil? ? "Not available" : value.to_s %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @properties.empty? %>
+      <div class="card-body text-muted">No additional properties recorded.</div>
+    <% end %>
+  </div>
+
+  <%= link_to "Back to Inventory",
+      enterprise_infrastructure_inventory_path(dataset: @dataset),
+      class: "btn btn-outline-secondary" %>
+</div>

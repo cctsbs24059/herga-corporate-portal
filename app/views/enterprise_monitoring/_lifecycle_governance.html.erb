@@ -1,0 +1,150 @@
+<% lifecycle = Cmdb::LifecycleAssessment.new(
+     actor: current_user,
+     roles: current_portal_roles
+   ).call %>
+
+<% summary = lifecycle.fetch(:summary) %>
+
+<section class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white">
+    <h5 class="mb-0">Enterprise Configuration Lifecycle Governance</h5>
+  </div>
+
+  <div class="card-body">
+    <div class="alert alert-info">
+      Evidence-based recommendations only.
+      Configuration lifecycle transitions and dependency approvals
+      require authenticated governance decisions.
+    </div>
+
+    <div class="row g-3 mb-4">
+      <% {
+        "Configuration Items" => summary[:configuration_items],
+        "Source-backed Items" => summary[:source_backed_items],
+        "Governance Review Candidates" => summary[:governance_review_candidates],
+        "Registered Dependencies" => summary[:dependency_records],
+        "Dependencies with Active CI" => summary[:dependencies_with_active_ci]
+      }.each do |label, value| %>
+        <div class="col-md-4 col-xl">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="h3 mb-0"><%= number_with_delimiter(value) %></div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <h5>Configuration Lifecycle Distribution</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered">
+        <thead class="table-light">
+          <tr>
+            <th>Lifecycle Status</th>
+            <th class="text-end">Configuration Items</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% summary[:lifecycle_distribution].sort.each do |status, count| %>
+            <tr>
+              <td><%= status %></td>
+              <td class="text-end"><%= number_with_delimiter(count) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Lifecycle Evidence Classification</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered">
+        <thead class="table-light">
+          <tr>
+            <th>Classification</th>
+            <th class="text-end">Configuration Items</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% summary[:classification_distribution].sort.each do |status, count| %>
+            <tr>
+              <td><%= status %></td>
+              <td class="text-end"><%= number_with_delimiter(count) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Evidence Confidence</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered">
+        <tbody>
+          <% summary[:confidence_distribution].sort.each do |status, count| %>
+            <tr>
+              <td><%= status %></td>
+              <td class="text-end"><%= number_with_delimiter(count) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Prioritised Configuration Review</h5>
+
+    <p class="small text-muted">
+      Up to 50 configuration items, prioritising current evidence,
+      unresolved references and stale monitoring observations.
+    </p>
+
+    <% review_rows = lifecycle[:configuration_items].sort_by do |row|
+         [
+           row[:governance_review_candidate] ? 0 : 1,
+           row[:unresolved_reference_count].positive? ? 0 : 1,
+           row[:classification] == "Telemetry refresh required" ? 0 : 1,
+           -row[:dependency_count],
+           row[:configuration_item_id]
+         ]
+       end.first(50) %>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>CI</th>
+            <th>Type</th>
+            <th>Lifecycle</th>
+            <th>Evidence</th>
+            <th>Confidence</th>
+            <th>Dependencies</th>
+            <th>Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% review_rows.each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:ci_type] %></td>
+              <td><%= row[:lifecycle_status] %></td>
+              <td><%= row[:classification] %></td>
+              <td><%= row[:confidence] %></td>
+              <td><%= row[:dependency_count] %></td>
+              <td>
+                <%= link_to "Open CI",
+                    enterprise_cmdb_item_path(row[:configuration_item_id]),
+                    class: "btn btn-sm btn-outline-primary" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="small text-muted mt-3">
+      Policy version: <%= lifecycle[:policy_version] %>.
+      Generated: <%= lifecycle[:generated_at].utc %>.
+      Automatic lifecycle activation: disabled.
+    </div>
+  </div>
+</section>

@@ -1,0 +1,113 @@
+<%
+  status_classes = {
+    "Pending" => "bg-secondary",
+    "Running" => "bg-primary",
+    "Successful" => "bg-success",
+    "Partial" => "bg-warning text-dark",
+    "Failed" => "bg-danger",
+    "Cancelled" => "bg-dark"
+  }
+
+  counters = [
+    ["Users discovered", run.users_discovered],
+    ["Created", run.objects_created],
+    ["Updated", run.objects_updated],
+    ["Unchanged", run.objects_unchanged],
+    ["Failed", run.objects_failed],
+    ["Warnings", run.warning_count],
+    ["Errors", run.error_count]
+  ]
+
+  duration = if run.started_at && run.completed_at &&
+                run.completed_at >= run.started_at
+               "#{format('%.1f', run.completed_at - run.started_at)} seconds"
+             else
+               "Not recorded"
+             end
+
+  execution_information = [
+    ["Execution identifier", run.id],
+    ["Discovery type", run.discovery_type],
+    ["Trigger type", run.trigger_type],
+    ["Forest record", forest&.id],
+    ["Directory domain", domain&.dns_name],
+    ["Registered", enterprise_directory_timestamp(run.created_at)],
+    ["Started", enterprise_directory_timestamp(run.started_at)],
+    ["Completed", enterprise_directory_timestamp(run.completed_at)],
+    ["Last heartbeat", enterprise_directory_timestamp(run.heartbeat_at)],
+    ["Completed execution duration", duration]
+  ]
+%>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h2 class="h5 mb-0">Execution Summary</h2>
+
+    <span class="badge <%= status_classes.fetch(run.status, "bg-secondary") %>">
+      <%= run.status %>
+    </span>
+  </div>
+
+  <div class="card-body">
+
+    <% if run.pending? %>
+      <div class="alert alert-secondary">
+        Execution is registered and awaiting processing.
+      </div>
+    <% elsif run.running? %>
+      <div class="alert alert-primary">
+        Execution is currently recorded as running.
+        Counters may not reflect the final outcome.
+      </div>
+    <% elsif run.status == "Failed" %>
+      <div class="alert alert-danger">
+        Execution failed. Detailed internal diagnostics are
+        not displayed in this interface.
+      </div>
+    <% elsif run.status == "Cancelled" %>
+      <div class="alert alert-secondary">
+        Execution is recorded as cancelled.
+      </div>
+    <% elsif run.status == "Partial" %>
+      <div class="alert alert-warning">
+        Execution completed with a partial outcome.
+      </div>
+    <% end %>
+
+    <div class="row g-3 mb-4">
+
+      <% counters.each do |label, value| %>
+        <div class="col-6 col-md-4 col-xl-3">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="small text-muted mb-2">
+                <%= label %>
+              </div>
+
+              <div class="h3 mb-0">
+                <%= number_with_delimiter(value) %>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <tbody>
+
+          <% execution_information.each do |label, value| %>
+            <tr>
+              <th scope="row"><%= label %></th>
+              <td><%= enterprise_directory_display_value(value) %></td>
+            </tr>
+          <% end %>
+
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,21 @@
+<% unless visited.key?(node.id) %>
+  <% visited[node.id] = true %>
+  <% descendants = Array(children[node.id]) %>
+  <div class="border-start ps-3 py-1" data-domain-id="<%= node.id %>">
+    <details open data-directory-hierarchy-target="branch">
+      <summary class="py-2 text-break">
+        <span class="fw-semibold <%= 'text-primary' if node.id == selected_id %>"><%= node.dns_name %></span>
+        <span class="badge bg-secondary"><%= node.domain_type %></span>
+        <% if node.id == selected_id %><span class="badge bg-primary">Current domain</span><% end %>
+      </summary>
+      <div class="ps-3 pb-2 small">
+        <div><%= node.display_label %> · <%= node.status %> · <%= node.functional_level.presence || "Unknown" %></div>
+        <div class="text-muted">Discovery: <%= node.discovery_status %> · <%= node.discovery_enabled? ? "Enabled" : "Disabled" %></div>
+        <%= link_to "Open domain profile", directory_domain_path(node), class: "link-primary", aria: { current: node.id == selected_id ? "page" : nil } %>
+      </div>
+      <% descendants.each do |child| %>
+        <%= render "shared/directory_hierarchy_node", node: child, children: children, visited: visited, selected_id: selected_id %>
+      <% end %>
+    </details>
+  </div>
+<% end %>

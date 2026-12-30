@@ -1,0 +1,306 @@
+<%# ==========================================================
+    HERGA CORPORATE PORTAL
+    Stage 5d.7f.3 - Reverse Directory Cross-Reference
+
+    Presents the existing domain controller association.
+
+    Directory information is protected by the central
+    directory_read permission.
+
+    No directory discovery, association modification or
+    infrastructure monitoring operations are performed.
+    ========================================================== %>
+
+<% if directory_read_permitted %>
+
+  <% controller = asset.directory_domain_controller %>
+
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+
+      <div class="d-flex justify-content-between
+                  align-items-center flex-wrap gap-2">
+
+        <h5 class="fw-bold mb-0">
+
+          <i class="bi bi-diagram-3 text-primary me-2"
+             aria-hidden="true"></i>
+
+          Enterprise Directory Association
+
+        </h5>
+
+        <% if controller.present? %>
+
+          <span class="badge bg-success-subtle
+                       text-success-emphasis">
+
+            <i class="bi bi-link-45deg me-1"
+               aria-hidden="true"></i>
+
+            Linked
+
+          </span>
+
+        <% else %>
+
+          <span class="badge bg-secondary-subtle
+                       text-secondary-emphasis">
+
+            Not linked
+
+          </span>
+
+        <% end %>
+
+      </div>
+
+    </div>
+
+    <div class="card-body p-4">
+
+      <% if controller.blank? %>
+
+        <div class="text-center py-3">
+
+          <i class="bi bi-diagram-3
+                    display-5 text-muted"
+             aria-hidden="true"></i>
+
+          <h6 class="fw-bold mt-3">
+
+            No Associated Domain Controller
+
+          </h6>
+
+          <p class="text-muted mb-3">
+
+            This infrastructure asset is not currently
+            associated with a domain controller inventory
+            record.
+
+          </p>
+
+          <%= link_to directory_domain_controllers_path,
+                      class: "btn btn-outline-primary btn-sm" do %>
+
+            <i class="bi bi-list-ul me-1"
+               aria-hidden="true"></i>
+
+            Browse Domain Controller Inventory
+
+          <% end %>
+
+        </div>
+
+      <% else %>
+
+        <% domain = controller.directory_domain %>
+        <% forest = domain.directory_forest %>
+        <% site = controller.directory_site %>
+
+        <% controller_type =
+             case controller.read_only
+             when true
+               "Read-only"
+             when false
+               "Writable"
+             else
+               "Unknown"
+             end %>
+
+        <% global_catalog_status =
+             case controller.global_catalog
+             when true
+               "Enabled"
+             when false
+               "Disabled"
+             else
+               "Unknown"
+             end %>
+
+        <% lifecycle_colour = {
+             "Active" => "success",
+             "Maintenance" => "warning",
+             "Inactive" => "secondary",
+             "Retired" => "dark"
+           }.fetch(controller.status, "secondary") %>
+
+        <% discovery_colour = {
+             "Pending" => "secondary",
+             "Running" => "primary",
+             "Successful" => "success",
+             "Partial" => "warning",
+             "Failed" => "danger"
+           }.fetch(
+             controller.discovery_status,
+             "secondary"
+           ) %>
+
+        <div class="row g-4">
+
+          <div class="col-lg-6">
+
+            <h6 class="small text-uppercase
+                       text-muted fw-bold mb-3">
+
+              Directory Identification
+
+            </h6>
+
+            <dl class="row mb-0">
+
+              <% [
+                ["Domain Controller", controller.hostname],
+                ["FQDN", controller.fqdn],
+                ["Directory Forest", forest.name],
+                ["Directory Domain", domain.dns_name],
+                ["Directory Site", site&.name]
+              ].each do |label, value| %>
+
+                <dt class="col-sm-5 text-muted">
+
+                  <%= label %>
+
+                </dt>
+
+                <dd class="col-sm-7 text-break">
+
+                  <%= value.presence || "Not recorded" %>
+
+                </dd>
+
+              <% end %>
+
+            </dl>
+
+          </div>
+
+          <div class="col-lg-6">
+
+            <h6 class="small text-uppercase
+                       text-muted fw-bold mb-3">
+
+              Directory Classification
+
+            </h6>
+
+            <dl class="row mb-0">
+
+              <dt class="col-sm-5 text-muted">
+
+                Controller Type
+
+              </dt>
+
+              <dd class="col-sm-7">
+
+                <%= controller_type %>
+
+              </dd>
+
+              <dt class="col-sm-5 text-muted">
+
+                Global Catalog
+
+              </dt>
+
+              <dd class="col-sm-7">
+
+                <%= global_catalog_status %>
+
+              </dd>
+
+              <dt class="col-sm-5 text-muted">
+
+                Lifecycle Status
+
+              </dt>
+
+              <dd class="col-sm-7">
+
+                <span class="badge
+                             bg-<%= lifecycle_colour %>-subtle
+                             text-<%= lifecycle_colour %>-emphasis">
+
+                  <%= controller.status.presence || "Unknown" %>
+
+                </span>
+
+              </dd>
+
+              <dt class="col-sm-5 text-muted">
+
+                Discovery Status
+
+              </dt>
+
+              <dd class="col-sm-7">
+
+                <span class="badge
+                             bg-<%= discovery_colour %>-subtle
+                             text-<%= discovery_colour %>-emphasis">
+
+                  <%= controller.discovery_status.presence ||
+                      "Unknown" %>
+
+                </span>
+
+              </dd>
+
+              <dt class="col-sm-5 text-muted">
+
+                FSMO Roles
+
+              </dt>
+
+              <dd class="col-sm-7">
+
+                <%= pluralize(
+                      controller.fsmo_roles.size,
+                      "recorded role"
+                    ) %>
+
+              </dd>
+
+            </dl>
+
+          </div>
+
+        </div>
+
+        <hr class="my-3">
+
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3">
+
+          <small class="text-muted">
+
+            <i class="bi bi-info-circle me-1"
+               aria-hidden="true"></i>
+
+            Information sourced from the Enterprise
+            Directory Inventory.
+
+          </small>
+
+          <%= link_to directory_domain_controller_path(controller),
+                      class: "btn btn-outline-primary btn-sm" do %>
+
+            <i class="bi bi-box-arrow-up-right me-1"
+               aria-hidden="true"></i>
+
+            View Domain Controller
+
+          <% end %>
+
+        </div>
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+<% end %>

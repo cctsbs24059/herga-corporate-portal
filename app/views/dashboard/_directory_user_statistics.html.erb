@@ -1,0 +1,228 @@
+<% if @can_read_directory_users == true &&
+      @directory_user_statistics.is_a?(Hash) %>
+
+  <% statistics = @directory_user_statistics %>
+
+  <% metrics = [
+    [:total, "Total Directory Accounts", "bi-people", "primary"],
+    [:enabled, "Enabled Accounts", "bi-person-check", "success"],
+    [:disabled, "Disabled Accounts", "bi-person-x", "danger"],
+    [:unknown, "Unknown Account State", "bi-question-circle", "secondary"]
+  ] %>
+
+  <% total = statistics.fetch(:total) %>
+
+  <section id="dashboard-directory-user-statistics"
+           class="card border-0 shadow-sm mb-4"
+           aria-labelledby="directory-user-statistics-heading">
+
+    <div class="card-header bg-white py-3">
+
+      <div class="d-flex flex-wrap justify-content-between
+                  align-items-center gap-3">
+
+        <div>
+          <h5 class="fw-bold mb-1"
+              id="directory-user-statistics-heading">
+
+            <i class="bi bi-people me-2 text-primary"
+               aria-hidden="true"></i>
+
+            Enterprise Directory Users
+          </h5>
+
+          <p class="small text-muted mb-0">
+            Persistent multi-domain Active Directory inventory
+          </p>
+        </div>
+
+        <%= link_to "View Enterprise User Inventory",
+                    enterprise_directory_users_path,
+                    class: "btn btn-outline-primary btn-sm" %>
+
+      </div>
+
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3">
+
+        <% metrics.each do |key, label, icon, colour| %>
+
+          <div class="col-6 col-md-4 col-xl-3">
+
+            <div class="card border h-100">
+
+              <div class="card-body">
+
+                <div class="text-<%= colour %> mb-2">
+                  <i class="bi <%= icon %> fs-4"
+                     aria-hidden="true"></i>
+                </div>
+
+                <div class="fs-3 fw-bold text-<%= colour %>"
+                     data-directory-user-statistic="<%= key %>">
+
+                  <%= number_with_delimiter(
+                        statistics.fetch(key)
+                      ) %>
+
+                </div>
+
+                <div class="small text-muted">
+                  <%= label %>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <% if total.positive? %>
+
+        <% enabled_percentage =
+             statistics.fetch(:enabled) * 100.0 / total %>
+
+        <% disabled_percentage =
+             statistics.fetch(:disabled) * 100.0 / total %>
+
+        <% unknown_percentage =
+             statistics.fetch(:unknown) * 100.0 / total %>
+
+        <div class="border rounded p-3 mt-3">
+
+          <h6 class="fw-semibold mb-3">
+            Recorded Account State Distribution
+          </h6>
+
+          <div class="d-flex flex-wrap gap-3 small">
+
+            <span class="text-success">
+              <i class="bi bi-check-circle me-1"
+                 aria-hidden="true"></i>
+              Enabled:
+              <strong>
+                <%= number_to_percentage(
+                      enabled_percentage, precision: 1
+                    ) %>
+              </strong>
+            </span>
+
+            <span class="text-danger">
+              <i class="bi bi-x-circle me-1"
+                 aria-hidden="true"></i>
+              Disabled:
+              <strong>
+                <%= number_to_percentage(
+                      disabled_percentage, precision: 1
+                    ) %>
+              </strong>
+            </span>
+
+            <span class="text-secondary">
+              Unknown:
+              <strong>
+                <%= number_to_percentage(
+                      unknown_percentage, precision: 1
+                    ) %>
+              </strong>
+            </span>
+
+          </div>
+
+        </div>
+
+      <% else %>
+
+        <div class="alert alert-light border mt-3 mb-0"
+             id="dashboard-directory-user-empty-state">
+
+          <strong>No Directory User Records</strong>
+
+          <div class="small text-muted mt-1">
+            Inventory statistics will become available after
+            successful directory user discovery.
+          </div>
+
+        </div>
+
+      <% end %>
+
+      <div class="row g-3 mt-1">
+
+        <div class="col-md-6">
+
+          <div class="border rounded p-3 h-100">
+
+            <div class="small text-muted">
+              Registered Directory Domains
+            </div>
+
+            <div class="fs-4 fw-bold"
+                 data-directory-user-statistic="registered_domains">
+
+              <%= number_with_delimiter(
+                    statistics.fetch(:registered_domains)
+                  ) %>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+          <div class="border rounded p-3 h-100">
+
+            <div class="small text-muted">
+              Local Portal Authentication Accounts
+            </div>
+
+            <div class="fs-4 fw-bold"
+                 data-directory-user-statistic="portal_users">
+
+              <%= number_with_delimiter(
+                    statistics.fetch(:portal_users)
+                  ) %>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="alert alert-light border mt-3 mb-0">
+
+        <div class="small text-muted">
+
+          <i class="bi bi-info-circle me-1"
+             aria-hidden="true"></i>
+
+          Statistics reflect persisted directory observations,
+          including historical inventory records, rather than
+          live Active Directory totals.
+
+          An enabled directory account does not establish
+          effective logon eligibility or HERGA portal access.
+
+          Registered domains do not necessarily represent
+          complete discovery coverage.
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+<% end %>

@@ -1,0 +1,169 @@
+<% provide(:title, "Infrastructure Discovery") %>
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Infrastructure Discovery</h2>
+      <p class="text-muted mb-0">
+        Enterprise computer discovery and CMDB reconciliation
+      </p>
+    </div>
+
+    <%= link_to "Infrastructure Inventory",
+        infrastructure_assets_path,
+        class: "btn btn-outline-secondary" %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Pending", "secondary"],
+      ["Running", "primary"],
+      ["Successful", "success"],
+      ["Partial", "warning"],
+      ["Failed", "danger"],
+      ["Cancelled", "secondary"]
+    ].each do |status, colour| %>
+      <div class="col-6 col-lg-2">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="small text-muted"><%= status %></div>
+            <div class="fs-3 fw-bold text-<%= colour %>">
+              <%= @statistics.fetch(status, 0) %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if portal_can?(:directory_discover) && portal_can?(:infrastructure_manage) %>
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3">
+        <h5 class="fw-bold mb-0">Start Infrastructure Discovery</h5>
+      </div>
+
+      <div class="card-body">
+        <%= form_with url: infrastructure_discovery_runs_path,
+            method: :post, local: true do %>
+
+          <div class="row g-3 align-items-end">
+            <div class="col-lg-8">
+              <%= label_tag :discovery_domain, "Target Domain",
+                  class: "form-label" %>
+
+              <%= select_tag :directory_domain_id,
+                  options_for_select(
+                    @domains.select(&:discovery_ready?).map { |d| [d.dns_name, d.id] }
+                  ),
+                  id: "discovery_domain",
+                  include_blank: "Select a domain",
+                  required: true,
+                  class: "form-select" %>
+            </div>
+
+            <div class="col-lg-4">
+              <%= submit_tag "Start Background Discovery",
+                  class: "btn btn-primary w-100",
+                  data: { turbo_confirm: "Start read-only directory discovery and reconcile the CMDB?" } %>
+            </div>
+          </div>
+        <% end %>
+
+        <p class="small text-muted mt-3 mb-0">
+          Discovery reads Active Directory and updates the portal inventory.
+          It does not modify Active Directory computer accounts.
+        </p>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <%= form_with url: infrastructure_discovery_runs_path,
+          method: :get, local: true do %>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-5">
+            <%= label_tag :history_domain, "Domain", class: "form-label" %>
+            <%= select_tag :directory_domain_id,
+                options_for_select(
+                  [["All domains", ""]] +
+                  @domains.map { |d| [d.dns_name, d.id.to_s] },
+                  @domain_id
+                ), id: "history_domain", class: "form-select" %>
+          </div>
+
+          <div class="col-md-5">
+            <%= label_tag :status, "Execution Status", class: "form-label" %>
+            <%= select_tag :status,
+                options_for_select(
+                  [["All statuses", ""]] +
+                  %w[Pending Running Successful Partial Failed Cancelled].map { |s| [s, s] },
+                  @status
+                ), class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= submit_tag "Filter", class: "btn btn-outline-primary w-100" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+      <h5 class="fw-bold mb-0">Discovery Execution History</h5>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Run</th>
+            <th>Domain</th>
+            <th>Status</th>
+            <th>Trigger</th>
+            <th>Created</th>
+            <th>Updated</th>
+            <th>Unchanged</th>
+            <th>Registered</th>
+            <th></th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @runs.each do |run| %>
+            <tr>
+              <td>#<%= run.id %></td>
+              <td><%= run.directory_domain&.dns_name %></td>
+              <td><span class="badge bg-secondary"><%= run.status %></span></td>
+              <td><%= run.trigger_type %></td>
+              <td><%= run.objects_created %></td>
+              <td><%= run.objects_updated %></td>
+              <td><%= run.objects_unchanged %></td>
+              <td><%= l(run.created_at, format: :short) %></td>
+              <td>
+                <%= link_to "Details",
+                    infrastructure_discovery_run_path(run),
+                    class: "btn btn-sm btn-outline-primary" %>
+              </td>
+            </tr>
+          <% end %>
+
+          <% if @runs.empty? %>
+            <tr>
+              <td colspan="9" class="text-center text-muted py-4">
+                No infrastructure discovery executions found.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer bg-white">
+      <%= will_paginate @runs %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,93 @@
+<% content_for :title, "Enterprise Incident Register" %>
+
+<div class="container-fluid bg-light min-vh-100 p-4">
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold">Enterprise Incident Register</h2>
+      <p class="text-muted mb-0"><%= @total %> matching incidents</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <%= link_to "ITSM Centre", enterprise_itsm_path,
+          class: "btn btn-outline-secondary" %>
+
+      <% if portal_can?(:itsm_manage) %>
+        <%= link_to "Register Incident",
+            new_enterprise_itsm_incident_path,
+            class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <%= form_with url: enterprise_itsm_incidents_path,
+          method: :get, local: true do %>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-5">
+            <%= label_tag :q, "Search", class: "form-label" %>
+            <%= text_field_tag :q, @query,
+                class: "form-control",
+                placeholder: "Incident number or description",
+                maxlength: 200 %>
+          </div>
+
+          <div class="col-md-3">
+            <%= label_tag :status, "Status", class: "form-label" %>
+            <%= select_tag :status,
+                options_for_select(ItsmTicket::STATUSES, @status),
+                include_blank: "All statuses",
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= label_tag :priority, "Priority", class: "form-label" %>
+            <%= select_tag :priority,
+                options_for_select(ItsmTicket::PRIORITIES, @priority),
+                include_blank: "All priorities",
+                class: "form-select" %>
+          </div>
+
+          <div class="col-md-2">
+            <%= submit_tag "Search", class: "btn btn-primary w-100" %>
+          </div>
+        </div>
+
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <%= render "incident_table", incidents: @incidents %>
+
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="small text-muted">
+          Page <%= @page %> of <%= @pages %>
+        </span>
+
+        <div class="btn-group">
+          <% if @page > 1 %>
+            <%= link_to "Previous",
+                enterprise_itsm_incidents_path(
+                  q: @query, status: @status,
+                  priority: @priority, page: @page - 1
+                ),
+                class: "btn btn-outline-primary btn-sm" %>
+          <% end %>
+
+          <% if @page < @pages && @page < 10000 %>
+            <%= link_to "Next",
+                enterprise_itsm_incidents_path(
+                  q: @query, status: @status,
+                  priority: @priority, page: @page + 1
+                ),
+                class: "btn btn-outline-primary btn-sm" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

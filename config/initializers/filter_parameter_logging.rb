@@ -6,3 +6,17 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc
 ]
+
+
+# HERGA authentication and authenticated evidence protection.
+Rails.application.config.filter_parameters += [
+  :authorization,
+  :credential,
+  :signature,
+  :private_key,
+  :api_key,
+  :client_secret,
+  :access_token,
+  :refresh_token,
+  :raw_content
+]

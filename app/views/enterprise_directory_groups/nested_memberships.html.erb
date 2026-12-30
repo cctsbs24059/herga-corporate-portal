@@ -1,0 +1,112 @@
+<% content_for :title, "Transitive Group Memberships" %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold">Transitive Membership Analysis</h2>
+      <p class="text-muted">
+        <%= @group.sam_account_name %> |
+        <%= @group.directory_domain.dns_name %>
+      </p>
+    </div>
+
+    <%= link_to "Group profile", enterprise_directory_group_path(@group),
+        class: "btn btn-outline-primary" %>
+  </div>
+
+  <div class="alert alert-warning">
+    This analysis traverses persisted active membership relationships.
+    Reachable users include direct, primary and nested observations.
+    This is not an effective access or authorisation assessment.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% {
+      "Reachable nested groups" => @resolution.group_ids.size,
+      "Reachable users" => @resolution.user_ids.size,
+      "Unresolved relationships" => @resolution.unresolved_membership_ids.size,
+      "Cycle detected" => @resolution.cycle_detected ? "Yes" : "No",
+      "Traversal truncated" => @resolution.truncated ? "Yes" : "No"
+    }.each do |label, value| %>
+
+      <div class="col-6 col-lg">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <h4 class="fw-bold"><%= value %></h4>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @resolution.truncated %>
+    <div class="alert alert-danger">
+      Traversal limits were reached. Results are incomplete.
+    </div>
+  <% end %>
+
+  <% if @resolution.cycle_detected %>
+    <div class="alert alert-warning">
+      Circular group membership was detected.
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Reachable nested groups</div>
+
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr><th>Group</th><th>Domain</th><th>Category</th></tr>
+        </thead>
+
+        <tbody>
+          <% @nested_groups.each do |group| %>
+            <tr>
+              <td>
+                <%= link_to group.sam_account_name,
+                    enterprise_directory_group_path(group) %>
+              </td>
+              <td><%= group.directory_domain.dns_name %></td>
+              <td><%= group.group_category %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer">
+      <%= will_paginate @nested_groups, param_name: :group_page %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-bold">Reachable directory users</div>
+
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr><th>User account</th><th>Domain</th><th>Status</th></tr>
+        </thead>
+
+        <tbody>
+          <% @nested_users.each do |user| %>
+            <tr>
+              <td>
+                <%= link_to user.sam_account_name,
+                    enterprise_directory_user_path(user) %>
+              </td>
+              <td><%= user.directory_domain.dns_name %></td>
+              <td><%= user.status %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer">
+      <%= will_paginate @nested_users, param_name: :user_page %>
+    </div>
+  </div>
+</div>

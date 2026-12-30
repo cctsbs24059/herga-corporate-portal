@@ -1,0 +1,270 @@
+<% if @can_read_directory_users == true &&
+      @directory_user_domain_population.is_a?(Array) %>
+
+  <% population = @directory_user_domain_population %>
+
+  <section id="dashboard-directory-user-domain-population"
+           class="card border-0 shadow-sm mb-4"
+           aria-labelledby="directory-user-domain-heading">
+
+    <div class="card-header bg-white py-3">
+
+      <h5 class="fw-bold mb-1"
+          id="directory-user-domain-heading">
+
+        <i class="bi bi-diagram-3 me-2 text-primary"
+           aria-hidden="true"></i>
+
+        Enterprise Directory Domain Population
+      </h5>
+
+      <p class="small text-muted mb-0">
+        Recorded user account distribution across registered domains
+      </p>
+
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+          <div class="border rounded p-3 h-100">
+
+            <div class="small text-muted">
+              Registered Directory Domains
+            </div>
+
+            <div class="fs-3 fw-bold"
+                 data-domain-population-summary="domains">
+
+              <%= number_with_delimiter(population.size) %>
+
+            </div>
+
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="border rounded p-3 h-100">
+
+            <div class="small text-muted">
+              Total Directory Accounts
+            </div>
+
+            <div class="fs-3 fw-bold"
+                 data-domain-population-summary="accounts">
+
+              <%= number_with_delimiter(
+                    population.sum { |domain| domain.fetch(:total) }
+                  ) %>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <% if population.empty? %>
+
+        <div class="alert alert-light border mb-0"
+             id="dashboard-directory-domain-empty-state">
+
+          <strong>No Registered Directory Domains</strong>
+
+          <div class="small text-muted mt-1">
+            Domain population statistics will become available
+            after enterprise directory registration.
+          </div>
+
+        </div>
+
+      <% else %>
+
+        <div class="row g-3">
+
+          <% population.each do |domain| %>
+
+            <div class="col-12 col-xl-6">
+
+              <article class="card border h-100"
+                       data-directory-domain-id="<%= domain.fetch(:domain_id) %>">
+
+                <div class="card-body">
+
+                  <div class="d-flex justify-content-between
+                              align-items-start gap-3 mb-3">
+
+                    <div class="text-break">
+
+                      <h6 class="fw-bold mb-1"
+                          data-domain-field="name">
+
+                        <%= domain.fetch(:domain_name) %>
+
+                      </h6>
+
+                      <span class="badge bg-light text-dark border">
+                        <%= domain.fetch(:hierarchy_label) %>
+                      </span>
+
+                      <div class="small text-muted mt-1">
+                        Registered DNS hierarchy depth:
+                        <%= domain.fetch(:dns_depth) %>
+                      </div>
+
+                    </div>
+
+                    <div class="text-end">
+
+                      <div class="fs-3 fw-bold"
+                           data-domain-field="total">
+
+                        <%= number_with_delimiter(
+                              domain.fetch(:total)
+                            ) %>
+
+                      </div>
+
+                      <div class="small text-muted">
+                        Accounts
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                  <% states = [
+                    [:enabled, "Enabled", "success"],
+                    [:disabled, "Disabled", "danger"],
+                    [:unknown, "Unknown", "secondary"]
+                  ] %>
+
+                  <% if domain.fetch(:total).positive? %>
+
+                    <div class="progress mb-3"
+                         aria-label="Recorded account state distribution">
+
+                      <% states.each do |key, label, colour| %>
+
+                        <% value = domain.fetch(
+                             :"#{key}_percentage"
+                           ) %>
+
+                        <% if value.positive? %>
+
+                          <div class="progress-bar bg-<%= colour %>"
+                               role="progressbar"
+                               style="width: <%= value.round(6) %>%"
+                               aria-label="<%= label %>"
+                               aria-valuenow="<%= value.round(2) %>"
+                               aria-valuemin="0"
+                               aria-valuemax="100">
+                          </div>
+
+                        <% end %>
+
+                      <% end %>
+
+                    </div>
+
+                  <% else %>
+
+                    <div class="alert alert-light border py-2 small"
+                         data-domain-empty-state="true">
+
+                      No directory user records are currently
+                      stored for this domain.
+
+                    </div>
+
+                  <% end %>
+
+                  <div class="row g-2 text-center">
+
+                    <% states.each do |key, label, colour| %>
+
+                      <div class="col-4">
+
+                        <div class="border rounded p-2 h-100">
+
+                          <div class="small text-muted">
+                            <%= label %>
+                          </div>
+
+                          <div class="fw-bold text-<%= colour %>"
+                               data-domain-field="<%= key %>">
+
+                            <%= number_with_delimiter(
+                                  domain.fetch(key)
+                                ) %>
+
+                          </div>
+
+                          <div class="small text-muted"
+                               data-domain-percentage="<%= key %>">
+
+                            <%= number_to_percentage(
+                                  domain.fetch(:"#{key}_percentage"),
+                                  precision: 1
+                                ) %>
+
+                          </div>
+
+                        </div>
+
+                      </div>
+
+                    <% end %>
+
+                  </div>
+
+                </div>
+
+                <div class="card-footer bg-white">
+
+                  <%= link_to "View Domain Users",
+                              enterprise_directory_users_path(
+                                domain_id: domain.fetch(:domain_id)
+                              ),
+                              class: "btn btn-outline-primary btn-sm w-100" %>
+
+                </div>
+
+              </article>
+
+            </div>
+
+          <% end %>
+
+        </div>
+
+      <% end %>
+
+      <div class="alert alert-light border mt-3 mb-0">
+
+        <div class="small text-muted">
+
+          <i class="bi bi-info-circle me-1"
+             aria-hidden="true"></i>
+
+          Population figures reflect persisted directory user
+          records, including historical inventory records.
+
+          Zero recorded accounts do not establish that a domain
+          contains no Active Directory users.
+
+          DNS hierarchy labels describe registered DNS namespace
+          nesting, not independently verified directory trust
+          or parent-domain relationships.
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+<% end %>

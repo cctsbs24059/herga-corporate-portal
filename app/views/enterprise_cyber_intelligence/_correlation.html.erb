@@ -1,0 +1,103 @@
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white">
+    <strong>Enterprise Security Impact and Risk Correlation</strong>
+  </div>
+
+  <div class="card-body">
+    <div class="row">
+      <% [
+        ["Affected configuration items",
+          correlation[:affected_configuration_items]],
+        ["Incident-affected items",
+          correlation[:incident_affected_items]],
+        ["Affected active business services",
+          correlation[:active_affected_business_services]],
+        ["Correlated enterprise risks",
+          correlation[:distinct_correlated_risks]],
+        ["Current vulnerability exceptions",
+          correlation[:current_vulnerability_exceptions]],
+        ["Closed findings with passed verification",
+          correlation[:closed_findings_with_passed_verification]]
+      ].each do |label, value| %>
+        <%= render "metric", label: label, value: value %>
+      <% end %>
+    </div>
+
+    <h5>GRC Risk Traceability</h5>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-striped">
+        <tbody>
+          <tr>
+            <th>Direct vulnerability risk links</th>
+            <td><%= correlation[:direct_risk_count] %></td>
+          </tr>
+          <tr>
+            <th>Indirect CMDB risk associations</th>
+            <td><%= correlation[:indirect_ci_risk_count] %></td>
+          </tr>
+          <tr>
+            <th>Indirect business service risk associations</th>
+            <td><%= correlation[:indirect_service_risk_count] %></td>
+          </tr>
+          <tr>
+            <th>Distinct correlated risks</th>
+            <td><%= correlation[:distinct_correlated_risks] %></td>
+          </tr>
+          <tr>
+            <th>Closed findings without passed verification</th>
+            <td>
+              <%= correlation[:closed_findings_without_passed_verification] %>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h5>Active Business Service Exposure</h5>
+
+    <% if correlation[:service_details].empty? %>
+      <div class="alert alert-secondary">
+        No active business service exposure is currently
+        established through recorded direct dependencies.
+      </div>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-striped table-hover">
+          <thead>
+            <tr>
+              <th>Business Service</th>
+              <th>Criticality</th>
+              <th>Affected Items</th>
+              <th>Vulnerability</th>
+              <th>Patch</th>
+              <th>Incident</th>
+              <th>Compliance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% correlation[:service_details].each do |service| %>
+              <tr>
+                <td><%= service[:name] %></td>
+                <td><%= service[:criticality] %></td>
+                <td><%= service[:affected_items] %></td>
+                <td><%= service[:vulnerability_items] %></td>
+                <td><%= service[:patch_items] %></td>
+                <td><%= service[:incident_items] %></td>
+                <td><%= service[:compliance_items] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <div class="alert alert-info mb-0">
+      Direct and indirect risk associations may overlap.
+      Correlation does not establish risk acceptance,
+      confirmed service disruption or causation.
+      Only active business services and active direct
+      dependencies are included in this panel.
+    </div>
+  </div>
+</div>

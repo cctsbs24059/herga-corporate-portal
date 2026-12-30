@@ -1,0 +1,100 @@
+<div class="container-fluid py-4">
+  <div class="bg-dark text-white rounded p-4 mb-4">
+    <h1 class="h3">Configuration compliance assessment</h1>
+    <p class="mb-0">
+      <%= @run.cyber_security_baseline.name %> —
+      Assessment <%= @run.id %>
+    </p>
+  </div>
+
+  <%= link_to "Compliance dashboard",
+    enterprise_cyber_compliance_index_path,
+    class: "btn btn-outline-primary mb-4" %>
+
+  <div class="row g-3 mb-4">
+    <% CyberComplianceResult::STATUSES.each do |status| %>
+      <div class="col-md">
+        <div class="card h-100">
+          <div class="card-body">
+            <div><%= status.underscore.humanize %></div>
+            <div class="h3"><%= @distribution.fetch(status, 0) %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% @results.each do |result| %>
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between">
+        <strong><%= result.cyber_compliance_rule.title %></strong>
+        <span class="badge bg-secondary"><%= result.status %></span>
+      </div>
+
+      <div class="card-body">
+        <dl class="row">
+          <dt class="col-md-3">Configuration item</dt>
+          <dd class="col-md-9">
+            <%= result.cmdb_configuration_item&.name || "Unmapped" %>
+          </dd>
+
+          <dt class="col-md-3">Resource ID</dt>
+          <dd class="col-md-9">
+            <%= result.infrastructure_configuration_resource_id %>
+          </dd>
+
+          <dt class="col-md-3">Evidence timestamp</dt>
+          <dd class="col-md-9"><%= result.observed_at %></dd>
+
+          <dt class="col-md-3">Evaluation</dt>
+          <dd class="col-md-9"><%= result.rationale %></dd>
+        </dl>
+
+        <details class="mb-3">
+          <summary>Assessment evidence</summary>
+          <pre class="bg-light border rounded p-3 text-dark"><%= JSON.pretty_generate(result.evidence) %></pre>
+        </details>
+
+        <% registration = result.cyber_compliance_events.find {
+          |event| event.action == "FindingRegistered"
+        } %>
+
+        <% if registration %>
+          <%= link_to "View security finding",
+            enterprise_cybersecurity_path(registration.cyber_finding_id),
+            class: "btn btn-outline-primary" %>
+
+        <% elsif @can_manage && result.status == "NonCompliant" %>
+          <%= form_with url: operate_enterprise_cyber_compliance_index_path,
+              local: true do |f| %>
+
+            <%= f.hidden_field :operation, value: "register_finding" %>
+            <%= f.hidden_field :result_id, value: result.id %>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <%= f.label :owner_id, class: "form-label" %>
+                <%= f.collection_select :owner_id,
+                  @users, :id, :username,
+                  {}, class: "form-select" %>
+              </div>
+
+              <div class="col-md-6">
+                <%= f.label :due_at, class: "form-label" %>
+                <%= f.datetime_local_field :due_at,
+                  required: true, class: "form-control" %>
+              </div>
+
+              <div class="col-12">
+                <%= f.submit "Register security finding",
+                  class: "btn btn-warning" %>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%= will_paginate @results %>
+</div>

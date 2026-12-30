@@ -1,0 +1,8 @@
+<% content_for :title, "My Service Requests" %>
+<div class="container-fluid py-4">
+  <h2 class="fw-bold">My Service Requests</h2>
+  <%= render "navigation" %>
+  <%= render "register",
+      destination: my_service_requests_path,
+      management: false %>
+</div>

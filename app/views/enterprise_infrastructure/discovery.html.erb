@@ -1,0 +1,105 @@
+
+<% content_for :title, "Infrastructure Discovery History" %>
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+  <h2 class="fw-bold">Infrastructure Discovery History</h2>
+  <p class="text-muted">
+    Historical Windows, virtualisation and configuration discovery executions.
+  </p>
+
+  <%= render "navigation" %>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <%= form_with url: enterprise_infrastructure_discovery_path,
+          method: :get, local: true do %>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-5">
+            <%= label_tag :dataset, "Discovery Component", class: "form-label" %>
+            <%= select_tag :dataset,
+                options_for_select(
+                  [
+                    ["Windows Service Discovery", "services"],
+                    ["Virtualisation Discovery", "topology"],
+                    ["Enterprise Service Configuration", "configurations"]
+                  ], @dataset
+                ), class: "form-select" %>
+          </div>
+
+          <div class="col-md-4">
+            <%= label_tag :status, "Execution Status", class: "form-label" %>
+            <%= select_tag :status,
+                options_for_select(
+                  ["", "Successful", "Partial", "Failed", "Pending", "Running"],
+                  @status
+                ), class: "form-select" %>
+          </div>
+
+          <div class="col-md-3">
+            <%= submit_tag "Apply Filters", class: "btn btn-primary" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Run</th>
+            <th>Status</th>
+            <th>Targets</th>
+            <th>Successful</th>
+            <th>Partial</th>
+            <th>Failed</th>
+            <th>Unmatched / Quarantined</th>
+            <th>Completed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @runs.each do |run| %>
+            <tr>
+              <td>#<%= run.id %></td>
+              <td>
+                <span class="badge bg-<%= run.status == "Successful" ? "success" : run.status == "Failed" ? "danger" : "warning text-dark" %>">
+                  <%= run.status %>
+                </span>
+              </td>
+              <td><%= run.targets_total %></td>
+              <td><%= run.targets_successful %></td>
+              <td><%= run.targets_partial %></td>
+              <td><%= run.targets_failed %></td>
+              <td>
+                <%= run.respond_to?(:targets_quarantined) ?
+                    run.targets_quarantined : run.targets_unmatched %>
+              </td>
+              <td class="small"><%= run.completed_at || "Not completed" %></td>
+            </tr>
+          <% end %>
+
+          <% if @runs.empty? %>
+            <tr>
+              <td colspan="8" class="text-center text-muted py-5">
+                No matching discovery executions.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer bg-white">
+      <%= will_paginate @runs %>
+    </div>
+  </div>
+
+  <div class="alert alert-secondary mt-4">
+    Discovery execution history is read-only.
+    Partial executions may contain usable observations alongside
+    failed discovery components.
+    This interface does not launch remote collectors.
+  </div>
+</div>

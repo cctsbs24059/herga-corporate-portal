@@ -1,0 +1,95 @@
+<% verification = Cmdb::MicrosoftLifecycleVerification.new(
+     actor: current_user,
+     roles: current_portal_roles
+   ).call %>
+
+<section class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white">
+    <h5 class="mb-0">Microsoft Infrastructure Lifecycle Verification</h5>
+  </div>
+
+  <div class="card-body">
+    <div class="alert alert-info">
+      Current authenticated evidence and canonical source identity
+      are required before controlled lifecycle activation.
+      No automatic activation is performed.
+    </div>
+
+    <div class="row g-3 mb-4">
+      <% {
+        "Verified Scope" => verification.size,
+        "Eligible for Approval" => verification.count { |row| row[:eligible] },
+        "Blocked" => verification.count { |row| !row[:eligible] }
+      }.each do |label, value| %>
+        <div class="col-md-4">
+          <div class="border rounded p-3">
+            <div class="small text-muted"><%= label %></div>
+            <div class="h3 mb-0"><%= value %></div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Configuration Item</th>
+            <th>Lifecycle</th>
+            <th>Source Identity</th>
+            <th>Monitoring Evidence</th>
+            <th>Activation Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% verification.each do |row| %>
+            <tr>
+              <td>
+                <%= link_to row[:name],
+                    enterprise_cmdb_item_path(row[:configuration_item_id]) %>
+                <div class="small text-muted">
+                  CI #<%= row[:configuration_item_id] %>
+                </div>
+              </td>
+              <td><%= row[:lifecycle_status] %></td>
+              <td>
+                <%= row[:source_identities].count { |source| source[:verified] } %>
+                /
+                <%= row[:source_identities].size %>
+              </td>
+              <td>
+                <% row[:monitoring_evidence].each do |evidence| %>
+                  <div class="small">
+                    <strong><%= evidence[:platform] %>:</strong>
+                    <%= evidence[:reason] %>
+                  </div>
+                <% end %>
+              </td>
+              <td>
+                <% if row[:eligible] %>
+                  <span class="badge bg-success">
+                    Eligible for approval
+                  </span>
+                <% else %>
+                  <span class="badge bg-warning text-dark">
+                    Blocked
+                  </span>
+                  <% row[:blockers].each do |blocker| %>
+                    <div class="small text-muted"><%= blocker %></div>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small text-muted mb-0">
+      Controlled activation requires a fresh review digest,
+      explicit administrative confirmation and a recorded rationale.
+      Bulk execution is available through the governed administrative
+      task interface.
+    </p>
+  </div>
+</section>

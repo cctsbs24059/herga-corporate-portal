@@ -1,0 +1,42 @@
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Related ITSM Tickets</div>
+
+  <div class="card-body">
+    <% @ticket_links.each do |link| %>
+      <div class="border-bottom py-2">
+        <strong><%= link.itsm_ticket.ticket_number %></strong>
+        <%= link.itsm_ticket.short_description %>
+        <div class="small text-muted"><%= link.description %></div>
+      </div>
+    <% end %>
+
+    <% if @ticket_links.empty? %>
+      <p class="text-muted">No related tickets.</p>
+    <% end %>
+
+    <% if @change.status == "Draft" && portal_can?(:change_manage) %>
+      <%= form_with url: enterprise_change_path(@change),
+          method: :get, class: "input-group my-3" do |f| %>
+
+        <%= f.text_field :ticket_q, value: @ticket_query,
+            placeholder: "Search ticket number or description",
+            class: "form-control" %>
+
+        <%= f.submit "Search", class: "btn btn-outline-primary" %>
+      <% end %>
+
+      <% if @ticket_candidates.any? %>
+        <%= form_with url: operation_enterprise_change_path(@change, "link_ticket"),
+            method: :post do |f| %>
+
+          <%= f.collection_select :ticket_id, @ticket_candidates,
+              :id, :short_description, {},
+              class: "form-select mb-3" %>
+
+          <%= render "rationale", f: f %>
+          <%= f.submit "Link ITSM Ticket", class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

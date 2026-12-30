@@ -1,0 +1,9 @@
+<div class="mb-2">
+  <%= form.label :rationale, "Governance rationale", class: "form-label" %>
+  <%= form.text_area :rationale,
+                     required: true,
+                     minlength: 10,
+                     maxlength: 2000,
+                     rows: 2,
+                     class: "form-control" %>
+</div>

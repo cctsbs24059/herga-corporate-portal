@@ -1,0 +1,120 @@
+<% provide(:title, "CMDB Impact Analysis") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <h4>Enterprise Impact Analysis</h4>
+  <p>Assessment root: <%= link_to @item.name, enterprise_cmdb_item_path(@item) %></p>
+
+  <%= form_with url: enterprise_cmdb_impact_path(@item),
+      method: :get, local: true, class: "row g-3 mb-4" do %>
+
+    <div class="col-md-3">
+      <%= label_tag :depth, "Maximum traversal depth", class: "form-label" %>
+      <%= number_field_tag :depth, @depth,
+          min: 1, max: 10, class: "form-control" %>
+    </div>
+
+    <div class="col-md-5 align-self-end">
+      <div class="form-check">
+        <%= check_box_tag :include_candidates, "1",
+            @include_candidates, class: "form-check-input" %>
+        <%= label_tag :include_candidates,
+            "Include unapproved service associations",
+            class: "form-check-label" %>
+      </div>
+    </div>
+
+    <div class="col-auto align-self-end">
+      <%= submit_tag "Assess Impact", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-4">
+    <% {
+      "Potentially Affected CIs" => @impact[:potentially_affected_cis],
+      "Approved Service Exposures" => @impact[:approved_service_exposures].size,
+      "Candidate Service Exposures" => @impact[:candidate_service_exposures].size
+    }.each do |label, count| %>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted"><%= label %></div>
+            <div class="display-6"><%= count %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="alert alert-warning">
+    Potential dependency exposure is not confirmation of a service
+    outage. Redundancy, failover and actual availability require
+    independent operational evidence.
+    <% if @impact[:traversal_truncated] %>
+      Traversal node limit reached.
+    <% end %>
+  </div>
+
+  <% [
+    ["Approved Business Service Exposure", @impact[:approved_service_exposures]],
+    ["Unapproved Candidate Exposure", @impact[:candidate_service_exposures]]
+  ].each do |heading, exposures| %>
+    <div class="card mb-4">
+      <div class="card-header fw-semibold"><%= heading %></div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Business Service</th>
+              <th>Status</th>
+              <th>Criticality</th>
+              <th>Dependencies</th>
+              <th>Nearest Distance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% exposures.each do |exposure| %>
+              <tr>
+                <td>
+                  <%= link_to exposure[:name],
+                      enterprise_cmdb_service_path(exposure[:service_id]) %>
+                </td>
+                <td><%= cmdb_status_badge(exposure[:status]) %></td>
+                <td><%= cmdb_status_badge(exposure[:criticality]) %></td>
+                <td><%= exposure[:dependency_count] %></td>
+                <td><%= exposure[:nearest_dependency_distance] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card">
+    <div class="card-header fw-semibold">Potentially Affected Configuration Items</div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Configuration Item</th>
+            <th>Classification</th>
+            <th>Status</th>
+            <th>Criticality</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @affected_items.each do |item| %>
+            <tr>
+              <td><%= link_to item.name, enterprise_cmdb_item_path(item) %></td>
+              <td><%= item.cmdb_ci_type.name %></td>
+              <td><%= cmdb_status_badge(item.status) %></td>
+              <td><%= cmdb_status_badge(item.criticality) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

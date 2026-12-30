@@ -1,0 +1,189 @@
+<% run = @discovery_run %>
+
+<% metric_groups = [
+  {
+    heading: "Directory Discovery Results",
+    icon: "diagram-3",
+    id: "directory-discovery-result-metrics",
+    metrics: [
+      {
+        label: "Forests Discovered",
+        field: :forests_discovered,
+        icon: "diagram-3",
+        colour: "primary"
+      },
+      {
+        label: "Domains Discovered",
+        field: :domains_discovered,
+        icon: "globe",
+        colour: "primary"
+      },
+      {
+        label: "Controllers Discovered",
+        field: :domain_controllers_discovered,
+        icon: "server",
+        colour: "primary"
+      },
+      {
+        label: "Sites Discovered",
+        field: :sites_discovered,
+        icon: "geo-alt",
+        colour: "info"
+      },
+      {
+        label: "Trusts Discovered",
+        field: :trusts_discovered,
+        icon: "link-45deg",
+        colour: "info"
+      },
+      {
+        label: "Subnets Discovered",
+        field: :subnets_discovered,
+        icon: "hdd-network",
+        colour: "info"
+      }
+    ]
+  },
+  {
+    heading: "Inventory Reconciliation",
+    icon: "database-check",
+    id: "directory-discovery-reconciliation-metrics",
+    metrics: [
+      {
+        label: "Objects Created",
+        field: :objects_created,
+        icon: "plus-circle",
+        colour: "success"
+      },
+      {
+        label: "Objects Updated",
+        field: :objects_updated,
+        icon: "arrow-repeat",
+        colour: "primary"
+      },
+      {
+        label: "Objects Unchanged",
+        field: :objects_unchanged,
+        icon: "check2-circle",
+        colour: "secondary"
+      },
+      {
+        label: "Objects Failed",
+        field: :objects_failed,
+        icon: "x-circle",
+        colour: "danger"
+      }
+    ]
+  },
+  {
+    heading: "Execution Diagnostics",
+    icon: "activity",
+    id: "directory-discovery-diagnostic-metrics",
+    metrics: [
+      {
+        label: "Warnings",
+        field: :warning_count,
+        icon: "exclamation-triangle",
+        colour: "warning"
+      },
+      {
+        label: "Errors",
+        field: :error_count,
+        icon: "x-octagon",
+        colour: "danger"
+      }
+    ]
+  }
+] %>
+
+<div id="directory-discovery-execution-metrics">
+
+  <% metric_groups.each do |group| %>
+
+    <div class="card border-0 shadow-sm mb-4"
+         id="<%= group[:id] %>">
+
+      <div class="card-header bg-body py-3">
+
+        <h5 class="fw-bold mb-0">
+
+          <i class="bi bi-<%= group[:icon] %> text-primary me-2"></i>
+
+          <%= group[:heading] %>
+
+        </h5>
+
+      </div>
+
+      <div class="card-body">
+
+        <div class="row g-3">
+
+          <% group[:metrics].each do |metric| %>
+
+            <% value = run.public_send(metric[:field]) %>
+
+            <div class="col-12 col-sm-6 col-lg-4">
+
+              <div class="border rounded-3 p-3 h-100"
+                   data-execution-metric="<%= metric[:field] %>">
+
+                <div class="d-flex align-items-center
+                            justify-content-between gap-3">
+
+                  <div>
+
+                    <div class="small text-muted mb-1">
+
+                      <%= metric[:label] %>
+
+                    </div>
+
+                    <div class="fs-3 fw-bold"
+                         data-metric-value>
+
+                      <%= number_with_delimiter(value || 0) %>
+
+                    </div>
+
+                  </div>
+
+                  <div class="bg-<%= metric[:colour] %>
+                              bg-opacity-10 rounded-3 p-3">
+
+                    <i class="bi bi-<%= metric[:icon] %>
+                              text-<%= metric[:colour] %> fs-4"></i>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  <% end %>
+
+  <div class="alert alert-light border mb-4">
+
+    <i class="bi bi-info-circle text-primary me-1"></i>
+
+    <span class="small text-muted">
+
+      Counters represent recorded execution results.
+      A zero value does not establish that the corresponding
+      directory discovery capability was executed.
+
+    </span>
+
+  </div>
+
+</div>

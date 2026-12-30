@@ -1,0 +1,188 @@
+<% provide(:title, "Enterprise Operational Intelligence") %>
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Enterprise Operational Intelligence</h2>
+      <p class="text-muted mb-0">
+        HERGA.NET Enterprise Services
+      </p>
+    </div>
+
+    <%= link_to "Enterprise Monitoring",
+        enterprise_monitoring_path,
+        class: "btn btn-outline-primary" %>
+  </div>
+
+  <% freshness = @report.fetch(:evidence_freshness) %>
+  <% alerts = @report.fetch(:alert_correlation) %>
+  <% services = @report.fetch(:business_service_health) %>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Active monitoring scope", freshness[:eligible_targets]],
+      ["Current evidence", freshness[:current_targets]],
+      ["Stale evidence", freshness[:stale_targets]],
+      ["Missing evidence", freshness[:missing_targets]],
+      ["Actionable alerts", alerts[:actionable_alerts]],
+      ["Maintenance suppressed", alerts[:maintenance_suppressed_alerts]],
+      ["Active business services", services[:active_business_services]],
+      ["Escalation candidates", @report[:escalation_candidates].size]
+    ].each do |label, value| %>
+      <div class="col-md-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="text-muted small"><%= label %></div>
+            <div class="fs-3 fw-bold"><%= value %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="alert alert-info">
+    Monitoring evidence freshness:
+    <strong>
+      <%= freshness[:freshness_percentage].nil? ?
+          "Not assessed" :
+          "#{freshness[:freshness_percentage]}%" %>
+    </strong>.
+    Missing evidence is not evidence of healthy infrastructure.
+    Potential service impact is not a confirmed outage.
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Business Service Health</div>
+
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Business service</th>
+            <th>Dependency CIs</th>
+            <th>Covered CIs</th>
+            <th>Coverage</th>
+            <th>Health classification</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% services[:services].first(200).each do |service| %>
+            <tr>
+              <td><%= service[:business_service_name] %></td>
+              <td><%= service[:dependency_configuration_items] %></td>
+              <td><%= service[:covered_configuration_items] %></td>
+              <td>
+                <%= service[:coverage_percentage].nil? ?
+                    "N/A" :
+                    "#{service[:coverage_percentage]}%" %>
+              </td>
+              <td><%= service[:health_classification] %></td>
+            </tr>
+          <% end %>
+
+          <% if services[:services].empty? %>
+            <tr>
+              <td colspan="5" class="text-muted text-center py-4">
+                No active business services configured.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">
+      Operational Escalation Candidates
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Configuration item</th>
+            <th>Alerts</th>
+            <th>Severity</th>
+            <th>Linked ITSM tickets</th>
+            <th>Cyber findings</th>
+            <th>Patch exposures</th>
+            <th>GRC risks</th>
+            <th>Disposition</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @report[:escalation_candidates].first(200).each do |item| %>
+            <tr>
+              <td><%= item[:configuration_item_name] %></td>
+              <td><%= item[:alert_count] %></td>
+              <td><%= item[:severities].join(", ") %></td>
+              <td><%= item[:existing_itsm_ticket_ids].join(", ") %></td>
+              <td><%= item[:open_cyber_findings] %></td>
+              <td><%= item[:unverified_patch_exposures] %></td>
+              <td><%= item[:linked_grc_risk_ids].size %></td>
+              <td><%= item[:disposition] %></td>
+            </tr>
+          <% end %>
+
+          <% if @report[:escalation_candidates].empty? %>
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                No current escalation candidates.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">Monitoring Evidence</div>
+
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Configuration item</th>
+            <th>Monitoring profile</th>
+            <th>Type</th>
+            <th>Latest observation</th>
+            <th>Freshness</th>
+            <th>Health</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% freshness[:targets].first(200).each do |target| %>
+            <tr>
+              <td><%= target[:configuration_item_name] %></td>
+              <td><%= target[:profile_code] %></td>
+              <td><%= target[:monitoring_type] %></td>
+              <td><%= target[:observed_at] || "Not observed" %></td>
+              <td><%= target[:classification] %></td>
+              <td><%= target[:health_status] %></td>
+            </tr>
+          <% end %>
+
+          <% if freshness[:targets].empty? %>
+            <tr>
+              <td colspan="6" class="text-muted text-center py-4">
+                No monitoring targets configured.
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="small text-muted">
+    Display limited to 200 records per table.
+    Generated: <%= @report[:generated_at] %>.
+    Automatic incident creation is disabled.
+    Cross-domain associations do not establish causation.
+  </p>
+</div>

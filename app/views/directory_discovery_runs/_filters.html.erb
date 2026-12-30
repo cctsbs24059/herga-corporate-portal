@@ -1,0 +1,152 @@
+<div class="card border-0 shadow-sm mb-4"
+     id="directory-discovery-filters">
+
+  <div class="card-header bg-body py-3">
+
+    <h5 class="fw-bold mb-0">
+
+      <i class="bi bi-funnel text-primary me-2"></i>
+      Filter Discovery Executions
+
+    </h5>
+
+  </div>
+
+  <div class="card-body">
+
+    <%= form_with url: directory_discovery_runs_path,
+                  method: :get,
+                  local: true,
+                  id: "directory-discovery-filter-form" do |form| %>
+
+      <div class="row g-3">
+
+        <div class="col-12 col-xl-4">
+
+          <%= form.label :q,
+                         "Search executions",
+                         class: "form-label fw-semibold" %>
+
+          <div class="input-group">
+
+            <span class="input-group-text">
+
+              <i class="bi bi-search"></i>
+
+            </span>
+
+            <%= form.search_field :q,
+                                  value: @q,
+                                  maxlength: 200,
+                                  placeholder: "Execution ID, forest or domain",
+                                  class: "form-control" %>
+
+          </div>
+
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+
+          <%= form.label :forest_id,
+                         "Directory Forest",
+                         class: "form-label fw-semibold" %>
+
+          <%= form.select :forest_id,
+                          options_from_collection_for_select(
+                            @forests,
+                            :id,
+                            :name,
+                            @forest_id
+                          ),
+                          { include_blank: "All forests" },
+                          { class: "form-select" } %>
+
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+
+          <%= form.label :domain_id,
+                         "Directory Domain",
+                         class: "form-label fw-semibold" %>
+
+          <%= form.select :domain_id,
+                          options_from_collection_for_select(
+                            @domains,
+                            :id,
+                            :dns_name,
+                            @domain_id
+                          ),
+                          { include_blank: "All domains" },
+                          { class: "form-select" } %>
+
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+
+          <%= form.label :status,
+                         "Execution Status",
+                         class: "form-label fw-semibold" %>
+
+          <%= form.select :status,
+                          options_for_select(
+                            @statuses,
+                            @status
+                          ),
+                          { include_blank: "All statuses" },
+                          { class: "form-select" } %>
+
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+
+          <%= form.label :trigger_type,
+                         "Execution Trigger",
+                         class: "form-label fw-semibold" %>
+
+          <%= form.select :trigger_type,
+                          options_for_select(
+                            @trigger_types,
+                            @trigger_type
+                          ),
+                          { include_blank: "All triggers" },
+                          { class: "form-select" } %>
+
+        </div>
+
+        <div class="col-12 col-xl-6 d-flex
+                    flex-wrap align-items-end gap-2">
+
+          <%= form.button type: "submit",
+                          class: "btn btn-primary" do %>
+
+            <i class="bi bi-funnel-fill me-1"></i>
+            Apply Filters
+
+          <% end %>
+
+          <%= link_to directory_discovery_runs_path,
+                      class: "btn btn-outline-secondary" do %>
+
+            <i class="bi bi-x-circle me-1"></i>
+            Clear Filters
+
+          <% end %>
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <div class="card-footer bg-body small text-muted">
+
+    <i class="bi bi-info-circle me-1"></i>
+
+    Filters apply to the execution history.
+    Overview statistics remain enterprise-wide.
+
+  </div>
+
+</div>

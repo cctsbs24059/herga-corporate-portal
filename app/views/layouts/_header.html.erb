@@ -1,0 +1,676 @@
+<%# ============================================================ %>
+<%# HERGA CORPORATE PORTAL                                      %>
+<%# Role-Aware Corporate Navigation - Bootstrap 5               %>
+<%# Active Directory RBAC                                       %>
+<%# ============================================================ %>
+
+<% directory_access = user_signed_in? && portal_can?(:directory_read) %>
+<% directory_management = directory_access && portal_can?(:directory_manage) %>
+<% directory_user_access = directory_access && portal_admin? %>
+
+<% infrastructure_access = user_signed_in? && portal_can?(:infrastructure_read) %>
+<% infrastructure_management = user_signed_in? && portal_can?(:infrastructure_manage) %>
+<% governance_access = user_signed_in? && portal_can?(:governance_read) %>
+<% governance_management = user_signed_in? && portal_can?(:governance_manage) %>
+<% governance_evidence = user_signed_in? && portal_can?(:governance_evidence_read) %>
+<% application_management = user_signed_in? && portal_can?(:portal_applications_manage) %>
+
+<% role_labels = {
+  portal_admin: "Portal Administrator",
+  infrastructure_admin: "Infrastructure Administrator",
+  security_admin: "Security Administrator",
+  auditor: "Auditor",
+  employee: "Employee"
+} %>
+
+<% assigned_roles = user_signed_in? ? Array(current_portal_roles) : [] %>
+<% assigned_role_labels = assigned_roles.filter_map { |role| role_labels[role] } %>
+
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm herga-header"
+     aria-label="Portal navigation">
+
+  <div class="container-fluid">
+
+    <%# CORPORATE BRAND %>
+
+    <%= link_to root_path,
+                class: "navbar-brand" do %>
+      <i class="bi bi-buildings" aria-hidden="true"></i>
+      <span>
+        HERGA CORPORATE
+        <% if user_signed_in? %>
+          <span class="hg-caption">HERGA.NET Enterprise Services</span>
+        <% end %>
+      </span>
+    <% end %>
+
+    <%# MOBILE NAVIGATION %>
+
+    <button class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#hergaNavbar"
+            aria-controls="hergaNavbar"
+            aria-expanded="false"
+            aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="hergaNavbar">
+
+      <ul class="navbar-nav">
+
+        <%# DASHBOARD %>
+
+        <li class="nav-item">
+          <%= link_to root_path, class: "nav-link",
+                aria: { current: ("page" if controller_name == "dashboard") } do %>
+            <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>
+            Dashboard
+          <% end %>
+        </li>
+
+        <%# CORPORATE APPLICATIONS %>
+
+        <% if user_signed_in? && portal_can?(:portal_read) %>
+          <li class="nav-item">
+            <%= link_to portal_applications_path,
+                        class: "nav-link",
+                aria: { current: ("page" if current_page?(portal_applications_path)) } do %>
+              <i class="bi bi-grid me-1" aria-hidden="true"></i>
+              Applications
+            <% end %>
+          </li>
+        <% end %>
+
+        <%# ENTERPRISE DIRECTORY %>
+
+        <% if directory_access %>
+          <li class="nav-item dropdown">
+
+            <a class="nav-link dropdown-toggle"
+               href="#"
+               id="enterpriseDirectoryDropdown"
+               role="button"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <i class="bi bi-diagram-3 me-1"
+                 aria-hidden="true"></i>
+              Directory
+            </a>
+
+            <ul class="dropdown-menu"
+                aria-labelledby="enterpriseDirectoryDropdown">
+
+              <li>
+                <h6 class="dropdown-header">
+                  Enterprise Directory
+                </h6>
+              </li>
+
+              <li>
+                <%= link_to directory_forests_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-diagram-3 me-2"
+                     aria-hidden="true"></i>
+                  Active Directory Forests
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to directory_domains_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-globe me-2"
+                     aria-hidden="true"></i>
+                  Active Directory Domains
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to directory_domain_controllers_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-server me-2"
+                     aria-hidden="true"></i>
+                  Domain Controller Inventory
+                <% end %>
+              </li>
+
+              <%# Stage 5e.9d - Active Directory Trust Inventory %>
+
+              <li>
+                <%= link_to directory_trusts_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-link-45deg me-2"
+                     aria-hidden="true"></i>
+                  Active Directory Trusts
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to directory_discovery_runs_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-clock-history me-2"
+                     aria-hidden="true"></i>
+                  Directory Discovery History
+                <% end %>
+              </li>
+
+              <% if directory_user_access %>
+
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <h6 class="dropdown-header">
+                    User Directory Management
+                  </h6>
+                </li>
+
+                <li>
+                  <%= link_to enterprise_directory_users_path,
+                              class: "dropdown-item",
+                              data: {
+                                directory_user_navigation: "inventory"
+                              } do %>
+                    <i class="bi bi-people me-2"
+                       aria-hidden="true"></i>
+                    Enterprise Directory Users
+                  <% end %>
+                </li>
+
+                <li>
+                  <%= link_to enterprise_directory_user_discovery_history_path,
+                              class: "dropdown-item",
+                              data: {
+                                directory_user_navigation: "discovery"
+                              } do %>
+                    <i class="bi bi-activity me-2"
+                       aria-hidden="true"></i>
+                    User Discovery Operations
+                  <% end %>
+                </li>
+
+              <% end %>
+
+              <%# Stage 5g WP4B - Enterprise group navigation %>
+              <% if directory_user_access %>
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <h6 class="dropdown-header">
+                    Group Directory Management
+                  </h6>
+                </li>
+
+                <li>
+                  <%= link_to enterprise_directory_groups_path,
+                      class: "dropdown-item" do %>
+                    <i class="bi bi-people-fill me-2" aria-hidden="true"></i>
+                    Enterprise Directory Groups
+                  <% end %>
+                </li>
+
+                <li>
+                  <%= link_to enterprise_directory_group_discovery_history_path,
+                      class: "dropdown-item" do %>
+                    <i class="bi bi-activity me-2" aria-hidden="true"></i>
+                    Group Discovery Operations
+                  <% end %>
+                </li>
+              <% end %>
+
+              <% if directory_management %>
+
+
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <h6 class="dropdown-header">
+                    Directory Configuration
+                  </h6>
+                </li>
+
+                <li>
+                  <%= link_to new_directory_forest_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-plus-circle me-2"
+                       aria-hidden="true"></i>
+                    Register Forest
+                  <% end %>
+                </li>
+
+                <li>
+                  <%= link_to new_directory_domain_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-plus-circle me-2"
+                       aria-hidden="true"></i>
+                    Register Domain
+                  <% end %>
+                </li>
+
+              <% end %>
+
+            </ul>
+
+          </li>
+        <% end %>
+
+        <%# INFRASTRUCTURE %>
+
+        <% if infrastructure_access %>
+          <li class="nav-item dropdown">
+
+            <a class="nav-link dropdown-toggle"
+               href="#"
+               id="infrastructureDropdown"
+               role="button"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <i class="bi bi-hdd-network me-1" aria-hidden="true"></i>
+              Infrastructure
+            </a>
+
+            <ul class="dropdown-menu"
+                aria-labelledby="infrastructureDropdown">
+
+              <li>
+                <%= link_to infrastructure_monitoring_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-activity me-2"></i>
+                  Monitoring Dashboard
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_assets_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-hdd-network me-2"></i>
+                  Asset Inventory
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_incidents_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-exclamation-triangle me-2"></i>
+                  Incident Register
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_availability_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-bar-chart-line me-2"></i>
+                  Availability
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_availability_alerts_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-bell me-2"></i>
+                  Availability Alerts
+                <% end %>
+              </li>
+
+              <li><hr class="dropdown-divider"></li>
+
+              <li>
+                <%= link_to infrastructure_operational_reports_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-file-earmark-text me-2"></i>
+                  Operational Reports
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_analytics_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-graph-up me-2"></i>
+                  Infrastructure Analytics
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_executive_dashboard_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-speedometer me-2"></i>
+                  Executive Dashboard
+                <% end %>
+              </li>
+
+              <% if infrastructure_management %>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <%= link_to new_infrastructure_asset_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Register Asset
+                  <% end %>
+                </li>
+              <% end %>
+
+            </ul>
+          </li>
+        <% end %>
+
+
+        <%# Stage 7 WP2B - Enterprise Management %>
+
+        <% if infrastructure_access %>
+          <li class="nav-item">
+            <%= link_to enterprise_cmdb_path, class: "nav-link",
+                aria: { current: ("page" if current_page?(enterprise_cmdb_path)) } do %>
+              <i class="bi bi-database me-1" aria-hidden="true"></i>
+              CMDB
+            <% end %>
+          </li>
+        <% end %>
+
+
+        <% if user_signed_in? && portal_can?(:portal_read) %>
+          <li class="nav-item">
+            <%= link_to service_portal_path, class: "nav-link",
+                aria: { current: ("page" if current_page?(service_portal_path)) } do %>
+              <i class="bi bi-life-preserver me-1" aria-hidden="true"></i>
+              Service Portal
+            <% end %>
+          </li>
+        <% end %>
+
+        <% if user_signed_in? && portal_can?(:itsm_read) %>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle"
+               href="#"
+               role="button"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <i class="bi bi-headset me-1" aria-hidden="true"></i>
+              ITSM
+            </a>
+
+            <ul class="dropdown-menu">
+              <li>
+                <%= link_to "ITSM Management Centre",
+                    enterprise_itsm_path,
+                    class: "dropdown-item" %>
+              </li>
+
+              <li>
+
+                <%= link_to "Enterprise Service Requests",
+                    enterprise_service_requests_path,
+                    class: "dropdown-item" %>
+              </li>
+
+              <% if portal_can?(:itsm_manage) %>
+                <li>
+                  <%= link_to "Service Catalogue Administration",
+                      service_catalogue_admin_path,
+                      class: "dropdown-item" %>
+                </li>
+              <% end %>
+
+              <li>
+                <%= link_to "Enterprise Incident Register",
+                    enterprise_itsm_incidents_path,
+                    class: "dropdown-item" %>
+              </li>
+
+              <% if portal_can?(:itsm_manage) %>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <%= link_to "Register Incident",
+                      new_enterprise_itsm_incident_path,
+                      class: "dropdown-item" %>
+                </li>
+              <% end %>
+            </ul>
+          </li>
+        <% end %>
+
+        <%# GOVERNANCE %>
+
+        <% if governance_access %>
+          <li class="nav-item dropdown">
+
+            <a class="nav-link dropdown-toggle"
+               href="#"
+               id="governanceDropdown"
+               role="button"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+              Governance
+            </a>
+
+            <ul class="dropdown-menu"
+                aria-labelledby="governanceDropdown">
+
+              <li>
+                <%= link_to infrastructure_notifications_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-bell me-2"></i>
+                  Notification Centre
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_notification_analytics_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-graph-up me-2"></i>
+                  Notification Analytics
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_notification_reports_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-file-earmark-bar-graph me-2"></i>
+                  Notification Reports
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_notification_operations_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-gear me-2"></i>
+                  Notification Operations
+                <% end %>
+              </li>
+
+              <li><hr class="dropdown-divider"></li>
+
+              <li>
+                <%= link_to infrastructure_notification_retention_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-archive me-2"></i>
+                  Retention Overview
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_notification_retention_policies_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-journal-check me-2"></i>
+                  Retention Policies
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_notification_legal_holds_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-lock me-2"></i>
+                  Legal Holds
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_notification_governance_security_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-shield-lock me-2"></i>
+                  Governance Security
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to infrastructure_notification_governance_compliance_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-clipboard-check me-2"></i>
+                  Compliance Dashboard
+                <% end %>
+              </li>
+
+              <% if governance_evidence %>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <%= link_to infrastructure_notification_governance_evidence_bundle_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-download me-2"></i>
+                    Download Evidence Bundle
+                  <% end %>
+                </li>
+              <% end %>
+
+              <% if governance_management %>
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <%= link_to new_infrastructure_notification_retention_policy_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Create Retention Policy
+                  <% end %>
+                </li>
+
+                <li>
+                  <%= link_to new_infrastructure_notification_legal_hold_path,
+                              class: "dropdown-item" do %>
+                    <i class="bi bi-lock-fill me-2"></i>
+                    Register Legal Hold
+                  <% end %>
+                </li>
+              <% end %>
+
+            </ul>
+          </li>
+        <% end %>
+
+        <%# APPLICATION ADMINISTRATION %>
+
+        <% if application_management %>
+          <li class="nav-item dropdown">
+
+            <a class="nav-link dropdown-toggle"
+               href="#"
+               id="administrationDropdown"
+               role="button"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <i class="bi bi-sliders me-1" aria-hidden="true"></i>
+              Administration
+            </a>
+
+            <ul class="dropdown-menu"
+                aria-labelledby="administrationDropdown">
+
+              <li>
+                <%= link_to admin_portal_applications_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-grid-3x3-gap me-2"></i>
+                  Manage Applications
+                <% end %>
+              </li>
+
+              <li>
+                <%= link_to new_admin_portal_application_path,
+                            class: "dropdown-item" do %>
+                  <i class="bi bi-plus-circle me-2"></i>
+                  Add Application
+                <% end %>
+              </li>
+
+            </ul>
+          </li>
+        <% end %>
+
+      </ul>
+
+      <%# AUTHENTICATED USER ACCOUNT %>
+
+      <% if user_signed_in? %>
+
+        <div class="hg-profile">
+
+          <div class="dropdown">
+
+            <button class="btn dropdown-toggle"
+                    type="button"
+                    id="hergaUserDropdown"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+
+              <i class="bi bi-person-fill hg-avatar" aria-hidden="true"></i>
+
+              <span class="hg-identity">
+                <span class="hg-name">
+                  <%= current_user.username.presence || "Authenticated User" %>
+                </span>
+
+                <span class="hg-role">
+                  <%= assigned_role_labels.presence&.join(", ") || "HERGA.NET" %>
+                </span>
+
+              </span>
+
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end"
+                aria-labelledby="hergaUserDropdown">
+
+              <li class="dropdown-header">
+                <div class="fw-semibold hg-full-name">
+                  <%= current_user.username.presence || "Authenticated User" %>
+                </div>
+                <div class="small text-muted">HERGA.NET</div>
+              </li>
+
+              <li><hr class="dropdown-divider"></li>
+
+              <li>
+                <span class="dropdown-item-text small text-muted">
+                  <i class="bi bi-shield-check me-2"></i>
+                  <%= assigned_role_labels.presence&.join(", ") ||
+                      "Directory Access Unverified" %>
+                </span>
+              </li>
+
+              <li><hr class="dropdown-divider"></li>
+
+              <li>
+                <%= button_to destroy_user_session_path,
+                              method: :delete,
+                              class: "dropdown-item text-danger",
+                              form: { class: "m-0" } do %>
+                  <i class="bi bi-box-arrow-right me-2"></i>
+                  Sign Out
+                <% end %>
+              </li>
+
+            </ul>
+
+          </div>
+        </div>
+
+      <% else %>
+
+        <%= link_to new_user_session_path,
+                    class: "btn btn-outline-light btn-sm" do %>
+          <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>
+          Sign In
+        <% end %>
+
+      <% end %>
+
+    </div>
+  </div>
+</nav>

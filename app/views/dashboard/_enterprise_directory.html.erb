@@ -1,0 +1,30 @@
+<section class="card border-0 shadow-sm mb-4" aria-label="Enterprise Directory Services">
+  <div class="card-header bg-white py-3">
+    <h5 class="fw-bold mb-1"><i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>Enterprise Directory Services</h5>
+    <p class="small text-muted mb-0">Registered directory inventory — not live Active Directory totals.</p>
+  </div>
+  <div class="card-body p-4">
+    <div class="row g-3">
+      <% @directory_statistics.each do |label, count| %>
+        <div class="col-6 col-md-4 col-xl-3">
+          <div class="border rounded p-3 h-100">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-3 fw-bold"><%= number_with_delimiter(count) %></div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    <div class="border-top mt-4 pt-3">
+      <h6 class="fw-bold">Directory discovery</h6>
+      <p class="small mb-2">Enabled forests: <strong><%= @directory_enabled_forests %></strong> · Enabled domains: <strong><%= @directory_enabled_domains %></strong></p>
+      <% DirectoryForest::DISCOVERY_STATUSES.each do |status| %>
+        <span class="badge bg-light text-dark border me-1 mb-1"><%= status %>: <%= @directory_discovery_statuses.fetch(status, 0) %></span>
+      <% end %>
+      <p class="small text-muted mt-2">Discovery statuses refer to registered forests. Zero inventory counts do not establish absence in Active Directory.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <%= link_to "Browse forests", directory_forests_path, class: "btn btn-outline-primary" %>
+      <%= link_to "Browse domains", directory_domains_path, class: "btn btn-outline-primary" %>
+    </div>
+  </div>
+</section>

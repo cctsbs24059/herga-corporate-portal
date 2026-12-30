@@ -1,0 +1,109 @@
+<% if @can_read_directory_users == true &&
+      @directory_user_lifecycle_statistics.is_a?(Hash) %>
+
+  <% statistics = @directory_user_lifecycle_statistics %>
+
+  <% metrics = [
+    [:active, "Active", "success"],
+    [:missing, "Missing", "warning"],
+    [:retired, "Retired", "secondary"]
+  ] %>
+
+  <section id="dashboard-directory-user-lifecycle"
+           class="card border-0 shadow-sm mb-4"
+           aria-labelledby="directory-user-lifecycle-heading">
+
+    <div class="card-header bg-white py-3">
+
+      <h5 class="fw-bold mb-1"
+          id="directory-user-lifecycle-heading">
+
+        <i class="bi bi-clock-history text-primary me-2"
+           aria-hidden="true"></i>
+
+        Directory User Inventory Lifecycle
+      </h5>
+
+      <p class="small text-muted mb-0">
+        Lifecycle classification of persistent directory records
+      </p>
+
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3">
+
+        <% metrics.each do |key, label, colour| %>
+
+          <div class="col-md-4">
+
+            <article class="card border h-100"
+                     data-directory-lifecycle="<%= key %>">
+
+              <div class="card-body">
+
+                <span class="badge bg-<%= colour %>
+                             <%= "text-dark" if colour == "warning" %>">
+
+                  <%= label %>
+
+                </span>
+
+                <div class="fs-3 fw-bold mt-2"
+                     data-lifecycle-count="true">
+
+                  <%= number_with_delimiter(
+                        statistics.fetch(key)
+                      ) %>
+
+                </div>
+
+                <div class="small text-muted">
+                  Directory inventory records
+                </div>
+
+              </div>
+
+              <div class="card-footer bg-white">
+
+                <%= link_to "View #{label} Records",
+                            enterprise_directory_users_path(
+                              status: label
+                            ),
+                            class: "btn btn-outline-secondary btn-sm w-100" %>
+
+              </div>
+
+            </article>
+
+          </div>
+
+        <% end %>
+
+      </div>
+
+      <div class="alert alert-light border mt-3 mb-0">
+
+        <div class="small text-muted">
+
+          <strong>Inventory lifecycle is not account security state.</strong>
+
+          An Active inventory record may represent a disabled
+          Active Directory account.
+
+          Zero Missing records do not establish complete
+          directory discovery coverage.
+
+          Missing-record classification requires an independently
+          verified discovery population.
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+<% end %>

@@ -1,0 +1,258 @@
+<% estate = EnterpriseMonitoring::EstateAnalytics.new.call %>
+<% summary = estate.fetch(:summary) %>
+
+<section class="container-fluid my-4" id="enterprise-estate-analytics">
+
+  <div class="border-bottom pb-3 mb-4">
+    <h3 class="mb-1">Enterprise Infrastructure Analytics</h3>
+    <p class="text-muted mb-0">
+      Authenticated Windows and Hyper-V operational evidence.
+    </p>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ["Windows targets", summary[:windows_targets]],
+      ["Hyper-V hosts", summary[:hyperv_targets]],
+      ["VM instances observed", summary[:vm_instances]],
+      ["Current Microsoft targets", summary[:current_targets]],
+      ["Unique observed VM IDs", summary[:unique_observed_vm_ids]],
+      ["Current critical volumes", summary[:current_critical_volumes]]
+    ].each do |label, value| %>
+      <div class="col-md-4 col-lg-2">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="small text-muted"><%= label %></div>
+            <div class="fs-3 fw-bold"><%= value %></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if summary[:current_targets] < summary[:microsoft_targets] %>
+    <div class="alert alert-warning">
+      Some Microsoft monitoring targets lack current evidence.
+      Historical measurements must not be interpreted as current health.
+    </div>
+  <% end %>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">Windows Server Resources</div>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Server</th>
+            <th>CPU</th>
+            <th>Memory</th>
+            <th>Uptime</th>
+            <th>Evidence</th>
+            <th>Observed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% estate[:windows].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td>
+                <%= row[:cpu].nil? ? "Unknown" :
+                  number_to_percentage(row[:cpu], precision: 1) %>
+              </td>
+              <td>
+                <%= row[:memory].nil? ? "Unknown" :
+                  number_to_percentage(row[:memory], precision: 1) %>
+              </td>
+              <td>
+                <%= row[:uptime].nil? ? "Unknown" :
+                  "#{(row[:uptime] / 86_400).round(1)} days" %>
+              </td>
+              <td><%= row[:freshness] %></td>
+              <td><%= row[:observed_at]&.utc || "No evidence" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">Storage Capacity Management</div>
+    <div class="card-body">
+      <p class="small text-muted">
+        Display thresholds: warning 85%, critical 95%.
+        These are analytical thresholds, not approved alert policies.
+      </p>
+      <% estate[:storage].each do |row| %>
+        <% colour = case row[:severity]
+           when "Critical" then "danger"
+           when "Warning" then "warning"
+           when "Normal" then "success"
+           else "secondary"
+           end %>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between">
+            <span>
+              <%= row[:name] %> — <%= row[:volume] %>
+            </span>
+            <strong>
+              <%= number_to_percentage(row[:utilisation], precision: 2) %>
+            </strong>
+          </div>
+
+          <div class="progress my-1">
+            <div class="progress-bar bg-<%= colour %>"
+                 role="progressbar"
+                 aria-label="Disk utilisation"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="<%= row[:utilisation] %>"
+                 style="width: <%= row[:utilisation].clamp(0, 100) %>%">
+            </div>
+          </div>
+
+          <div class="small text-muted">
+            <%= row[:severity] %> |
+            Evidence: <%= row[:freshness] %> |
+            Free:
+            <%= row[:free_bytes].nil? ? "Unknown" :
+              number_to_human_size(row[:free_bytes]) %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">Hyper-V Enterprise Estate</div>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Hyper-V host</th>
+            <th>Reported VMs</th>
+            <th>Observed instances</th>
+            <th>Running</th>
+            <th>Not running</th>
+            <th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% estate[:hyperv].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:reported_vm_count]&.to_i || "Unknown" %></td>
+              <td><%= row[:observed_vm_count] %></td>
+              <td><%= row[:running_vm_count] %></td>
+              <td><%= row[:not_running_vm_count] %></td>
+              <td><%= row[:freshness] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-body border-top">
+      <h6>Cross-host VM identity reconciliation</h6>
+
+      <% if estate[:duplicate_vm_identities].empty? %>
+        <p class="text-muted mb-0">
+          No duplicate observed VM identifiers detected.
+        </p>
+      <% else %>
+        <div class="alert alert-info">
+          Shared VM identifiers may represent replicas or migrated
+          workloads. Further topology reconciliation is required.
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>VM identifier</th>
+                <th>Observed hosts</th>
+                <th>Instances</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% estate[:duplicate_vm_identities].each do |row| %>
+                <tr>
+                  <td class="text-break"><%= row[:vm_id] %></td>
+                  <td><%= row[:hosts].join(", ") %></td>
+                  <td><%= row[:instance_count] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">Microsoft Enterprise Services</div>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Server</th>
+            <th>Service</th>
+            <th>Last observed state</th>
+            <th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% estate[:services].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:service] %></td>
+              <td><%= row[:running] ? "Running" : "Not running" %></td>
+              <td><%= row[:freshness] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer small text-muted">
+      A non-running service does not establish a service failure.
+      Expected service states require separate governance.
+    </div>
+  </div>
+
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header fw-bold">Performance History Readiness</div>
+    <div class="table-responsive">
+      <table class="table table-striped mb-0">
+        <thead>
+          <tr>
+            <th>Monitoring target</th>
+            <th>Platform</th>
+            <th>Collection executions</th>
+            <th>Historical readiness</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% estate[:history].each do |row| %>
+            <tr>
+              <td><%= row[:name] %></td>
+              <td><%= row[:platform] %></td>
+              <td><%= row[:execution_count] %></td>
+              <td>
+                <%= row[:execution_count] < 2 ?
+                  "Insufficient observations" :
+                  "Multiple executions available" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="small text-muted">
+    Analytics generated: <%= estate[:generated_at].utc %>.
+    Read-only operational analysis.
+  </div>
+
+</section>

@@ -1,0 +1,36 @@
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold">Assignment History</div>
+  <div class="card-body table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Group</th>
+          <th>Technician</th>
+          <th>Assigned by</th>
+          <th>Started</th>
+          <th>Ended</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% @assignments.each do |assignment| %>
+          <tr>
+            <td><%= assignment.itsm_assignment_group.name %></td>
+            <td><%= assignment.assigned_to&.username || "Group only" %></td>
+            <td><%= assignment.assigned_by.username %></td>
+            <td><%= itsm_time(assignment.assigned_at) %></td>
+            <td><%= itsm_time(assignment.ended_at) %></td>
+            <td><%= assignment.reason %></td>
+          </tr>
+        <% end %>
+
+        <% if @assignments.empty? %>
+          <tr>
+            <td colspan="6" class="text-muted">No assignments recorded.</td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

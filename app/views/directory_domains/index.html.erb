@@ -1,0 +1,731 @@
+<% content_for :title, "Enterprise Directory Domains" %>
+
+<% status_colours = {
+  "Active" => "success",
+  "Inactive" => "secondary",
+  "Retired" => "dark",
+  "Unconfirmed" => "warning"
+} %>
+
+<% discovery_colours = {
+  "Pending" => "secondary",
+  "Running" => "primary",
+  "Successful" => "success",
+  "Partial" => "warning",
+  "Failed" => "danger"
+} %>
+
+<div class="container-fluid py-4">
+
+  <!-- Page heading -->
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+
+    <div>
+
+      <h2 class="fw-bold mb-1">
+        <i class="bi bi-globe2 text-primary me-2"></i>
+        Enterprise Directory Domains
+      </h2>
+
+      <p class="text-muted mb-0">
+        Centralised management and visibility of registered
+        Active Directory domains across the HERGA enterprise.
+      </p>
+
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <% if @can_manage_directory %>
+        <%= link_to "Register Domain", new_directory_domain_path, class: "btn btn-primary" %>
+      <% end %>
+
+      <%= link_to directory_forests_path,
+                  class: "btn btn-outline-primary" do %>
+
+        <i class="bi bi-diagram-3 me-1"></i>
+        Directory Forests
+
+      <% end %>
+
+      <%= link_to directory_domains_path(
+                    q: @query,
+                    forest_id: @forest_id,
+                    domain_type: @domain_type,
+                    status: @status,
+                    page: @current_page
+                  ),
+                  class: "btn btn-outline-secondary" do %>
+
+        <i class="bi bi-arrow-clockwise me-1"></i>
+        Refresh Inventory
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+  <!-- Breadcrumb -->
+
+  <nav aria-label="breadcrumb" class="mb-4">
+
+    <ol class="breadcrumb mb-0">
+
+      <li class="breadcrumb-item">
+
+        <%= link_to root_path do %>
+          <i class="bi bi-house-door me-1"></i>
+          Home
+        <% end %>
+
+      </li>
+
+      <li class="breadcrumb-item">
+
+        <%= link_to "Enterprise Directory",
+                    directory_forests_path %>
+
+      </li>
+
+      <li class="breadcrumb-item active"
+          aria-current="page">
+
+        Domains
+
+      </li>
+
+    </ol>
+
+  </nav>
+
+  <!-- Enterprise statistics -->
+
+  <% statistics = [
+    ["Registered Forests",
+     @forest_count,
+     "bi-diagram-3",
+     "primary"],
+
+    ["Registered Domains",
+     @domain_count,
+     "bi-globe2",
+     "primary"],
+
+    ["Active Domains",
+     @active_domain_count,
+     "bi-check-circle",
+     "success"],
+
+    ["Root Domains",
+     @root_domain_count,
+     "bi-diagram-3",
+     "primary"],
+
+    ["Child Domains",
+     @child_domain_count,
+     "bi-diagram-2",
+     "primary"],
+
+    ["Tree Root Domains",
+     @tree_root_domain_count,
+     "bi-bezier2",
+     "secondary"],
+
+    ["Domain Controllers",
+     @domain_controller_count,
+     "bi-server",
+     "info"],
+
+    ["Domain Trusts",
+     @trust_count,
+     "bi-shield-check",
+     "primary"],
+
+    ["Assigned Infrastructure Assets",
+     @assigned_infrastructure_asset_count,
+     "bi-pc-display",
+     "info"],
+
+    ["Discovery-Enabled Domains",
+     @discovery_enabled_count,
+     "bi-arrow-repeat",
+     "warning"]
+  ] %>
+
+  <div class="row g-3 mb-4">
+
+    <% statistics.each do |label, value, icon, colour| %>
+
+      <div class="col-6 col-md-4 col-xl-3">
+
+        <div class="card border-0 shadow-sm h-100">
+
+          <div class="card-body">
+
+            <div class="d-flex justify-content-between
+                        align-items-start gap-2">
+
+              <div>
+
+                <div class="small text-muted mb-2">
+                  <%= label %>
+                </div>
+
+                <div class="fs-2 fw-bold">
+                  <%= number_with_delimiter(value) %>
+                </div>
+
+              </div>
+
+              <div class="rounded-3 p-3
+                          bg-<%= colour %>-subtle
+                          text-<%= colour %>">
+
+                <i class="bi <%= icon %> fs-4"></i>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    <% end %>
+
+  </div>
+
+  <!-- Inventory coverage -->
+
+  <div class="alert alert-light border mb-4">
+
+    <div class="d-flex align-items-start gap-3">
+
+      <i class="bi bi-info-circle fs-4 text-primary"></i>
+
+      <div>
+
+        <div class="fw-semibold mb-1">
+          Enterprise Directory Inventory
+        </div>
+
+        <div class="small text-muted">
+
+          This inventory represents domains registered within
+          the HERGA Corporate Portal.
+
+          Statistics reflect existing portal records and
+          do not constitute live Active Directory discovery
+          or real-time service availability information.
+
+          Refreshing this page does not initiate LDAP discovery.
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Search and filtering -->
+
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-body py-3">
+
+      <h6 class="fw-bold mb-0">
+
+        <i class="bi bi-funnel me-2"></i>
+        Search and Filter Domains
+
+      </h6>
+
+    </div>
+
+    <div class="card-body">
+
+      <%= form_with url: directory_domains_path,
+                    method: :get,
+                    local: true do |form| %>
+
+        <div class="row g-3 align-items-end">
+
+          <div class="col-lg-4 col-md-6">
+
+            <%= form.label :q,
+                           "Domain Search",
+                           class: "form-label fw-semibold" %>
+
+            <div class="input-group">
+
+              <span class="input-group-text">
+                <i class="bi bi-search"></i>
+              </span>
+
+              <%= form.search_field :q,
+                                    value: @query,
+                                    maxlength: 100,
+                                    placeholder: "DNS, NetBIOS or display name",
+                                    class: "form-control" %>
+
+            </div>
+
+          </div>
+
+          <div class="col-lg-3 col-md-6">
+
+            <%= form.label :forest_id,
+                           "Directory Forest",
+                           class: "form-label fw-semibold" %>
+
+            <%= form.select :forest_id,
+                            options_for_select(
+                              [["All Forests", ""]] +
+                              @forests.map {
+                                |forest|
+                                [forest.display_label,
+                                 forest.id.to_s]
+                              },
+                              @forest_id
+                            ),
+                            {},
+                            class: "form-select" %>
+
+          </div>
+
+          <div class="col-lg-2 col-md-6">
+
+            <%= form.label :domain_type,
+                           "Domain Type",
+                           class: "form-label fw-semibold" %>
+
+            <%= form.select :domain_type,
+                            options_for_select(
+                              [["All Types", ""]] +
+                              @domain_types.map {
+                                |type| [type, type]
+                              },
+                              @domain_type
+                            ),
+                            {},
+                            class: "form-select" %>
+
+          </div>
+
+          <div class="col-lg-3 col-md-6">
+
+            <%= form.label :status,
+                           "Domain Status",
+                           class: "form-label fw-semibold" %>
+
+            <%= form.select :status,
+                            options_for_select(
+                              [["All Statuses", ""]] +
+                              @domain_statuses.map {
+                                |status| [status, status]
+                              },
+                              @status
+                            ),
+                            {},
+                            class: "form-select" %>
+
+          </div>
+
+          <div class="col-12">
+
+            <div class="d-flex justify-content-end gap-2">
+
+              <%= link_to directory_domains_path,
+                          class: "btn btn-outline-secondary" do %>
+
+                <i class="bi bi-x-circle me-1"></i>
+                Clear Filters
+
+              <% end %>
+
+              <%= form.button type: :submit,
+                              class: "btn btn-primary" do %>
+
+                <i class="bi bi-search me-1"></i>
+                Search Domains
+
+              <% end %>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      <% end %>
+
+    </div>
+
+  </div>
+
+  <!-- Domain inventory -->
+
+  <div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-body py-3">
+
+      <div class="d-flex flex-wrap justify-content-between
+                  align-items-center gap-2">
+
+        <h5 class="fw-bold mb-0">
+
+          <i class="bi bi-globe2 text-primary me-2"></i>
+          Registered Directory Domains
+
+        </h5>
+
+        <span class="badge bg-secondary rounded-pill">
+          <%= @filtered_domain_count %> records
+        </span>
+
+      </div>
+
+    </div>
+
+    <% if @domains.any? %>
+
+      <div class="table-responsive">
+
+        <table class="table table-hover align-middle mb-0">
+
+          <thead class="table-light">
+
+            <tr>
+              <th scope="col">Domain</th>
+              <th scope="col">NetBIOS</th>
+              <th scope="col">Forest</th>
+              <th scope="col">Type</th>
+              <th scope="col">Parent Domain</th>
+              <th scope="col">Functional Level</th>
+              <th scope="col">Status</th>
+              <th scope="col">Discovery</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <% @domains.each do |domain| %>
+
+              <% status_colour =
+                   status_colours.fetch(
+                     domain.status,
+                     "secondary"
+                   ) %>
+
+              <% discovery_colour =
+                   discovery_colours.fetch(
+                     domain.discovery_status,
+                     "secondary"
+                   ) %>
+
+              <tr>
+
+                <td>
+
+                  <div class="d-flex align-items-center gap-3">
+
+                    <div class="rounded-3 p-3
+                                bg-primary-subtle
+                                text-primary">
+
+                      <i class="bi
+                        <%= domain.root_domain? ?
+                            "bi-diagram-3" :
+                            "bi-globe2" %> fs-4"></i>
+
+                    </div>
+
+                    <div class="text-break">
+
+                      <%= link_to domain.dns_name,
+                                  directory_domain_path(domain),
+                                  class: "fw-semibold text-decoration-none" %>
+
+                      <div class="small text-muted">
+                        <%= domain.display_label %>
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                </td>
+
+                <td>
+
+                  <%= domain.netbios_name.presence ||
+                      "Not recorded" %>
+
+                </td>
+
+                <td>
+
+                  <%= link_to domain.directory_forest.name,
+                              directory_forest_path(
+                                domain.directory_forest
+                              ),
+                              class: "text-decoration-none" %>
+
+                </td>
+
+                <td>
+
+                  <span class="badge
+                    <%= domain.root_domain? ?
+                        "bg-primary" :
+                        "bg-secondary" %>">
+
+                    <%= domain.domain_type %>
+
+                  </span>
+
+                </td>
+
+                <td class="text-break">
+
+                  <% if domain.parent_domain.present? %>
+
+                    <%= link_to domain.parent_domain.dns_name,
+                                directory_domain_path(
+                                  domain.parent_domain
+                                ),
+                                class: "text-decoration-none" %>
+
+                  <% else %>
+
+                    <span class="text-muted">
+                      Not applicable
+                    </span>
+
+                  <% end %>
+
+                </td>
+
+                <td>
+
+                  <span class="badge bg-light text-dark border">
+
+                    <%= domain.functional_level.presence ||
+                        "Not recorded" %>
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <span class="badge bg-<%= status_colour %>
+                    <%= "text-dark" if status_colour == "warning" %>">
+
+                    <%= domain.status %>
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <span class="badge bg-<%= discovery_colour %>
+                    <%= "text-dark" if discovery_colour == "warning" %>">
+
+                    <%= domain.discovery_status %>
+
+                  </span>
+
+                  <div class="small text-muted mt-1">
+
+                    <%= domain.discovery_enabled? ?
+                        "Enabled" :
+                        "Disabled" %>
+
+                  </div>
+
+                </td>
+
+                <td class="text-end">
+
+                  <%= link_to directory_domain_path(domain),
+                              class: "btn btn-sm btn-outline-primary",
+                              title: "View domain details",
+                              aria: {
+                                label: "View #{domain.dns_name}"
+                              } do %>
+
+                    <i class="bi bi-eye"></i>
+
+                  <% end %>
+
+                </td>
+
+              </tr>
+
+            <% end %>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    <% else %>
+
+      <div class="card-body text-center py-5">
+
+        <i class="bi bi-globe2 display-4 text-muted"></i>
+
+        <h5 class="mt-3">
+          No directory domains found
+        </h5>
+
+        <p class="text-muted">
+
+          No registered domains match the selected criteria.
+
+        </p>
+
+        <%= link_to directory_domains_path,
+                    class: "btn btn-outline-primary" do %>
+
+          <i class="bi bi-arrow-counterclockwise me-1"></i>
+          Reset Filters
+
+        <% end %>
+
+      </div>
+
+    <% end %>
+
+    <!-- Pagination -->
+
+    <div class="card-footer bg-body py-3">
+
+      <div class="d-flex flex-wrap justify-content-between
+                  align-items-center gap-3">
+
+        <div class="small text-muted">
+
+          <% if @filtered_domain_count.positive? %>
+
+            Showing
+
+            <%= ((@current_page - 1) *
+                 DirectoryDomainsController::PER_PAGE) + 1 %>
+
+            to
+
+            <%= [
+                  @current_page *
+                    DirectoryDomainsController::PER_PAGE,
+                  @filtered_domain_count
+                ].min %>
+
+            of <%= @filtered_domain_count %> domains
+
+          <% else %>
+
+            Showing 0 domains
+
+          <% end %>
+
+        </div>
+
+        <% if @total_pages > 1 %>
+
+          <% filters = {
+            q: @query,
+            forest_id: @forest_id,
+            domain_type: @domain_type,
+            status: @status
+          } %>
+
+          <nav aria-label="Domain inventory pagination">
+
+            <ul class="pagination pagination-sm mb-0">
+
+              <li class="page-item
+                         <%= "disabled" if @current_page <= 1 %>">
+
+                <% if @current_page > 1 %>
+
+                  <%= link_to "Previous",
+                              directory_domains_path(
+                                filters.merge(
+                                  page: @current_page - 1
+                                )
+                              ),
+                              class: "page-link" %>
+
+                <% else %>
+
+                  <span class="page-link">Previous</span>
+
+                <% end %>
+
+              </li>
+
+              <li class="page-item active"
+                  aria-current="page">
+
+                <span class="page-link">
+
+                  <%= @current_page %> of <%= @total_pages %>
+
+                </span>
+
+              </li>
+
+              <li class="page-item
+                         <%= "disabled" if @current_page >= @total_pages %>">
+
+                <% if @current_page < @total_pages %>
+
+                  <%= link_to "Next",
+                              directory_domains_path(
+                                filters.merge(
+                                  page: @current_page + 1
+                                )
+                              ),
+                              class: "page-link" %>
+
+                <% else %>
+
+                  <span class="page-link">Next</span>
+
+                <% end %>
+
+              </li>
+
+            </ul>
+
+          </nav>
+
+        <% end %>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="small text-muted">
+
+    <i class="bi bi-shield-lock me-1"></i>
+
+    Enterprise directory information is subject to
+    HERGA role-based access controls.
+
+  </div>
+
+</div>

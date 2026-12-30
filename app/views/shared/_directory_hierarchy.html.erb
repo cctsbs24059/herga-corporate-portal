@@ -1,0 +1,29 @@
+<% nodes = domains.to_a %>
+<% children = nodes.group_by(&:parent_domain_id) %>
+<% visited = {} %>
+<div class="card border-0 shadow-sm mb-4" data-controller="directory-hierarchy">
+  <div class="card-header bg-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h5 class="fw-bold mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i>Registered Domain Hierarchy</h5>
+    <span class="badge bg-primary"><%= nodes.size %> domains</span>
+  </div>
+  <div class="card-body">
+    <p class="text-muted small"><%= forest.name %> — registered inventory, not live discovery.</p>
+    <div class="gap-2 mb-3" hidden data-directory-hierarchy-target="controls">
+      <button type="button" class="btn btn-sm btn-outline-primary" data-action="directory-hierarchy#expand">Expand all</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="directory-hierarchy#collapse">Collapse all</button>
+    </div>
+    <% if nodes.empty? %>
+      <p class="text-muted mb-0">No domains have been registered for this forest.</p>
+    <% else %>
+      <% Array(children[nil]).sort_by { |node| [node.root_domain? ? 0 : 1, node.dns_name] }.each do |node| %>
+        <%= render "shared/directory_hierarchy_node", node: node, children: children, visited: visited, selected_id: selected_id %>
+      <% end %>
+      <% if visited.size != nodes.size %>
+        <p class="alert alert-warning mt-3">Some registered domains could not be placed within the current hierarchy.</p>
+        <% nodes.reject { |node| visited.key?(node.id) }.each do |node| %>
+          <%= link_to node.dns_name, directory_domain_path(node), class: "d-block text-break" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

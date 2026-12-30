@@ -1,0 +1,31 @@
+<div class="container-fluid py-4">
+  <h1>HERGA Executive Governance Reporting</h1>
+  <p class="text-muted">Current governance evidence as of <%= @report[:generated_at] %>. Historical evidence is not certification.</p>
+  <%= render "enterprise_grc/navigation" %>
+  <%= link_to "Export executive report", export_enterprise_grc_reporting_path, class: "btn btn-primary mb-3" %>
+  <% {risk_summary: "Risk exposure", control_summary: "Control assurance coverage", assurance_summary: "Assurance and remediation", finding_summary: "Finding ageing", traceability: "Enterprise traceability"}.each do |key,heading| %>
+    <h2 class="h4 mt-4"><%= heading %></h2>
+    <div class="row g-2">
+      <% @report.fetch(key).each do |metric,value| %>
+        <div class="col-md-4 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-muted"><%= metric.to_s.humanize %></div><strong><%= grc_report_value(value) %></strong></div></div></div>
+      <% end %>
+    </div>
+  <% end %>
+  <div class="row mt-4">
+    <% [:inherent_heatmap,:residual_heatmap].each do |key| %>
+      <div class="col-md-6"><h2 class="h4"><%= key.to_s.humanize %></h2><table class="table table-bordered text-center"><thead><tr><th>Likelihood / impact</th><% (1..5).each do |i| %><th><%= i %></th><% end %></tr></thead><tbody>
+      <% 5.downto(1) do |l| %><tr><th><%= l %></th><% (1..5).each do |i| %><td class="<%= l*i >= 20 ? 'table-danger' : l*i >= 12 ? 'table-warning' : l*i >= 5 ? 'table-info' : 'table-success' %>"><%= @report[key][[l,i]] %></td><% end %></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+  </div>
+  <% {exceptions: "Governance exception register", risks: "Risk register", controls: "Control register", findings: "Finding register"}.each do |key,heading| %>
+    <h2 class="h4 mt-4"><%= heading %></h2>
+    <% rows = @report.fetch(key) %>
+    <% if rows.empty? %><p class="text-muted">No records.</p><% else %>
+      <p>Showing <%= [rows.size,250].min %> of <%= rows.size %> records. Export includes all records.</p>
+      <div class="table-responsive"><table class="table table-striped table-sm"><thead><tr><% rows.first.keys.excluding(:id).each do |column| %><th><%= column.to_s.humanize %></th><% end %></tr></thead><tbody>
+      <% rows.first(250).each do |row| %><tr><% row.except(:id).each do |column,value| %><td><% if column == :reference && key == :risks %><%= link_to value, enterprise_grc_path(row[:id]) %><% elsif column == :reference && key == :controls %><%= link_to value, enterprise_grc_control_path(row[:id]) %><% elsif column == :reference && key == :findings %><%= link_to value, enterprise_grc_assurance_path(row[:id]) %><% else %><%= grc_report_value(value) %><% end %></td><% end %></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+  <% end %>
+</div>

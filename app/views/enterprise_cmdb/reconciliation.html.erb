@@ -1,0 +1,86 @@
+<% provide(:title, "CMDB Reconciliation") %>
+
+<div class="container-fluid py-4">
+  <%= render "navigation" %>
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Reconciliation Management</h4>
+
+    <% if portal_can?(:infrastructure_manage) %>
+      <%= button_to "Request Reconciliation",
+          cmdb_governance_reconcile_path,
+          method: :post, class: "btn btn-primary" %>
+    <% end %>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">
+      Overall Health: <%= cmdb_status_badge(@health[:health]) %>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Source System</th>
+            <th>Health</th>
+            <th>Latest Status</th>
+            <th>Last Successful Execution</th>
+            <th>Records Examined</th>
+            <th>Failures</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @health[:systems].each do |system| %>
+            <tr>
+              <td><%= system[:source_system] %></td>
+              <td><%= cmdb_status_badge(system[:health]) %></td>
+              <td><%= cmdb_status_badge(system[:latest_status]) %></td>
+              <td><%= system[:last_successful_at] %></td>
+              <td><%= system[:records_examined] %></td>
+              <td><%= system[:records_failed] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header fw-semibold">Reconciliation History</div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Source</th>
+            <th>Status</th>
+            <th>Started</th>
+            <th>Completed</th>
+            <th>Examined</th>
+            <th>Created</th>
+            <th>Updated</th>
+            <th>Failed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @runs.each do |run| %>
+            <tr>
+              <td><%= run.id %></td>
+              <td><%= run.source_system %></td>
+              <td><%= cmdb_status_badge(run.status) %></td>
+              <td><%= run.started_at %></td>
+              <td><%= run.completed_at %></td>
+              <td><%= run.records_examined %></td>
+              <td><%= run.records_created %></td>
+              <td><%= run.records_updated %></td>
+              <td><%= run.records_failed %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <%= render "pagination" %>
+</div>
