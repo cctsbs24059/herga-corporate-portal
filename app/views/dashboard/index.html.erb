@@ -416,6 +416,16 @@
 
                     <% end %>
 
+                  <% elsif item[:title] == "Security & Audit" %>
+                    <% if @security_audit_sources.any? %>
+                      <%= link_to "Open Security & Audit", security_audit_path,
+                          class: "btn btn-outline-primary w-100", data: { turbo: false } %>
+                    <% else %>
+                      <button class="btn btn-outline-secondary w-100" disabled>
+                        Audit Access Required
+                      </button>
+                    <% end %>
+
                   <% else %>
 
                     <button class="btn btn-outline-secondary w-100"

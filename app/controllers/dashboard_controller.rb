@@ -231,6 +231,7 @@ class DashboardController < ApplicationController
     # These are planned modules.
     # No live Active Directory queries are made here.
 
+    @security_audit_sources = SecurityAudit::Access.sources(admin: portal_admin?) { |p| portal_can?(p) }
     @infrastructure_modules = [
       {
         title: "Active Directory Users",
@@ -258,9 +259,9 @@ class DashboardController < ApplicationController
       },
       {
         title: "Security & Audit",
-        description: "Review portal security events and audit records.",
+        description: "Review directory changes and notification audit records.",
         icon: "bi-journal-text",
-        status: "Planned"
+        status: @security_audit_sources.any? ? "Available" : "Restricted"
       }
     ]
   end

@@ -1,0 +1,328 @@
+// HERGA shared masthead. No global Bootstrap overrides.
+.herga-header {
+  --hg-ink: #e6eef7;
+  --hg-muted: #c1d2e4;
+  --hg-accent: #abdfff;
+  --hg-rule: rgba(211, 231, 255, .22);
+  --hg-pad: clamp(1rem, 1.55vw, 2.25rem);
+  --hg-link: .875rem;
+  --hg-side: .52rem;
+  padding: 0;
+  background: #243b55;
+  z-index: 1030;
+
+  > .container-fluid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .75rem;
+    padding: 0 var(--hg-pad);
+  }
+
+  .navbar-brand {
+    display: inline-flex;
+    width: max-content;
+    align-items: center;
+    gap: .68rem;
+    padding: 0;
+    margin: 0;
+    min-height: 4.25rem;
+    color: #fff;
+    line-height: 1.2;
+    font-weight: 720;
+    font-size: 1.0625rem;
+    letter-spacing: .018em;
+  }
+
+  .navbar-brand > i {
+    color: var(--hg-accent);
+    font-size: 1.55rem;
+    line-height: 1;
+  }
+
+  .hg-caption {
+    display: block;
+    margin-top: .2rem;
+    font-size: .705rem;
+    font-weight: 450;
+    letter-spacing: .012em;
+    color: var(--hg-muted);
+  }
+
+  .navbar-toggler {
+    padding: .45rem .52rem;
+    border-color: var(--hg-rule);
+    font-size: 1rem;
+    justify-self: end;
+  }
+
+  .navbar-nav {
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    gap: .13rem;
+  }
+
+  .navbar-nav > .nav-item > .nav-link {
+    display: flex;
+    align-items: center;
+    gap: .38rem;
+    min-height: 2.65rem;
+    padding: .57rem var(--hg-side);
+    font-size: var(--hg-link);
+    font-weight: 500;
+    line-height: 1.24;
+    white-space: nowrap;
+    color: var(--hg-ink);
+    border-radius: .42rem;
+    transition: color .12s, background-color .12s;
+  }
+
+  .navbar-nav > .nav-item > .nav-link > i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.08em;
+    font-size: 1.08em;
+    line-height: 1;
+    color: #bdd5eb;
+    margin: 0 !important;
+  }
+
+  .dropdown-toggle::after {
+    flex: none;
+    width: .43rem;
+    height: .43rem;
+    margin: 0 .11rem .16rem .17rem;
+    border: solid currentColor;
+    border-width: 0 .095rem .095rem 0;
+    transform: rotate(45deg);
+    opacity: .8;
+  }
+
+  .dropdown-toggle[aria-expanded="true"]::after {
+    transform: rotate(225deg);
+    margin-block: .2rem 0;
+  }
+
+  .navbar-nav > .nav-item > .nav-link[aria-current="page"] {
+    background: #3a5775;
+    color: #fff;
+  }
+
+  .navbar-nav > .nav-item > .nav-link:is(:hover, :focus-visible, .show),
+  #hergaUserDropdown:is(:hover, :focus-visible, .show) {
+    background-color: #38536f;
+    color: #fff;
+  }
+
+  .navbar-nav > .nav-item > .nav-link:is([aria-current], :hover, :focus-visible, .show) > i {
+    color: var(--hg-accent);
+  }
+
+  :is(.navbar-brand, .navbar-toggler, .nav-link, .btn):focus-visible {
+    outline: 2px solid #c1eaff;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  .hg-profile {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #hergaUserDropdown {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 2.875rem;
+    max-width: 100%;
+    padding: .3rem .32rem;
+    color: #fff;
+    text-align: left;
+    line-height: 1.25;
+    background: transparent;
+    border: none;
+    border-radius: .5rem;
+  }
+
+  .hg-avatar {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    border-radius: 50%;
+    background: #d3e6f4;
+    color: #243b55;
+    font-size: 1.24rem;
+    line-height: 1;
+  }
+
+  .hg-identity {
+    display: grid;
+    gap: .1rem;
+    min-width: 0;
+  }
+
+  .hg-name, .hg-role {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hg-name { font-weight: 650; font-size: .92rem; }
+  .hg-role { font-size: .71rem; color: var(--hg-muted); }
+  #hergaUserDropdown::after { margin-left: auto; color: var(--hg-muted); }
+
+  .dropdown-menu {
+    --bs-dropdown-font-size: .9rem;
+    padding-block: .5rem;
+    border: 1px solid #dfe6ee;
+    border-radius: .625rem;
+    box-shadow: 0 .65rem 1.65rem rgba(18, 38, 63, .16);
+  }
+
+  .dropdown-menu :is(.dropdown-item, .dropdown-header, .dropdown-item-text) {
+    padding: .48rem 1rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+
+  .dropdown-menu .dropdown-header { font-weight: 600; }
+  .hg-full-name { color: #233d59; font-size: .94rem; }
+  .dropdown-menu .dropdown-divider { margin-block: .35rem; }
+  .dropdown-menu .dropdown-item > i { color: #486887; }
+  .dropdown-menu .dropdown-item.text-danger > i { color: inherit; }
+  .dropdown-menu .dropdown-item:focus-visible { outline: 2px solid #306296; outline-offset: -2px; }
+
+  // On phones, keep the account and expanded sections inside the same scroll area.
+  @media (max-width: 991.98px) {
+    > .container-fluid { column-gap: .3rem; }
+    .navbar-collapse { grid-column: 1 / -1; min-width: 0; }
+    .navbar-collapse.show {
+      max-height: calc(100vh - 4.5rem);
+      max-height: calc(100dvh - 4.5rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .navbar-nav { padding-block: .6rem; border-top: 1px solid var(--hg-rule); }
+    .navbar-nav > .nav-item > .nav-link {
+      min-height: 2.875rem;
+      font-size: 1rem;
+      padding-inline: .75rem;
+      gap: .8rem;
+    }
+    .navbar-nav .dropdown-toggle::after { margin-left: auto; }
+    .navbar-collapse .dropdown-menu {
+      width: 100%;
+      min-width: 0;
+      position: static !important;
+      transform: none !important;
+      box-shadow: none;
+      margin: .25rem 0;
+    }
+    .hg-profile { padding-block: .65rem; border-top: 1px solid var(--hg-rule); }
+    #hergaUserDropdown { width: 100%; padding-inline: .62rem; }
+    .navbar-collapse > .btn { margin-bottom: .85rem; }
+  }
+
+  @media (max-width: 375px) {
+    --hg-pad: .75rem;
+    .navbar-brand { font-size: .94rem; gap: .48rem; }
+    .navbar-brand > i { font-size: 1.3rem; }
+    .hg-caption { font-size: .64rem; }
+  }
+
+  // At tablet and laptop widths reserve a full, aligned row for navigation.
+  @media (min-width: 992px) {
+    > .container-fluid { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .navbar-collapse { display: contents !important; }
+    .navbar-brand { grid-column: 1; grid-row: 1; }
+    .navbar-nav {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      flex-direction: row;
+      align-items: center;
+      padding-block: .35rem;
+      border-top: 1px solid var(--hg-rule);
+    }
+    .hg-profile, .navbar-collapse > .btn { grid-column: 3; grid-row: 1; justify-self: end; }
+    .hg-profile { max-width: min(25rem, 53vw); }
+    .dropdown-menu {
+      min-width: 16rem;
+      width: max-content;
+      max-width: min(23rem, 88vw);
+      max-height: calc(100vh - 8.5rem);
+      max-height: calc(100dvh - 8.5rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .navbar-nav .nav-item:nth-child(n+5):nth-last-child(-n+3) > .dropdown-menu { left: auto; right: 0; }
+    .hg-profile .dropdown-menu { max-width: 20rem; }
+    .hg-profile .dropdown { z-index: 1; }
+    .navbar-nav > li > .dropdown-menu { margin-top: .36rem; }
+    .hg-profile .dropdown-menu { margin-top: .55rem; }
+  }
+
+  @media (min-width: 992px) and (max-width: 1120px) {
+    --hg-pad: .85rem;
+    --hg-link: .805rem;
+    --hg-side: .31rem;
+    .navbar-nav > .nav-item > .nav-link { gap: .29rem; }
+  }
+
+  @media (min-width: 1121px) and (max-width: 89.99875em) {
+    --hg-side: clamp(.39rem, calc(2vw - 1rem), .92rem);
+  }
+
+  @media (min-width: 992px) and (max-width: 89.99875em) {
+    .navbar-nav:has(> li:nth-child(7)) { justify-content: space-between; }
+    &:not(:has(.navbar-nav > li:nth-child(5))) .navbar-nav {
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: center;
+      border-top: 0;
+      --hg-side: .6rem;
+      --hg-link: .875rem;
+    }
+    &:not(:has(.navbar-nav > li:nth-child(5))) .hg-profile { max-width: 23vw; }
+  }
+
+  @media (min-width: 90em) and (max-width: 100em) {
+    --hg-pad: clamp(1rem, calc(5.2vw - 3.68rem), 1.55rem);
+    .navbar-nav > .nav-item > .nav-link { gap: .30rem; }
+    .navbar-nav > .nav-item > .dropdown-toggle::after { margin-left: .1rem; }
+  }
+
+  // Wide desktop: centre the links between the wordmark and the account.
+  @media (min-width: 90em) {
+    --hg-link: clamp(.82rem, .896vw, .96rem);
+    --hg-side: clamp(.31rem, calc(2.4vw - 1.98rem), .94rem);
+    > .container-fluid { column-gap: clamp(.72rem, calc(2.4vw - 1.5rem), 2rem); }
+    .navbar-brand { min-height: 4.5rem; }
+    .navbar-nav {
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: center;
+      border: none;
+      padding: 0;
+      gap: clamp(.05rem, .12vw, .32rem);
+    }
+    .hg-profile {
+      padding-left: .95rem;
+      border-left: 1px solid var(--hg-rule);
+      width: clamp(12.85rem, 13.55vw, 16rem);
+      max-width: none;
+    }
+    .dropdown-menu { max-height: calc(100dvh - 5.5rem); }
+    .navbar-nav > li > .dropdown-menu { margin-top: .72rem; }
+    .navbar-nav:has(> li:nth-child(7)) { justify-content: space-evenly; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link { transition: none; }
+  }
+}
