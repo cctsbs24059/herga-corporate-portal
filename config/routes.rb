@@ -476,6 +476,8 @@ Rails.application.routes.draw do
 
   root "dashboard#index"
 
+  get "security-audit", to: "security_audit#index", as: :security_audit
+
   get "dashboard",
       to: "dashboard#index"
 
