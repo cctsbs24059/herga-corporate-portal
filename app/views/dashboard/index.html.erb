@@ -86,6 +86,10 @@
   </div>
 
 
+  <% if @dashboard_announcements.any? %>
+    <%= render "dashboard/corporate_announcements" %>
+  <% end %>
+
   <!-- ================================================== -->
   <!-- DASHBOARD STATISTICS                               -->
   <!-- ================================================== -->
@@ -103,7 +107,8 @@
         label: "Corporate Announcements",
         value: @announcement_count,
         colour: "info",
-        description: "Announcements registered"
+        description: "Active announcements",
+        destination: corporate_announcements_path
       },
       {
         label: "Registered IT Services",
@@ -128,7 +133,11 @@
             <div class="d-flex align-items-center justify-content-between mb-3">
 
               <span class="small text-muted fw-semibold">
-                <%= stat[:label] %>
+                <% if stat[:destination] && portal_can?(:portal_read) %>
+                  <%= link_to stat[:label], stat[:destination], class: "link-dark text-decoration-none", data: { turbo: false } %>
+                <% else %>
+                  <%= stat[:label] %>
+                <% end %>
               </span>
 
               <span class="badge bg-<%= stat[:colour] %>">

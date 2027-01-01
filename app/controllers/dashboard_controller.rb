@@ -26,8 +26,15 @@ class DashboardController < ApplicationController
     # Count active applications.
     @application_count = @portal_applications.size
 
-    # Announcements will be implemented in Phase 2.
+    response.headers["Cache-Control"] = "private, no-store"
+    @dashboard_announcements = []
     @announcement_count = 0
+    if portal_can?(:portal_read)
+      live_announcements = CorporateAnnouncement.visible_to(current_portal_roles)
+      @announcement_count = live_announcements.count
+      @dashboard_announcements = live_announcements.limit(3).to_a
+      @announcement_receipts = CorporateAnnouncement.receipts_for(current_user, @dashboard_announcements)
+    end
 
     # IT service monitoring will be implemented later.
     @service_count = 0

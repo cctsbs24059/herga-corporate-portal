@@ -1,0 +1,11 @@
+<% colour = { "Normal" => "primary", "Important" => "info", "Urgent" => "warning", "Critical" => "danger" }.fetch(item.priority, "secondary") %>
+<div class="d-flex align-items-center flex-wrap gap-2 small">
+  <span class="badge text-bg-<%= colour %>"><%= item.priority %></span>
+  <span class="fw-semibold text-secondary"><%= item.category %></span>
+  <time class="text-body-secondary" datetime="<%= item.published_at.iso8601 %>">
+    <%= item.published_at.utc.strftime("%d %b %Y, %H:%M UTC") %>
+  </time>
+  <% if item.expires_at %>
+    <span class="text-body-secondary">Ends <%= item.expires_at.utc.strftime("%d %b, %H:%M UTC") %></span>
+  <% end %>
+</div>

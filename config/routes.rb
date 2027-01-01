@@ -476,6 +476,10 @@ Rails.application.routes.draw do
 
   root "dashboard#index"
 
+  resources :corporate_announcements, path: "announcements", only: %i[index show], constraints: { id: /\d+/ } do
+    post :acknowledge, on: :member
+  end
+
   get "security-audit", to: "security_audit#index", as: :security_audit
 
   get "dashboard",
@@ -932,6 +936,10 @@ Rails.application.routes.draw do
   # ==========================================================
 
   namespace :admin do
+    resources :corporate_announcements, except: :destroy, constraints: { id: /\d+/ } do
+      patch :archive, on: :member
+    end
+
     resources :portal_applications,
               except: [ :show ]
   end

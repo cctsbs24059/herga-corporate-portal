@@ -1,0 +1,26 @@
+<% item = @announcement %>
+<% content_for :title, "#{item.title} | HERGA" %>
+<div class="container py-4" data-turbo="false">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <%= link_to "All announcements", corporate_announcements_path, class: "small text-decoration-none" %>
+      <article class="card shadow-sm mt-3 border-0">
+        <div class="card-body p-4 p-md-5 text-break">
+          <%= render "labels", item: item %>
+          <h1 class="h3 fw-bold mt-3 mb-4"><%= item.title %></h1>
+          <%= simple_format(h(item.body), { class: "lh-lg" }, sanitize: false) %>
+          <% if item.requires_acknowledgement? %>
+            <div class="border-top mt-4 pt-3">
+              <% if @acknowledged %>
+                <span class="text-success fw-semibold"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Acknowledged</span>
+              <% else %>
+                <%= button_to "I have read this announcement", acknowledge_corporate_announcement_path(item),
+                    params: { revision: item.lock_version }, class: "btn btn-primary" %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>

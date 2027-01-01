@@ -7,8 +7,8 @@ module HergaTestSchemaFreshness
     "primary" => {
       database: "herga_portal_isolated_test",
       migrations: "db/migrate",
-      tables: 150,
-      sequences: 148,
+      tables: 154,
+      sequences: 152,
       oid: "337320"
     }.freeze,
     "queue" => {
