@@ -1,0 +1,71 @@
+<% content_for :title, "#{heading} | HERGA" %>
+<div class="container py-4" data-turbo="false">
+  <%= link_to "Corporate Announcements", admin_corporate_announcements_path, class: "small text-decoration-none" %>
+  <h1 class="h3 fw-bold mt-3 mb-4"><%= heading %></h1>
+  <% if item.errors.any? %>
+    <div class="alert alert-danger" role="alert">
+      <ul class="mb-0"><% item.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+    </div>
+  <% end %>
+  <%= form_with model: [:admin, item], local: true do |f| %>
+    <% if item.persisted? %>
+      <%= hidden_field_tag :revision, item.lock_version %>
+    <% end %>
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <section class="card border-0 shadow-sm card-body p-4 gap-3">
+          <div>
+            <%= f.label :title, class: "fw-semibold form-label" %>
+            <%= f.text_field :title, required: true, maxlength: 150, class: "form-control" %>
+          </div>
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <%= f.label :category, class: "fw-semibold form-label" %>
+              <%= f.select :category, CorporateAnnouncement::CATEGORIES, {}, class: "form-select" %>
+            </div>
+            <div class="col-sm-6">
+              <%= f.label :priority, class: "fw-semibold form-label" %>
+              <%= f.select :priority, CorporateAnnouncement::PRIORITIES, {}, class: "form-select" %>
+            </div>
+          </div>
+          <div>
+            <%= f.label :body, "Message", class: "fw-semibold form-label" %>
+            <%= f.text_area :body, rows: 10, required: true, maxlength: 10_000, class: "form-control",
+                placeholder: "What is changing, who is affected, and what should they do?" %>
+          </div>
+        </section>
+      </div>
+      <div class="col-lg-5">
+        <section class="card border-0 shadow-sm card-body p-4 gap-3">
+          <div>
+            <%= f.label :audience, "Who can see this?", class: "fw-semibold form-label" %>
+            <%= f.select :audience, CorporateAnnouncement::AUDIENCES.invert, {}, class: "form-select" %>
+          </div>
+          <div class="form-check">
+            <%= f.check_box :requires_acknowledgement, class: "form-check-input" %>
+            <%= f.label :requires_acknowledgement, "Require acknowledgement", class: "form-check-label" %>
+            <div class="form-text">Each saved change requires a fresh acknowledgement.</div>
+          </div>
+          <div class="pt-3 border-top">
+            <%= f.label :publication, "Publication", class: "fw-semibold form-label" %>
+            <%= f.select :publication, [ [ "Save as draft", "draft" ], [ "Publish now or schedule", "publish" ] ],
+                { selected: @publication || (item.published_at ? "publish" : "draft") }, class: "form-select" %>
+          </div>
+          <div>
+            <%= f.label :published_at, "Publish at (UTC)", class: "form-label fw-semibold" %>
+            <%= f.datetime_local_field :published_at, value: item.published_at&.utc&.strftime("%Y-%m-%dT%H:%M:%S"), step: 1, class: "form-control" %>
+            <div class="form-text">Leave blank to publish immediately. Saving a draft removes it from the portal and clears its start time.</div>
+          </div>
+          <div>
+            <%= f.label :expires_at, "Expires at (UTC, optional)", class: "form-label fw-semibold" %>
+            <%= f.datetime_local_field :expires_at, value: item.expires_at&.utc&.strftime("%Y-%m-%dT%H:%M:%S"), step: 1, class: "form-control" %>
+          </div>
+          <div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">
+            <%= f.submit "Save announcement", class: "btn btn-primary" %>
+            <%= link_to "Cancel", admin_corporate_announcements_path, class: "btn btn-link text-secondary" %>
+          </div>
+        </section>
+      </div>
+    </div>
+  <% end %>
+</div>

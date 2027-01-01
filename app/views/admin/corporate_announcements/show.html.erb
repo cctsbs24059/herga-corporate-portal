@@ -1,0 +1,56 @@
+<% item = @announcement %>
+<% content_for :title, "Review announcement | HERGA" %>
+<div class="container py-4" data-turbo="false">
+  <%= link_to "Manage announcements", admin_corporate_announcements_path, class: "small text-decoration-none" %>
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mt-3 mb-4">
+    <h1 class="h3 fw-bold mb-0 text-break"><%= item.title %></h1>
+    <% unless item.archived_at %>
+      <%= link_to "Edit announcement", edit_admin_corporate_announcement_path(item), class: "btn btn-primary" %>
+    <% end %>
+  </div>
+  <section class="card border-0 shadow-sm card-body p-4 mb-4 text-break">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <%= render "status", item: item %>
+      <span class="fw-semibold"><%= item.priority %></span>
+      <span class="text-muted"><%= item.category %> &middot; <%= CorporateAnnouncement::AUDIENCES[item.audience] %></span>
+    </div>
+    <%= simple_format(h(item.body), { class: "lh-lg" }, sanitize: false) %>
+    <div class="border-top pt-3 small text-secondary">
+      Publish: <%= item.published_at&.utc&.strftime("%d %b %Y, %H:%M UTC") || "Not published" %>
+      &middot; Expiry: <%= item.expires_at&.utc&.strftime("%d %b %Y, %H:%M UTC") || "None" %>
+      <% if item.requires_acknowledgement? && !item.archived_at %>
+        <div class="text-dark mt-2 fw-semibold">
+          <%= pluralize(@counts.fetch(item.lock_version, 0), "acknowledgement") %> on this revision
+        </div>
+      <% end %>
+    </div>
+  </section>
+  <section class="card card-body border-0 shadow-sm p-4 mb-4">
+    <h2 class="h5 fw-bold mb-3">Publication history</h2>
+    <% @history.each do |event| %>
+      <details class="py-2 border-top">
+        <summary class="text-break">
+          <strong><%= event.action %></strong> by <%= event.actor.username %>
+          &middot; <%= event.created_at.utc.strftime("%d %b %Y, %H:%M UTC") %>
+          &middot; Version <%= event.revision + 1 %>
+          <% if event.snapshot["requires_acknowledgement"] %>
+            &middot; <%= pluralize(@counts.fetch(event.revision, 0), "acknowledgement") %>
+          <% end %>
+        </summary>
+        <div class="bg-light p-3 mt-2 small rounded text-break">
+          <% event.snapshot.each do |name, value| %>
+            <div class="mb-1"><strong><%= name.humanize %>:</strong> <%= value.nil? ? "-" : value.to_s %></div>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </section>
+  <% unless item.archived_at %>
+    <details class="border rounded p-3">
+      <summary class="text-danger fw-semibold">Archive announcement</summary>
+      <p class="mt-2 mb-2">This permanently removes the notice from employee views. History and responses are retained.</p>
+      <%= button_to "Confirm archive", archive_admin_corporate_announcement_path(item), method: :patch,
+          params: { revision: item.lock_version }, class: "btn btn-outline-danger btn-sm" %>
+    </details>
+  <% end %>
+</div>

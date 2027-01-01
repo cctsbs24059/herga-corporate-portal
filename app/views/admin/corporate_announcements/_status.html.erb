@@ -1,0 +1,3 @@
+<% status = item.status %>
+<% colour = { "Live" => "success", "Draft" => "secondary", "Scheduled" => "primary", "Expired" => "warning", "Archived" => "dark" }.fetch(status) %>
+<span class="badge text-bg-<%= colour %>"><%= status %></span>

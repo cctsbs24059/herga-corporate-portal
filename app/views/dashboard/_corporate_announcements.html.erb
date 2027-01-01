@@ -1,0 +1,18 @@
+<section aria-labelledby="announcements-heading" class="card border-0 shadow-sm mb-4" data-turbo="false">
+  <div class="card-header bg-white px-4 py-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <h2 class="h5 fw-bold mb-0" id="announcements-heading">
+      <i class="bi bi-megaphone text-primary me-2" aria-hidden="true"></i>Corporate Announcements
+    </h2>
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+      <% if portal_admin? %>
+        <%= link_to "Manage", admin_corporate_announcements_path, class: "btn btn-sm btn-outline-secondary" %>
+      <% end %>
+      <%= link_to "View all (#{@announcement_count})", corporate_announcements_path, class: "small fw-semibold text-decoration-none" %>
+    </div>
+  </div>
+  <div class="list-group list-group-flush">
+    <% @dashboard_announcements.each do |item| %>
+      <%= render "corporate_announcements/row", item: item %>
+    <% end %>
+  </div>
+</section>

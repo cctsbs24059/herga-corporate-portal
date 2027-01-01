@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -443,6 +443,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.index ["last_reconciliation_run_id"], name: "index_cmdb_source_references_on_last_reconciliation_run_id"
     t.index ["source_system", "source_record_type", "source_record_id"], name: "idx_cmdb_source_identity", unique: true
     t.check_constraint "source_record_id > 0", name: "cmdb_source_positive_id"
+  end
+
+  create_table "corporate_announcement_events", force: :cascade do |t|
+    t.bigint "corporate_announcement_id", null: false
+    t.bigint "actor_id", null: false
+    t.integer "revision", null: false
+    t.string "action", null: false
+    t.jsonb "snapshot", null: false
+    t.datetime "created_at", null: false
+    t.index ["actor_id"], name: "index_corporate_announcement_events_on_actor_id"
+    t.index ["corporate_announcement_id", "revision"], name: "idx_ca_event_revision", unique: true
+  end
+
+  create_table "corporate_announcement_receipts", force: :cascade do |t|
+    t.bigint "corporate_announcement_id", null: false
+    t.bigint "user_id", null: false
+    t.integer "revision", null: false
+    t.datetime "created_at", null: false
+    t.index ["corporate_announcement_id", "revision", "user_id"], name: "idx_ca_receipt", unique: true
+    t.index ["user_id"], name: "index_corporate_announcement_receipts_on_user_id"
+  end
+
+  create_table "corporate_announcements", force: :cascade do |t|
+    t.string "title", limit: 150, null: false
+    t.text "body", null: false
+    t.string "category", null: false
+    t.string "priority", default: "Normal", null: false
+    t.string "audience", default: "everyone", null: false
+    t.boolean "requires_acknowledgement", default: false, null: false
+    t.datetime "published_at"
+    t.datetime "expires_at"
+    t.datetime "archived_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["archived_at", "audience", "published_at"], name: "idx_ca_visibility"
+    t.check_constraint "expires_at IS NULL OR published_at IS NULL OR expires_at > published_at", name: "chk_ca_window"
+    t.check_constraint "priority::text = ANY (ARRAY['Normal'::character varying, 'Important'::character varying, 'Urgent'::character varying, 'Critical'::character varying]::text[])", name: "chk_ca_priority"
   end
 
   create_table "cyber_assessment_events", force: :cascade do |t|
@@ -3030,6 +3068,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
   add_foreign_key "cmdb_service_dependencies", "cmdb_configuration_items"
   add_foreign_key "cmdb_source_references", "cmdb_configuration_items"
   add_foreign_key "cmdb_source_references", "cmdb_reconciliation_runs", column: "last_reconciliation_run_id"
+  add_foreign_key "corporate_announcement_events", "corporate_announcements"
+  add_foreign_key "corporate_announcement_events", "users", column: "actor_id"
+  add_foreign_key "corporate_announcement_receipts", "corporate_announcements"
+  add_foreign_key "corporate_announcement_receipts", "users"
   add_foreign_key "cyber_assessment_events", "cyber_assessment_runs"
   add_foreign_key "cyber_assessment_events", "cyber_scanners"
   add_foreign_key "cyber_assessment_events", "users", column: "actor_id"

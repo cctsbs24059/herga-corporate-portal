@@ -1,0 +1,33 @@
+<% content_for :title, "Corporate Announcements | HERGA" %>
+<div class="container py-4" data-turbo="false">
+  <%= link_to "Dashboard", root_path, class: "small text-decoration-none" %>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 mb-4">
+    <h1 class="h3 fw-bold mb-0">Corporate Announcements</h1>
+    <% if portal_admin? %>
+      <%= link_to "Manage announcements", admin_corporate_announcements_path, class: "btn btn-outline-primary" %>
+    <% end %>
+  </div>
+  <nav class="d-flex gap-2 mb-3 flex-wrap" aria-label="Filter by category">
+    <% [ "All", *CorporateAnnouncement::CATEGORIES ].each do |label| %>
+      <% value = label == "All" ? nil : label %>
+      <% selected = value.to_s == @category %>
+      <%= link_to label, corporate_announcements_path(category: value),
+          class: "btn btn-sm #{selected ? 'btn-primary' : 'btn-outline-secondary'}",
+          aria: { current: ("page" if selected) } %>
+    <% end %>
+  </nav>
+  <div class="list-group shadow-sm">
+    <% @announcements.each do |item| %>
+      <%= render "row", item: item %>
+    <% end %>
+    <% if @announcements.empty? %>
+      <div class="list-group-item py-5 text-center text-muted">
+        No active announcements for this selection.
+        <% if portal_admin? && @category.blank? %>
+          <div class="mt-3"><%= link_to "Create announcement", new_admin_corporate_announcement_path, class: "btn btn-primary" %></div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <%= render "corporate_announcements/pages", url: corporate_announcements_path, options: { category: @category.presence } %>
+</div>

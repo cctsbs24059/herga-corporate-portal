@@ -589,6 +589,16 @@
                 <% end %>
               </li>
 
+              <% if portal_admin? %>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <%= link_to admin_corporate_announcements_path, class: "dropdown-item", data: { turbo: false } do %>
+                    <i class="bi bi-megaphone me-2" aria-hidden="true"></i>Corporate Announcements
+                  <% end %>
+                </li>
+              <% end %>
+
+
             </ul>
           </li>
         <% end %>

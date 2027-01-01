@@ -1,0 +1,11 @@
+<% if @page > 1 || @more %>
+  <nav class="d-flex flex-wrap gap-3 align-items-center mt-4" aria-label="Announcement pages">
+    <% if @page > 1 %>
+      <%= link_to "Previous", url + "?" + options.merge(page: @page - 1).compact.to_query, class: "btn btn-sm btn-outline-secondary" %>
+    <% end %>
+    <span class="small text-muted">Page <%= @page %></span>
+    <% if @more %>
+      <%= link_to "Next", url + "?" + options.merge(page: @page + 1).compact.to_query, class: "btn btn-sm btn-outline-secondary" %>
+    <% end %>
+  </nav>
+<% end %>
